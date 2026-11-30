@@ -5,6 +5,8 @@ import { loadUnf, saveUnf } from '../unf.js';
 import { esc, debounce } from '../ui.js';
 import { renderEdit, editNav } from './unf-edit.js';
 import { renderDegree, renderRequirement } from './unf-edit-dw.js';
+import { renderScheduleEdit } from './unf-edit-sch.js';
+import { renderMonths } from './unf-edit-months.js';
 
 const TABS = [['', 'Degree Evaluation'], ['grades', 'View Grades'], ['schedule', 'Schedule'], ['edit', 'Edit']];
 const SOON = { '': ['Degree Evaluation', '3.2'], grades: ['View Grades', '3.1'], schedule: ['Schedule', '3.3'] };
@@ -43,7 +45,8 @@ export async function render(root, { vault, noteId }) {
     const args = { data, base, changed };
     if (sub === 'degree') renderDegree(box, args);
     else if (sub === 'req') renderRequirement(box, { ...args, secId: subId });
-    else if (sub === 'schedule' || sub === 'months') box.innerHTML = `<div class="ue"><div class="unf-soon">This page is built in plan step ${sub === 'schedule' ? '2.3 (schedule)' : '2.4 (prospective grades)'}.</div></div>`;
+    else if (sub === 'schedule') renderScheduleEdit(box, args);
+    else if (sub === 'months') renderMonths(box, args);
     else renderEdit(box, { ...args, termId: sub || null });
   } else {
     const courses = data.terms.reduce((n, t) => n + t.courses.length, 0);

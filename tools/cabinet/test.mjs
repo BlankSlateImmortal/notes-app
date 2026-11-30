@@ -290,6 +290,34 @@ scenario('unf edit: Degree Works blocks follow transcript courses', async () => 
   noErrors('degree works editor');
 });
 
+scenario('unf edit: schedule and prospective grades', async () => {
+  await fresh('#/v/unf/edit');
+  await waitFor(`!!document.querySelector('#ue-add')`, 5000);
+  await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf();
+    const old=u.newTerm('Fall 2019','completed'); const o=u.newCourse('Fall 2019'); o.subject='OLD'; o.number='1'; o.credits=3; o.final='B'; old.courses.push(o);
+    const t=u.newTerm('Spring 2026','inprogress'); for (const [s,n,cr] of [['AAA','1000',3],['BBB','2000',4]]) { const c=u.newCourse('Spring 2026'); c.subject=s; c.number=n; c.credits=cr; t.courses.push(c); }
+    d.terms.push(old,t); await u.saveUnf(d); })()`);
+  await open(`${BASE}#/v/unf/edit:months`);
+  await waitFor(`!!document.querySelector('.ue-table')`, 5000);
+  check('the board has Spring 2026 columns Jan to Apr and a row per course', await evalJs(`[...document.querySelectorAll('.ue-table thead th')].map(t=>t.textContent).join('|') === 'Course|Jan|Feb|Mar|Apr|' && document.querySelectorAll('tbody tr[data-course]').length === 2`));
+  const pick = (row, m, v) => evalJs(`(()=>{ const s=document.querySelectorAll('tbody tr[data-course]')[${row}].querySelector('select[data-m="2026-0${m}"]'); s.value=${JSON.stringify(v)}; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+  await pick(0, 1, 'B'); await pick(1, 1, 'C');
+  check('January letters B (3 cr) and C (4 cr) give a term GPA of 2.43', await evalJs(`document.querySelector('[data-g="term:2026-01"]').textContent === '2.43'`));
+  check('and an overall GPA that includes the official record (B: 9.0 + 17.0 over 10 hours = 2.60)', await evalJs(`document.querySelector('[data-g="cum:2026-01"]').textContent === '2.60'`));
+  await pick(0, 2, 'A');
+  check('the next month with no new letters carries the last ones forward', await evalJs(`document.querySelector('[data-g="term:2026-03"]').textContent === document.querySelector('[data-g="term:2026-02"]').textContent`));
+  await wait(900);
+  check('prospective letters never became official', await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf(); return d.terms.find(t=>t.name==='Spring 2026').courses.every(c=>!c.final) && d.terms.find(t=>t.name==='Spring 2026').courses[0].prospective['2026-01']==='B'; })()`));
+  await evalJs(`window.prompt = () => 'A-'; window.confirm = () => false; document.querySelector('[data-official]').click()`); await wait(400);
+  check('Make official sets the final grade and takes the course off the board', await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf(); return d.terms.find(t=>t.name==='Spring 2026').courses[0].final==='A-' && !!document.querySelector('tr.is-done .ue-final'); })()`));
+  await open(`${BASE}#/v/unf/edit:schedule`); await waitFor(`!!document.querySelector('#ue-addmeet')`, 5000);
+  await evalJs(`document.querySelector('#ue-addmeet').click()`); await wait(200);
+  await evalJs(`(()=>{ const set=(sel,v)=>{ const el=document.querySelector(sel); el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }; set('[data-k=code]','ABC1234'); set('[data-k=start]','15:00'); set('[data-k=end]','16:15'); set('[data-k=building]','15'); set('[data-k=room]','1203'); for (const d of ['M','W']) { const b=document.querySelector('[data-day="'+d+'"]'); b.checked=true; b.dispatchEvent(new Event('change',{bubbles:true})); } })()`); await wait(900);
+  check('a class shows 3:00 PM – 4:15 PM and 15 / 1203', await evalJs(`document.querySelector('.ue-nums').textContent.includes('3:00 PM – 4:15 PM') && document.querySelector('.ue-nums').textContent.includes('15 / 1203')`));
+  check('its days (Mon, Wed) are saved', await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf(); return d.schedule.length===1 && d.schedule[0].days.join('')==='MW' && d.schedule[0].code==='ABC1234'; })()`));
+  noErrors('schedule and prospective');
+});
+
 scenario('rooms: every room still renders on its own', async () => {
   await fresh();
   const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', gradebook: 'gradebook', unf: 'unf' };

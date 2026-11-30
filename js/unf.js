@@ -2,7 +2,7 @@
 // typed in by hand. One object kept in IndexedDB 'meta' under 'unf', on this device only and NEVER written to the outbox, because
 // this site is public. The calculations (GPA, progress rings) live in js/unf-gpa.js; this file is the shape and the storage.
 import { getSetting, setSetting, uid } from './store.js';
-import { termKey as pureTermKey, termStartOf } from './unf-terms.js';
+import { termKey as pureTermKey, termStartOf, defaultMonths } from './unf-terms.js';
 
 const KEY = 'unf';
 
@@ -45,7 +45,7 @@ export function newCourse(term = '') {
 }
 
 export function newTerm(name = '', status = 'completed') {
-  return { id: uid(), name, status, courses: [] };
+  return { id: uid(), name, status, courses: [], months: [] }; // months: the grade board's columns ('YYYY-MM'); empty = by season
 }
 
 export function newRequirement(title = '') {
@@ -110,3 +110,17 @@ export const subjectCell = (c) => `${(c.subject || '').trim()} ${(c.number || ''
 
 /** The code as the schedule prints it: no space (`ABC1234`). */
 export const codeNoSpace = (c) => `${(c.subject || c.code || '').trim()}${(c.number || '').trim()}`.replace(/\s+/g, '');
+
+/** "15:00" -> "3:00 PM" (the schedule's time format); '' when empty. */
+export function fmtTime(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || '');
+  if (!m) return '';
+  const h = Number(m[1]);
+  return `${((h + 11) % 12) + 1}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** "3:00 PM – 4:15 PM" (en dash), or '' when either end is missing. */
+export const timeRange = (m) => (fmtTime(m.start) && fmtTime(m.end) ? `${fmtTime(m.start)} – ${fmtTime(m.end)}` : '');
+
+/** The months to show on a term's grade board: the ones saved on the term, else by season. */
+export const termMonths = (t) => (t.months && t.months.length ? [...t.months].sort() : defaultMonths(t.name));

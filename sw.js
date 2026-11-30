@@ -58,6 +58,8 @@ const SHELL = [
   './js/views/unf.js',
   './js/views/unf-edit.js',
   './js/views/unf-edit-dw.js',
+  './js/views/unf-edit-sch.js',
+  './js/views/unf-edit-months.js',
   './js/unf-dw.js',
   './js/unf.js',
   './js/unf-gpa.js',

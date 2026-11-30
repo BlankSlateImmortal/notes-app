@@ -66,3 +66,24 @@ body[data-theme="unf"] {
 .ue textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #b8bec6; border-radius: 6px; font: 500 15px/1.4 'Geist', sans-serif; resize: vertical; }
 .ue-pill--met { color: var(--good); border-color: var(--good); }
 .ue-pill--notmet { color: var(--bad); border-color: var(--bad); }
+
+.ue-days { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 10px; }
+.ue-day { flex-direction: row !important; align-items: center; gap: 6px !important; min-height: 44px; padding: 0 14px; border: 1px solid #b8bec6; border-radius: 99px; background: #fff; color: var(--ink) !important; font-size: 14px !important; cursor: pointer; }
+.ue-day input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ue-day.is-on { background: var(--navy); color: #fff !important; border-color: var(--navy); }
+.ue-btn:disabled { opacity: .4; cursor: default; }
+
+.ue-day:focus-within { outline: 3px solid rgba(2, 107, 200, .4); outline-offset: 2px; }
+/* prospective grades board */
+.ue-tablewrap { overflow-x: auto; margin: 8px 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.ue-table { border-collapse: collapse; width: 100%; min-width: 420px; font-size: 14px; }
+.ue-table th, .ue-table td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: center; }
+.ue-table thead th { background: #f0f3f6; font: 600 12px 'Geist Mono', monospace; text-transform: uppercase; letter-spacing: .06em; }
+.ue-table tbody th, .ue-table tfoot th { text-align: left; font-weight: 600; position: sticky; left: 0; background: #fff; min-width: 140px; }
+.ue-table th small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+.ue-table tfoot td { font-weight: 700; color: var(--navy); background: #f6f8f7; }
+.ue-table tfoot th { background: #f6f8f7; }
+.ue-table select { min-height: 44px; min-width: 64px; font-size: 16px; text-align: center; }
+.ue-table .is-done { background: #f6f8f7; }
+.ue-final { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid #151618; border-radius: 50%; font-weight: 600; }
+.ue-small { min-height: 44px; padding: 0 10px; font-size: 13px; white-space: nowrap; }

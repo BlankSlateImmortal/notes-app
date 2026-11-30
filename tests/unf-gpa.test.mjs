@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { courseNumbers, termSummary, cumulative, cumulativeByTerm, prospective, creditsPercent, requirementsPercent, gradePoints, supersededIds } from '../js/unf-gpa.js';
-import { termKey } from '../js/unf-terms.js';
+import { termKey, defaultMonths, monthLabel, nextMonth } from '../js/unf-terms.js';
 const termsNewestFirst = (ts) => [...ts].sort((a, b) => termKey(b.name).localeCompare(termKey(a.name)));
 
 const C = (id, subject, number, credits, final, extra = {}) => ({ id, subject, number, credits, final, prospective: {}, attempted: null, earned: null, gpaHours: null, qualityPoints: null, ...extra });
@@ -93,4 +93,12 @@ test('rings', () => {
 
 test('terms sort newest first, courses stay in entry order', () => {
   assert.deepEqual(termsNewestFirst(data().terms).map((t) => t.name), ['Spring 2022', 'Fall 2021', 'Spring 2021', 'Fall 2020']);
+});
+
+test('grade-board months by season', () => {
+  assert.deepEqual(defaultMonths('Spring 2026'), ['2026-01', '2026-02', '2026-03', '2026-04']);
+  assert.deepEqual(defaultMonths('Fall 2026'), ['2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+  assert.deepEqual(defaultMonths('nonsense'), []);
+  assert.equal(monthLabel('2026-03'), 'Mar'); assert.equal(monthLabel('2026-03', true), 'Mar 2026');
+  assert.equal(nextMonth('2026-12'), '2027-01'); assert.equal(nextMonth('2026-04'), '2026-05');
 });
