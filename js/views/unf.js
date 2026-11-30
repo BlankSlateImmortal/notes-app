@@ -8,9 +8,11 @@ import { renderDegree, renderRequirement } from './unf-edit-dw.js';
 import { renderScheduleEdit } from './unf-edit-sch.js';
 import { renderMonths } from './unf-edit-months.js';
 import { renderGrades } from './unf-grades.js';
+import { renderDegree as renderEvaluation } from './unf-degree.js';
+import { renderSchedule } from './unf-schedule.js';
 
 const TABS = [['', 'Degree Evaluation'], ['grades', 'View Grades'], ['schedule', 'Schedule'], ['edit', 'Edit']];
-const SOON = { '': ['Degree Evaluation', '3.2'], schedule: ['Schedule', '3.3'] };
+const SOON = { schedule: ['Schedule', '3.3'] };
 
 export async function render(root, { vault, noteId }) {
   const base = `#/v/${encodeURIComponent(vault.id)}`;
@@ -53,6 +55,12 @@ export async function render(root, { vault, noteId }) {
   } else if (page === 'grades') {
     main.classList.add('unf-body--wide');
     pageCleanup = renderGrades(main, { data }) || null;
+  } else if (page === '') {
+    main.classList.add('unf-body--paper');
+    renderEvaluation(main, { data });
+  } else if (page === 'schedule') {
+    main.classList.add('unf-body--plain');
+    renderSchedule(main, { data });
   } else {
     const courses = data.terms.reduce((n, t) => n + t.courses.length, 0);
     const [title, step] = SOON[page];

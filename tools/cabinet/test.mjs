@@ -339,6 +339,40 @@ scenario('unf view grades: the table, the GPA box, search and sort', async () =>
   noErrors('view grades');
 });
 
+scenario('unf degree evaluation and schedule views', async () => {
+  await fresh('#/v/unf/edit');
+  await waitFor(`!!document.querySelector('#ue-add')`, 5000);
+  await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const dw=await import('/js/unf-dw.js'); const d=await u.loadUnf();
+    Object.assign(d.header,{ name:'Test Student', studentId:'N00000000', program:'Test Program', level:'Undergraduate', major:'Testing', honors:'Probation' });
+    d.auditDate='01/05/2026 6:55 PM';
+    const t=u.newTerm('Fall 2020','completed'); const c=u.newCourse('Fall 2020'); Object.assign(c,{subject:'AAA',number:'1000',title:'Alpha',credits:3,final:'B'}); t.courses.push(c); d.terms.push(t);
+    for (const std of dw.STANDARD_SECTIONS.slice(0,2).concat(dw.STANDARD_SECTIONS.slice(8,9))) { const s=u.newRequirement(std.title); s.kind=std.kind; s.creditsRequired=std.creditsRequired??null; s.catalogTerm='Fall 2024'; s.rows=std.rows.map(l=>u.newRow(l)); d.requirements.push(s); }
+    d.requirements[1].rows[0].courseId=c.id; d.requirements[1].rows[1].state='met';
+    const M=(code,title,days,st,en,b,r,on)=>{ const m=u.newMeeting(); Object.assign(m,{code,title,days,start:st,end:en,building:b,room:r,online:!!on}); return m; };
+    d.schedule=[M('AAA1000','Alpha',['M','W'],'15:00','16:15','15','1203'),M('BBB2000','Beta',['T','R'],'18:00','19:15','9','1421'),M('CCC3000','Gamma',['T','R'],'16:30','17:45','4','1706'),M('DDD4000','Delta',['M','W'],'','','','',true)];
+    await u.saveUnf(d); })()`);
+  await open(`${BASE}#/v/unf`); await waitFor(`!!document.querySelector('.ud-card')`, 5000);
+  check('the header card shows the three outlined fields', await evalJs(`[...document.querySelectorAll('.ud-field small')].map(s=>s.textContent).join('|') === 'Student ID|Name|Program'`));
+  check('the info lines follow Degree Works order', await evalJs(`[...document.querySelectorAll('.ud-pair b')].map(b=>b.textContent).join('|') === 'Level|Classification|Major|Degree|College|Combined Transfer & Institutional Undergraduate GPA|Assigned Primary Advisor|Academic Standing|Cohort|Cohort Term|Graduation Deadline|Matriculation Term|Athlete|Honors|International'`));
+  check('Academic is the active tab, with Requirements and Credits rings and the GPA', await evalJs(`document.querySelector('.ud-tabs .is-on').textContent==='Academic' && document.querySelectorAll('.ud-ring').length===2 && document.querySelector('.ud-gpa b').textContent==='–' || document.querySelector('.ud-gpa b').textContent.length>0`));
+  check('blocks have a heading and a MET / NOT MET badge', await evalJs(`document.querySelectorAll('.ud-sec').length === 3 && !!document.querySelector('.ud-badge--notmet')`));
+  check('a row that follows a B course shows the Met icon, a typed row shows its own state', await evalJs(`(()=>{ const rows=[...document.querySelectorAll('.ud-sec')[1].querySelectorAll('.ud-row')]; return rows[0].querySelector('svg').getAttribute('aria-label')==='Met' && rows[1].querySelector('svg').getAttribute('aria-label')==='Met' && rows[2].querySelector('svg').getAttribute('aria-label')==='Not met'; })()`));
+  await evalJs(`document.querySelector('.ud-row.has-course').click()`);
+  check('clicking a linked row shows its course', await evalJs(`getComputedStyle(document.querySelector('.ud-row.is-open .ud-course')).display === 'block' && document.querySelector('.ud-course').textContent.includes('AAA 1000')`));
+  check('the legend lists the five icons plus @ and (R)', await evalJs(`document.querySelectorAll('.ud-legend li').length === 7`));
+  await evalJs(`document.querySelector('[data-tab=whatif]').click()`);
+  check('the What-If tab swaps the panel for its own note', await evalJs(`!document.querySelector('.ud-whatif').hidden && document.querySelector('.ud-panel').hidden`));
+  await open(`${BASE}#/v/unf/schedule`); await waitFor(`!!document.querySelector('.us-grid')`, 5000);
+  check('five day columns Monday to Friday', await evalJs(`[...document.querySelectorAll('.us-day')].map(d=>d.textContent).join('|') === 'Monday|Tuesday|Wednesday|Thursday|Friday'`));
+  const col = (i) => evalJs(`[...document.querySelectorAll('.us-col')[${i}].querySelectorAll('.us-code')].map(c=>c.textContent).join('|')`);
+  check('Monday has two cards, Friday none', (await col(0)) === 'AAA1000|DDD4000' && (await col(4)) === '');
+  check('Tuesday keeps the order entered (6 PM above 4:30 PM)', (await col(1)) === 'BBB2000|CCC3000');
+  check('card text: time range, building / room, and Distance Learning / Online', await evalJs(`(()=>{ const c=[...document.querySelectorAll('.us-col')[0].querySelectorAll('.us-card')]; return c[0].textContent.includes('3:00 PM – 4:15 PM') && c[0].textContent.includes('15 / 1203') && c[1].textContent.includes('Distance Learning') && c[1].textContent.includes('Online'); })()`));
+  await evalJs(`document.querySelector('#us-bytime').click()`);
+  check('Sort by time puts 4:30 PM above 6:00 PM', (await col(1)) === 'CCC3000|BBB2000');
+  noErrors('degree and schedule views');
+});
+
 scenario('rooms: every room still renders on its own', async () => {
   await fresh();
   const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', gradebook: 'gradebook', unf: 'unf' };
