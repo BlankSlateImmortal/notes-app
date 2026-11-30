@@ -1,7 +1,8 @@
 // Home: the vault drawer, search across every vault, quick note, recent notes.
 import {
-  listVaults, allNotes, createNote, createVault, search, pendingCount, bus, holdsNotes,
+  listVaults, createNote, createVault, search, bus, holdsNotes,
 } from '../store.js';
+import { loadCabinet } from '../cabinet/model.js';
 import { esc, $, debounce } from '../ui.js';
 import { APP_NAME } from '../app.js';
 
@@ -42,26 +43,23 @@ export async function render(root) {
   const form = $('#d-form', root);
 
   async function renderDrawer() {
-    const [vaults, notes, pending] = await Promise.all([listVaults(), allNotes(), pendingCount()]);
+    // Same data the 3D cabinet uses (js/cabinet/model.js); this plain drawer is the fallback home.
+    const { vaults, notes, pending, folders: tree } = await loadCabinet();
     if (!root.contains(drawer)) return; // left the drawer meanwhile
-    const counts = {};
-    notes.forEach((n) => { counts[n.vaultId] = (counts[n.vaultId] || 0) + 1; });
-    const layers = vaults.length + 1;
+    const flat = tree.flatMap((f) => [f, ...f.children]);
+    const layers = flat.length + 1;
     const marginAt = (i) => (layers > 1 ? (7.5 * (layers - 1 - i)) / (layers - 1) : 0);
 
     $('#d-sub', root).textContent = `${vaults.length} vaults · ${notes.length} note${notes.length === 1 ? '' : 's'} · saved on device${pending ? ` · ${pending} changes not yet synced` : ''}`;
 
-    drawer.innerHTML = vaults.map((v, i) => {
+    drawer.innerHTML = flat.map((v, i) => {
       const pos = POSITIONS[i % POSITIONS.length];
       const style = `left: min(${pos}%, calc(100% - 210px))`;
       const label = `<span>${esc(v.name)}</span><span class="d-mono">${esc(v.num)}</span>`;
       const tab = v.external
-        ? `<a class="d-tab" href="${esc(v.external)}" target="_blank" rel="noopener" style="${style}">${label}</a>`
-        : `<a class="d-tab${v.parent ? ' d-tab--sub' : ''}" href="#/v/${encodeURIComponent(v.id)}" style="${style}">${label}</a>`;
-      const meta = v.external ? 'opens your Epitaph site ↗'
-        : v.theme === 'grades' ? 'grades · on this device only'
-          : v.theme === 'gradebook' ? 'type grades in · feeds School'
-          : `${counts[v.id] || 0} note${counts[v.id] === 1 ? '' : 's'}`;
+        ? `<a class="d-tab" href="${esc(v.href)}" target="_blank" rel="noopener" style="${style}">${label}</a>`
+        : `<a class="d-tab${tree.every((f) => f.id !== v.id) ? ' d-tab--sub' : ''}" href="${esc(v.href)}" style="${style}">${label}</a>`;
+      const meta = v.meta;
       const side = pos > 45 ? 'left: 24px' : 'right: 24px';
       return `<div class="d-folder" style="margin-inline:${marginAt(i)}%">${tab}<span class="d-folder-meta" style="${side}">${meta}</span></div>`;
     }).join('') + `

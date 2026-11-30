@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**5 of 29 steps done (17%).** Phase 0 done. Phase 0 board built (0.1–0.3): https://claude.ai/artifact/EMvUEBtpGjjGM8H8CRZ3FZ (sources: ~/.cache/vaults-work/cabinet-board). Picks received 2026-11-29: look = **mix of B steel + C illustrated paper**; pointer = **D loupe** (finger dropped); opening changed (see tweak log). Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. Revised board published (Opus, 2026-11-29): new top row "Revised from your picks" (look=mixed, pointer=loupe, opening=space) + storyboard redone. **User OK'd the board and the 2.3 s length** but finds it **a bit flat**: 1.2 must add real depth (see tweak log). Next: Sonnet 1.1 + 1.4.
+**7 of 29 steps done (24%).** Phase 0, 1.1 and 1.4 done (`js/cabinet/model.js`: `loadCabinet`, `watchCabinet`, `use3D`, `setAnimations`; the plain drawer now reads the same data and is the fallback home). Phase 0 board built (0.1–0.3): https://claude.ai/artifact/EMvUEBtpGjjGM8H8CRZ3FZ (sources: ~/.cache/vaults-work/cabinet-board). Picks received 2026-11-29: look = **mix of B steel + C illustrated paper**; pointer = **D loupe** (finger dropped); opening changed (see tweak log). Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. Revised board published (Opus, 2026-11-29): new top row "Revised from your picks" (look=mixed, pointer=loupe, opening=space) + storyboard redone. **User OK'd the board and the 2.3 s length** but finds it **a bit flat**: 1.2 must add real depth (see tweak log). Next: **Opus** 1.2 (the 3D scene), 1.3 (opening).
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -103,12 +103,12 @@ Switching: `/model` in Claude Code. The model on a step tells the user before st
 
 ## Phase 1 — The cabinet
 
-- [ ] `Sonnet` **1.1** Cabinet module (`js/cabinet/`): builds one folder per vault from `listVaults()` (order, names, numbers, note counts),
+- [x] `Sonnet` **1.1** Cabinet module (`js/cabinet/`): builds one folder per vault from `listVaults()` (order, names, numbers, note counts),
   re-renders on the `vaults` event. New vaults get a folder automatically.
 - [ ] `Opus` **1.2** The 3D cabinet scene in the chosen look: perspective, drawer, folder stack with depth, tabs readable at phone size.
 - [ ] `Opus` **1.3** The **opening animation**: once per session, tap to skip, skipped under reduced motion. Search, quick note, new vault and
   recent notes appear around the cabinet once it's open.
-- [ ] `Sonnet` **1.4** A **plain fallback** (today's drawer) when the 3D can't run or the user turns animations off, with the same features.
+- [x] `Sonnet` **1.4** A **plain fallback** (today's drawer) when the 3D can't run or the user turns animations off, with the same features.
 
 ## Phase 2 — The finger and the folders
 
@@ -173,3 +173,4 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 - 2026-11-29: 0.4 sub-vaults = inner folders behind parent; 0.5 = silent first opening, sound on (quiet), mute on home.
 - 2026-11-29: revised board published: `mixed` look (steel body, ink outlines, hard shadows, per-vault folder colours) in a starfield; `opening=space` (closed cabinet bobbing small and tilted → 1 s camera zoom → drawer pulls out → folders rise → loupe). Opening is ~2.3 s (over the 1.5 s target; tap skips; can tighten to ~1.8 s).
 - 2026-11-29: user OK'd the revised board; 2.3 s opening length is fine. Feedback: "looks a bit flat". For 1.2 (Opus): give the cabinet real volume (visible side and top faces, rim light, cast shadow, depth-of-field on the stars, folders with thickness); if CSS 3D can't get there, switch the cabinet to three.js as the plan's trade-off allows.
+- 2026-11-29: 1.1 + 1.4 done on Sonnet. Sub-vaults nest as `children` of their parent folder in the model. `use3D()` is false under reduced motion, without CSS 3D, or when the `animations` setting is off; no settings UI for it yet (comes with the mute button, 5.2). Home still shows the plain drawer until 1.2 exists. sw.js v5.
