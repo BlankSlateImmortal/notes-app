@@ -289,10 +289,21 @@ export async function mountRenderedCabinet(el, opts = {}) {
     if (pulled != null) { stage.classList.toggle('is-pointing', onPulled(...toFrame(e))); return; }
     point(hitTest(...toFrame(e)));
   };
+  let swipe = null;
   stage.addEventListener('pointerdown', (e) => {
+    if (pulled != null && settled && !zooming) { swipe = { x: e.clientX, y: e.clientY }; return; }
     if (e.pointerType !== 'touch' || !settled || pulled != null || zooming) return;
     touch = { x: e.clientX, y: e.clientY, moved: false };
     point(hitTest(...toFrame(e)));
+  });
+  stage.addEventListener('pointerup', (e) => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x; const dy = e.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy) && pulled != null && papersOf(pulled).length > 1) {
+      sift(dx < 0 ? 1 : -1); // swipe left = next paper
+      ignoreClick = true; setTimeout(() => { ignoreClick = false; }, 60);
+    }
   });
   const endTouch = () => {
     if (touch?.moved) { ignoreClick = true; setTimeout(() => { ignoreClick = false; }, 60); }
@@ -329,13 +340,50 @@ export async function mountRenderedCabinet(el, opts = {}) {
       history.back();
     });
   }
-  function pull(i) {
+  // Sifting: a folder that holds other vaults (School → Gradebook, Writing → Music, TV shows, Movies) shows them as a stack of
+  // papers in its snippet: its own paper in front, the others peeking out behind. ‹ › on the paper, the left/right arrow keys or
+  // a sideways swipe flip through them; opening opens the paper in front.
+  let paperIdx = 0;
+  const papersOf = (i) => (data[i] ? [data[i], ...(data[i].children || [])] : []);
+  const paperOf = (i) => papersOf(i)[paperIdx] || data[i];
+  function snipHTML(i) {
+    const papers = papersOf(i);
+    if (papers.length < 2) return snippetHTML(data[i]);
+    return `<span class="sn-stack">${papers.map((p, j) => `<span class="sn-paper" data-k="${j}">${snippetHTML(p)}</span>`).join('')}</span>
+      <span class="sn-sift" aria-hidden="true"><span class="sn-sift-btn" data-sift="-1">‹</span><span class="sn-sift-name"></span><span class="sn-sift-btn" data-sift="1">›</span></span>`;
+  }
+  function paintPapers(i) {
+    const papers = papersOf(i);
+    const el = els[i];
+    if (!el || papers.length < 2) return;
+    const n = papers.length;
+    el.querySelectorAll('.sn-paper').forEach((pe) => {
+      const d = (Number(pe.dataset.k) - paperIdx + n) % n; // 0 = in front, then the ones behind it
+      pe.style.setProperty('--d', d);
+      pe.style.zIndex = String(n - d);
+      pe.classList.toggle('is-front', d === 0);
+    });
+    const name = el.querySelector('.sn-sift-name');
+    if (name) name.textContent = `${papers[paperIdx].name}  ·  ${paperIdx + 1} / ${n}`;
+    el.setAttribute('aria-label', `${papers[paperIdx].name}. ${paperIdx + 1} of ${n} in ${data[i].name}. Enter opens it; left and right arrows flip.`);
+  }
+  function sift(dir) {
+    if (pulled == null) return;
+    const n = papersOf(pulled).length;
+    if (n < 2) return;
+    paperIdx = (paperIdx + dir + n) % n;
+    paintPapers(pulled);
+    sound.tick();
+  }
+  function pull(i, paper = 0) {
     const f = data[i];
     const el = els[i];
     if (!f || !el) return;
     const face = el.querySelector('.cab-face');
     face.querySelector('.cab-snip')?.remove();
-    face.insertAdjacentHTML('beforeend', `<span class="cab-snip">${snippetHTML(f)}</span>`);
+    paperIdx = paper;
+    face.insertAdjacentHTML('beforeend', `<span class="cab-snip">${snipHTML(i)}</span>`);
+    paintPapers(i);
     el.focus({ preventScroll: true }); // keyboard: Enter now opens it, Escape puts it back
     pulled = i;
     physics.setPulled(i);
@@ -374,7 +422,10 @@ export async function mountRenderedCabinet(el, opts = {}) {
     if (e.key === ' ' && inList && t.matches('a.cab-folder')) { e.preventDefault(); t.click(); return; }
     const k = { ArrowUp: -1, ArrowRight: -1, ArrowDown: 1, ArrowLeft: 1 }[e.key];
     if (k == null && e.key !== 'Home' && e.key !== 'End') return;
-    if (pulled != null) return;
+    if (pulled != null) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); sift(e.key === 'ArrowRight' ? 1 : -1); }
+      return;
+    }
     if (!inList) {
       const r = stage.getBoundingClientRect();
       if (t !== document.body || r.top > innerHeight * 0.7 || r.bottom < 0) return;
@@ -428,7 +479,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     return {
       from, to, bx, by, bw, bh, W, Hv, faceH: EL.h - fy,
       face: el.style.getPropertyValue('--face') || '#d9dcf0',
-      room: THEME_COLOR[f.theme || 'writing'] || '#e8eaf2',
+      room: THEME_COLOR[paperOf(i).theme || 'writing'] || '#e8eaf2',
       cx: ((bx + bw / 2 - r.left) / r.width) * 100, cy: ((by + bh / 2 - r.top) / r.height) * 100,
     };
   }
@@ -457,7 +508,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     return ov;
   }
   async function zoomInto(i) {
-    const f = data[i];
+    const f = paperOf(i); // with a stack of papers, the one in front
     const el = els[i];
     if (zooming || !f || !el) return;
     zooming = true;
@@ -492,14 +543,17 @@ export async function mountRenderedCabinet(el, opts = {}) {
   }
   // 4.2: the veil the router left (room colour, full screen) shrinks onto the folder it came from, which then drops back.
   async function returnFrom(vaultId, veil) {
-    const i = data.findIndex((f) => f.id === vaultId);
+    const i = data.findIndex((f) => f.id === vaultId || (f.children || []).some((c) => c.id === vaultId));
     if (i < 0 || !canAnimate || !alive) { veil.remove(); return; }
+    paperIdx = Math.max(0, papersOf(i).findIndex((p) => p.id === vaultId));
     zooming = true;
     pulled = i;
     physics.setPulled(i, { instant: true });
     els[i].classList.add('is-pulled');
-    const f = data[i];
-    els[i].querySelector('.cab-face').insertAdjacentHTML('beforeend', `<span class="cab-snip">${snippetHTML(f)}</span>`);
+    const f = paperOf(i);
+    els[i].querySelector('.cab-face').querySelector('.cab-snip')?.remove();
+    els[i].querySelector('.cab-face').insertAdjacentHTML('beforeend', `<span class="cab-snip">${snipHTML(i)}</span>`);
+    paintPapers(i);
     stage.classList.add('is-pulled');
     await new Promise((res) => requestAnimationFrame(res));
     const g = zoomGeometry(i);
@@ -530,6 +584,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     const tf = e.target.closest('.cab-folder');
     const ti = tf ? els.indexOf(tf) : -1;
     if (zooming || ignoreClick) { stop(); return; }
+    if (pulled != null && e.target.closest('[data-sift]')) { stop(); sift(Number(e.target.closest('[data-sift]').dataset.sift)); return; }
     if (pulled != null) {
       const onIt = ti === pulled || (e.detail > 0 && onPulled(...toFrame(e)));
       if (onIt) {
@@ -550,7 +605,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     stop();
     pull(i);
   }, true);
-  stage.__cabinet = { point, hitTest, physics, pull, putBack, zoomInto, returnFrom }; // for the headless checks (tools: point(i) shows folder i pointed at)
+  stage.__cabinet = { point, hitTest, physics, pull, putBack, zoomInto, returnFrom, sift, get paper() { return paperIdx; } }; // for the headless checks (tools: point(i) shows folder i pointed at)
 
   // After the clip (or at once when there is none): the still layers are up and the folders rise out of the drawer.
   function open(instant) {

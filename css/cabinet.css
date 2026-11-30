@@ -409,3 +409,24 @@ body[data-home="space"] .d-mute.is-off { color: #9aa3b8; }
 .cabr-dim { position: absolute; inset: 0; background: #05070c; opacity: 0; pointer-events: none; z-index: 6; }
 /* 7.2: keep the settled stage on its own GPU layer, so the zoom's scale doesn't have to create one on the first frame */
 .cab-stage.cabr.is-settled { will-change: transform; }
+
+/* Sifting through a folder's papers (School → Gradebook, Writing → Music, TV shows, Movies). --d: 0 = in front, 1, 2 … behind. */
+.sn-stack { position: absolute; inset: 0 0 46px 0; display: block; }
+.sn-paper {
+  position: absolute; inset: 0; display: block;
+  transform: translate(calc(var(--d, 0) * 20px), calc(var(--d, 0) * -17px)) scale(calc(1 - var(--d, 0) * .04));
+  transform-origin: 0 100%; filter: brightness(calc(1 - var(--d, 0) * .08));
+  transition: transform .38s cubic-bezier(.34, 1.4, .64, 1), filter .38s ease;
+}
+.sn-paper:not(.is-front) .sn { pointer-events: none; }
+.sn-sift {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font: 700 17px 'Space Mono', monospace; color: #e9edf2; pointer-events: auto;
+}
+.sn-sift-name { flex: 0 1 auto; max-width: 70%; text-align: center; white-space: pre; overflow: hidden; text-overflow: ellipsis; padding: 6px 16px; border-radius: 999px; background: #121419; color: #e9edf2; }
+.sn-sift-btn {
+  flex: none; width: 52px; height: 38px; display: grid; place-items: center; border: 3px solid #121419; border-radius: 8px;
+  background: #e9edf2; color: #121419; font-size: 24px; line-height: 1; cursor: pointer; box-shadow: 4px 4px 0 #121419;
+}
+.sn-sift-btn:hover { background: #fff; }
+.sn-sift-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #121419; }
