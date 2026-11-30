@@ -1,0 +1,18 @@
+/* UNF folder (inside School): look-alikes of the UNF student portal, Degree Works and the schedule, typed in by hand.
+   The exact formats are in docs/plans/school-views-spec.md. */
+body[data-theme="unf"] {
+  --navy: #0a233f; --navy2: #0a2140; --bg: #f6f8f7; --link: #3194d4; --stripe: #eeeeef; --rule: #ddd; --muted: #5f6878; --ink: #14213d;
+  --good: #00804d; --bad: #d42828; --card: #ddebf8;
+  background: var(--bg); color: var(--ink); font-family: 'Geist', system-ui, sans-serif;
+}
+.unf [hidden] { display: none !important; }
+.unf-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--navy); color: #fff; min-height: 44px; padding: 0 14px; }
+.unf-bar a { color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }
+.unf-bar b { font-size: 18px; letter-spacing: .04em; }
+.unf-saved { font: 12px 'Geist Mono', monospace; opacity: .75; }
+.unf-tabs { display: flex; gap: 4px; padding: 10px 14px 0; border-bottom: 2px solid var(--rule); background: #fff; overflow-x: auto; scrollbar-width: none; }
+.unf-tabs a { flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+.unf-tabs a.is-on { color: #026bc8; border-bottom-color: #026bc8; }
+.unf-body { max-width: 1280px; margin: 0 auto; padding: 18px 14px 64px; }
+.unf-soon { max-width: 560px; padding: 22px; background: #fff; border: 1px solid var(--rule); border-radius: 8px; color: var(--muted); line-height: 1.5; }
+.unf-soon b { color: var(--ink); }

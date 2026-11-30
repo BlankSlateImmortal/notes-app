@@ -34,6 +34,7 @@ const SKIN = {
   music: { face: '#2a2c2e', ink: '#f0eee8' },
   grades: { face: '#0b2545', ink: '#ffffff' },
   gradebook: { face: '#fbfaf5', ink: '#1d2433' },
+  unf: { face: '#0a233f', ink: '#ffffff' },
 };
 const skinOf = (f) => SKIN[f.external ? 'external' : f.theme] || SKIN.writing;
 const TAB_X = [0.04, 0.36, 0.62, 0.18, 0.5, 0.08, 0.42, 0.66, 0.26];

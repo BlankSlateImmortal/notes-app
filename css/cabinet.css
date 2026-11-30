@@ -481,3 +481,9 @@ body[data-home="space"] .d-page.is-searching .d-results { position: fixed; z-ind
   font: 700 18px 'Space Mono', monospace; cursor: pointer; box-shadow: 5px 5px 0 rgba(0, 0, 0, .45); }
 .cab-file-open:hover { background: #2a2f3a; }
 .cab-file-open:active { transform: translate(2px, 2px); box-shadow: 3px 3px 0 rgba(0, 0, 0, .45); }
+
+.sn--unf { background: #f6f8f7; color: #14213d; border: 3px solid #0a233f; border-radius: 4px; font: 500 19px/1.35 'Geist', sans-serif; box-shadow: 8px 8px 0 #06142a; }
+.sn--unf .sn-bar { background: #0a233f; color: #fff; font: 700 17px 'Geist', sans-serif; letter-spacing: .1em; }
+.sn--unf .sn-big b { font: 700 3em 'Geist', sans-serif; color: #0a233f; }
+.sn--unf .sn-what { padding: 6px 14px 0; flex: 1; color: #5f6878; }
+.sn--unf .sn-status { border-top: 2px solid #d8dde3; font-size: 15px; color: #5f6878; }

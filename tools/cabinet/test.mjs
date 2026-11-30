@@ -240,9 +240,22 @@ scenario('open file: leaf through a folder holding other vaults', async () => {
   noErrors('open file');
 });
 
+scenario('school: the UNF folder is a paper in School\'s file', async () => {
+  await fresh();
+  await settle();
+  await evalJs(`(async()=>{ const c=${cabinet}; const i=[...document.querySelectorAll('.cab-folder')].findIndex(e=>/School/.test(e.getAttribute('aria-label')||'')); c.pull(i); await new Promise(r=>setTimeout(r,800)); document.querySelectorAll('.cab-folder')[i].dispatchEvent(new MouseEvent('click',{detail:1,bubbles:true,cancelable:true})); })()`);
+  await wait(800);
+  check('School opens as a file of 3 papers (School, Gradebook, UNF)', await evalJs(`[...document.querySelectorAll('.cab-file-tab')].map(t=>t.textContent).join('|') === 'School|Gradebook|UNF'`));
+  await evalJs(`document.querySelectorAll('.cab-file-tab')[2].click()`); await wait(400);
+  await evalJs(`document.querySelector('.cab-file-open').click()`);
+  check('Open UNF goes to the UNF room', await waitFor(`location.hash === '#/v/unf' && document.body.dataset.theme === 'unf' && !!document.querySelector('.unf-tabs')`, 6000), await evalJs('location.hash'));
+  check('its four pages are linked', await evalJs(`[...document.querySelectorAll('.unf-tabs a')].map(a=>a.textContent).join('|') === 'Degree Evaluation|View Grades|Schedule|Edit'`));
+  noErrors('UNF folder');
+});
+
 scenario('rooms: every room still renders on its own', async () => {
   await fresh();
-  const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', gradebook: 'gradebook' };
+  const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', gradebook: 'gradebook', unf: 'unf' };
   for (const [id, theme] of Object.entries(rooms)) {
     await evalJs(`location.hash = '#/v/${id}'`);
     const ok = await waitFor(`document.body.dataset.theme === '${theme}' && document.querySelector('#app').children.length > 0`, 5000);

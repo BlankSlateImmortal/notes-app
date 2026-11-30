@@ -88,6 +88,16 @@ const SPECIAL = {
       <div class="sn-status"><span>${g.source ? esc(g.source) : ''}</span>${OPEN}</div>
     </div>`;
   },
+  unf: (f, p) => {
+    const g = p.grades || {};
+    return `
+    <div class="sn sn--unf">
+      <div class="sn-bar"><b>UNF</b><span>${esc(f.num)}</span></div>
+      <div class="sn-big"><b>${g.gpa != null ? Number(g.gpa).toFixed(2) : '–'}</b><span>${g.gpa != null ? 'GPA · overall' : 'no grades yet'}</span></div>
+      <p class="sn-what">${g.courses ? `${plural(g.courses, 'course')} in ${plural(g.terms || 0, 'term')}` : 'Degree evaluation, grades and schedule, typed in.'}</p>
+      <div class="sn-status"><span>on this device only</span>${OPEN}</div>
+    </div>`;
+  },
   gradebook: (f, p) => {
     const g = p.grades || {};
     return `

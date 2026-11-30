@@ -3,6 +3,8 @@
 // (user's pick, 2026-11-29).
 import { peekOf } from './snippet.js';
 import { loadBook, toDashboard } from '../gradebook.js';
+import { loadUnf } from '../unf.js';
+import { cumulative } from '../unf-gpa.js';
 import { listVaults, allNotes, pendingCount, bus, holdsNotes, getSetting, setSetting } from '../store.js';
 
 const href = (v) => v.external || `#/v/${encodeURIComponent(v.id)}`;
@@ -12,6 +14,7 @@ function describe(v, counts, byVault) {
   const meta = v.external ? 'opens your Epitaph site ↗'
     : v.theme === 'grades' ? 'grades · on this device only'
       : v.theme === 'gradebook' ? 'type grades in · feeds School'
+        : v.theme === 'unf' ? 'degree · grades · schedule · on this device only'
         : `${n} note${n === 1 ? '' : 's'}`;
   return {
     id: v.id, name: v.name, num: v.num, theme: v.theme || null, href: href(v),
@@ -38,7 +41,7 @@ export function buildFolders(vaults, notes) {
 
 // 3.2: School and Gradebook have no notes; their snippets read the same local data the School dashboard does (never leaves the device).
 async function gradePeeks() {
-  const out = { school: null, gradebook: null };
+  const out = { school: null, gradebook: null, unf: null };
   try {
     const [imported, book] = await Promise.all([getSetting('grades-data', null), loadBook()]);
     const D = imported || toDashboard(book);
@@ -52,6 +55,8 @@ async function gradePeeks() {
     const g = gpaOf(D);
     out.school = D ? { courses: (D.courses || []).length, active: active.length, gpa: g?.gpa ?? null, gpaLabel: g?.label || '', source: imported ? 'Canvas' : 'Gradebook' } : { courses: 0, active: 0, gpa: null };
     out.gradebook = { courses: book.courses.length, active: book.courses.filter((c) => c.state === 'active').length };
+    const u = await loadUnf();
+    out.unf = { terms: u.terms.length, courses: u.terms.reduce((n, t) => n + t.courses.length, 0), gpa: cumulative(u).gpa };
   } catch { /* no data: the cards just say so */ }
   return out;
 }
@@ -63,6 +68,7 @@ export async function loadCabinet() {
   const put = (f) => {
     if (f.theme === 'grades') f.peek = { total: 0, recent: [], grades: grades.school };
     if (f.theme === 'gradebook') f.peek = { total: 0, recent: [], grades: grades.gradebook };
+    if (f.theme === 'unf') f.peek = { total: 0, recent: [], grades: grades.unf };
     f.children.forEach(put);
   };
   folders.forEach(put);

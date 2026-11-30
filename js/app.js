@@ -14,6 +14,7 @@ const views = {
   music: () => import('./views/music.js'),
   grades: () => import('./views/grades.js'),
   gradebook: () => import('./views/gradebook.js'),
+  unf: () => import('./views/unf.js'),
 };
 
 let cleanup = null;
