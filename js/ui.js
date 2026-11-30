@@ -118,3 +118,8 @@ export async function audioPeaks(blob, n = 48) {
     return Array.from({ length: n }, () => 0.15);
   }
 }
+
+/** Each room's main background colour (also the browser's theme-color, and what the cabinet's zoom (plan 4.1) turns into). */
+export const THEME_COLOR = {
+  drawer: '#e4e4e1', writing: '#e8eaf2', youtube: '#f6c9b8', business: '#dddddb', music: '#141516', grades: '#0b2545', gradebook: '#efece2',
+};

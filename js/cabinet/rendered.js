@@ -8,7 +8,7 @@
 // with the picture exactly. The first visit of a session plays the opening clip (opening.webm); the clip's last frame
 // is back.webp, so the swap to the still layers is invisible. mountRenderedCabinet() resolves null if any asset
 // fails, and the caller falls back to the CSS cabinet (scene.js). Same API as mountCabinet().
-import { esc } from '../ui.js';
+import { esc, THEME_COLOR } from '../ui.js';
 import { LOUPE_HTML, mountLoupe } from './loupe.js';
 import { createStack, TUNE } from './physics.js';
 import { snippetHTML } from './snippet.js';
@@ -305,6 +305,75 @@ export async function mountRenderedCabinet(el, opts = {}) {
     if (i >= 0 && settled) point(i);
   });
   list.addEventListener('focusout', () => { if (!stage.matches(':hover')) point(null); });
+  /* ---------- 4.1 pick the pulled folder up and zoom into its vault ---------- */
+  // A full-screen layer starts exactly on the pulled folder's outline (face + tab, in its colour, with a flat copy of the
+  // snippet: the folder faces the camera, so the copy lines up), then grows to fill the screen while the tab flattens into the
+  // top edge, the colour turns into the room's background and the snippet fades; behind it the cabinet pushes in and darkens.
+  // Then the room renders underneath and the layer fades away (the router announces the render with 'vaults:routed').
+  let zooming = false;
+  const ZOOM = { ms: 700, ease: 'cubic-bezier(.65, 0, .35, 1)', out: 280 };
+  async function zoomInto(i) {
+    const f = data[i];
+    const el = els[i];
+    if (zooming || !f || !el) return;
+    zooming = true;
+    const s = physics.state(i);
+    const H = folderH(layout, depth(i) + s.shift, F.tab, s.lean, s.lift, yawOf(i, s));
+    const r = stage.getBoundingClientRect();
+    const k = (stage.clientWidth || 1) / CROP.w;
+    const view = ([x, y]) => [r.left + (x - CROP.x) * k, r.top + (y - CROP.y) * k];
+    const tl = tabLeft(el);
+    const tr = tl + EL.tabw;
+    const fy = EL.tab - 4; // where the face starts below the tab
+    const from = [[0, EL.h], [0, fy], [tl, fy], [tl, 0], [tr, 0], [tr, fy], [EL.w, fy], [EL.w, EL.h]].map(([u, v]) => view(mapPt(H, u, v)));
+    const W = innerWidth; const Hv = innerHeight;
+    const a = (W * tl) / EL.w; const b = (W * tr) / EL.w;
+    const to = [[0, Hv], [0, 0], [a, 0], [a, 0], [b, 0], [b, 0], [W, 0], [W, Hv]];
+    const poly = (P) => `polygon(${P.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(', ')})`;
+    const face = el.style.getPropertyValue('--face') || '#d9dcf0';
+    const room = THEME_COLOR[f.theme || 'writing'] || '#e8eaf2';
+
+    // The snippet copy: the face's element box, placed on the face's bounding box and scaled with the layer.
+    const faceQ = [[0, fy], [EL.w, fy], [EL.w, EL.h], [0, EL.h]].map(([u, v]) => view(mapPt(H, u, v)));
+    const bx = Math.min(...faceQ.map((p) => p[0])); const by = Math.min(...faceQ.map((p) => p[1]));
+    const bw = Math.max(...faceQ.map((p) => p[0])) - bx; const bh = Math.max(...faceQ.map((p) => p[1])) - by;
+    const faceH = EL.h - fy;
+    const ov = document.createElement('div');
+    ov.className = 'cab-zoom';
+    ov.setAttribute('aria-hidden', 'true');
+    ov.innerHTML = `<div class="cab-zoom-snip" style="width:${EL.w}px;height:${faceH}px"><span class="cab-snip">${snippetHTML(f)}</span></div>`;
+    document.body.appendChild(ov);
+    const snip = ov.firstElementChild;
+    const opts = { duration: ZOOM.ms, easing: ZOOM.ease, fill: 'forwards' };
+    const grow = ov.animate([
+      { clipPath: poly(from), backgroundColor: face, opacity: 0, offset: 0 },
+      { opacity: 1, offset: 0.12 },
+      { clipPath: poly(to), backgroundColor: room, opacity: 1, offset: 1 },
+    ], opts);
+    snip.animate([
+      { transform: `translate(${bx}px, ${by}px) scale(${bw / EL.w}, ${bh / faceH})`, opacity: 1 },
+      { opacity: 0, offset: 0.5 },
+      { transform: `translate(0px, 0px) scale(${W / EL.w}, ${Hv / faceH})`, opacity: 0 },
+    ], opts);
+    const cx = ((bx + bw / 2 - r.left) / r.width) * 100; const cy = ((by + bh / 2 - r.top) / r.height) * 100;
+    stage.style.transformOrigin = `${cx}% ${cy}%`;
+    stage.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.14)', filter: 'brightness(.55)' }], opts);
+    await grow.finished.catch(() => {});
+
+    // Into the room: wait until it has rendered (or 1.5 s at most), then lift the layer away.
+    const routed = new Promise((res) => {
+      const done = () => { window.removeEventListener('vaults:routed', done); res(); };
+      window.addEventListener('vaults:routed', done);
+      setTimeout(done, 1500);
+    });
+    location.hash = f.href.replace(/^#/, '');
+    await routed;
+    await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    await ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ZOOM.out, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
+    ov.remove();
+    zooming = false;
+  }
+
   // Clicks (and Enter on a focused folder): a folder in the stack is pulled up instead of opened; the pulled folder opens its
   // vault; a click anywhere else puts it back. A pointer click goes to the folder that is pointed at, even when a leaning
   // neighbour is the element under the pointer. "+ New vault" acts at once.
@@ -313,9 +382,17 @@ export async function mountRenderedCabinet(el, opts = {}) {
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     const tf = e.target.closest('.cab-folder');
     const ti = tf ? els.indexOf(tf) : -1;
+    if (zooming) { stop(); return; }
     if (pulled != null) {
-      if (ti === pulled) return; // the anchor opens the vault
-      if (e.detail > 0 && onPulled(...toFrame(e))) { stop(); els[pulled].click(); return; }
+      const onIt = ti === pulled || (e.detail > 0 && onPulled(...toFrame(e)));
+      if (onIt) {
+        // Opening the vault: zoom into it. Epitaph (its own site) and ctrl/cmd/shift-clicks stay plain links.
+        const plain = data[pulled]?.external || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0;
+        if (plain) { if (ti !== pulled) { stop(); els[pulled].click(); } return; }
+        stop();
+        zoomInto(pulled);
+        return;
+      }
       stop();
       putBack();
       return;
@@ -326,7 +403,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     stop();
     pull(i);
   }, true);
-  stage.__cabinet = { point, hitTest, physics, pull, putBack }; // for the headless checks (tools: point(i) shows folder i pointed at)
+  stage.__cabinet = { point, hitTest, physics, pull, putBack, zoomInto }; // for the headless checks (tools: point(i) shows folder i pointed at)
 
   // After the clip (or at once when there is none): the still layers are up and the folders rise out of the drawer.
   function open(instant) {

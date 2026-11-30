@@ -2,7 +2,7 @@
 // vault its own theme. Addresses: #/ (drawer), #/v/<vault>, #/v/<vault>/<note>.
 import { ensureVaults, getVault } from './store.js';
 import * as spotify from './spotify.js';
-import { toast } from './ui.js';
+import { toast, THEME_COLOR } from './ui.js';
 
 export const APP_NAME = 'Vaults';
 
@@ -14,10 +14,6 @@ const views = {
   music: () => import('./views/music.js'),
   grades: () => import('./views/grades.js'),
   gradebook: () => import('./views/gradebook.js'),
-};
-
-const THEME_COLOR = {
-  drawer: '#e4e4e1', writing: '#e8eaf2', youtube: '#f6c9b8', business: '#dddddb', music: '#141516', grades: '#0b2545', gradebook: '#efece2',
 };
 
 let cleanup = null;
@@ -47,6 +43,8 @@ async function route() {
   document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : APP_NAME;
   const mod = await views[theme]();
   cleanup = (await mod.render(root, ctx)) || null;
+  // The cabinet's zoom into a vault (plan 4.1) waits for this before it fades away to show the room.
+  window.dispatchEvent(new CustomEvent('vaults:routed', { detail: { theme } }));
 }
 
 function go() { routing = routing.then(route).catch((e) => console.error(e)); }

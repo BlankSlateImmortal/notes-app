@@ -370,3 +370,8 @@ body[data-home="space"]:not(.cab-ready) .d-inside { opacity: 0; transform: trans
 .sn--plain { background: rgba(255, 255, 255, .92); border: 3px solid #121419; border-radius: 8px; font: 400 19px/1.35 'Space Mono', monospace; box-shadow: 7px 7px 0 #121419; }
 .sn--plain .sn-bar { border-bottom: 3px solid #121419; font: 700 20px 'Space Mono', monospace; }
 .sn--plain .sn-status { border-top: 2px dashed #121419; font-size: 15px; }
+
+/* ---- 4.1 the zoom into a vault: a full-screen layer that starts as the pulled folder and becomes the room ---- */
+.cab-zoom { position: fixed; inset: 0; z-index: 1000; opacity: 0; overflow: hidden; will-change: clip-path, opacity; }
+.cab-zoom-snip { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
+.cab-zoom-snip .cab-snip { opacity: 1; transition: none; }
