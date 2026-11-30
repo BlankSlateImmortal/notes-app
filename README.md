@@ -28,8 +28,13 @@ accepts the loopback IP as a redirect address.
 The home is a 3D filing cabinet (`js/cabinet/`). Click a folder to pull it up and see a
 preview of the vault; click the preview to zoom into the vault; Escape or Back puts it
 back. Arrow keys, Space and Enter work too, and a finger can drag along the tabs on a phone.
+A folder that holds other vaults (School, Writing) opens as a file: swipe the papers
+sideways (or use ←/→) to leaf through, and press "Open …" to go into the one in front.
 
-- **Sound:** the "♪ Sound" button on the home mutes and unmutes the sounds. Sounds are made
+The controls live on the cabinet: the drawer's "VAULTS" label opens search, the notepad on
+the lid makes a quick note, and the SOUND plate above the drawer switches sound on and off.
+
+- **Sound:** the SOUND plate on the cabinet mutes and unmutes the sounds. Sounds are made
   in the browser (`js/cabinet/sound.js`), so there are no files to download, they never
   play before your first tap, and they stop while the tab is hidden.
 - **Turning animations off:** the cabinet is replaced by the plain drawer when your device

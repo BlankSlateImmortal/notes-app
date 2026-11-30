@@ -189,15 +189,55 @@ scenario('touch: drag moves the pointer, tap pulls', async () => {
   noErrors('touch');
 });
 
-scenario('mute button: remembered on the device', async () => {
+scenario('scene controls: sound plate, search label, notepad', async () => {
   await fresh();
   await settle();
-  check('starts on', await evalJs(`document.querySelector('#d-mute').getAttribute('aria-pressed') === 'false'`));
-  await evalJs(`document.querySelector('#d-mute').click()`); await wait(300);
-  check('click mutes', await evalJs(`document.querySelector('#d-mute').getAttribute('aria-pressed') === 'true'`));
-  await open(BASE); await settle();
-  check('muted stays muted after a reload', await evalJs(`document.querySelector('#d-mute').getAttribute('aria-pressed') === 'true'`));
-  noErrors('mute');
+  const snd = `document.querySelector('[data-hot="sound"]')`;
+  check('sound starts on', await evalJs(`${snd}.getAttribute('aria-pressed') === 'true'`));
+  await evalJs(`${snd}.click()`); await wait(300);
+  check('the plate turns it off', await evalJs(`${snd}.getAttribute('aria-pressed') === 'false' && ${snd}.classList.contains('is-off')`));
+  await open(BASE); await settle(); await wait(300);
+  check('off stays off after a reload', await evalJs(`${snd}.getAttribute('aria-pressed') === 'false'`));
+  check('no controls float around the cabinet', await evalJs(`getComputedStyle(document.querySelector('.d-actions')).display === 'none' && !document.querySelector('#d-inside, #d-mute')`));
+  await evalJs(`document.querySelector('[data-hot="search"]').click()`); await wait(400);
+  check('the drawer label opens the search sheet, focused', await evalJs(`document.querySelector('.d-page').classList.contains('is-searching') && document.activeElement === document.querySelector('#d-q')`));
+  await evalJs(`document.querySelector('#d-q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
+  check('Escape closes it', await evalJs(`!document.querySelector('.d-page').classList.contains('is-searching')`));
+  await evalJs(`document.querySelector('[data-hot="note"]').click()`);
+  check('the notepad makes a quick note', await waitFor(`location.hash.startsWith('#/v/writing/')`, 4000), await evalJs('location.hash'));
+  noErrors('scene controls');
+});
+
+scenario('open file: leaf through a folder holding other vaults', async () => {
+  await fresh();
+  await settle();
+  const folders = `document.querySelectorAll('.cab-folder')`;
+  const click = (sel) => evalJs(`${sel}.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))`);
+  await evalJs(`${cabinet}.pull(3)`); await wait(800);
+  check('Writing shows its "papers" ribbon', await evalJs(`!!${folders}[3].querySelector('.sn-more')`));
+  await click(`${folders}[3]`); await wait(700);
+  check('tapping it opens the file with 4 papers', await evalJs(`document.querySelectorAll('.cab-file-paper').length === 4`));
+  const drag = (from, to, step = 16) => evalJs(`(async()=>{ const st=document.querySelector('.cab-file-stack'); const r=st.getBoundingClientRect(); const pe=(t,x)=>st.dispatchEvent(new PointerEvent(t,{pointerType:'touch',clientX:r.left+r.width*x,clientY:r.top+r.height/2,bubbles:true,pointerId:4,isPrimary:true})); pe('pointerdown',${from}); for(let k=1;k<=6;k++){ pe('pointermove', ${from}+(${to}-${from})*k/6); await new Promise(r=>setTimeout(r,${step})); } pe('pointerup',${to}); })()`);
+  const front = `document.querySelector('.cab-file-paper.is-front').dataset.k`;
+  await drag(0.8, 0.2); await wait(500);
+  check('drag left flips to the next paper', (await evalJs(front)) === '1');
+  await drag(0.2, 0.8); await wait(600);
+  check('drag right brings the previous back', (await evalJs(front)) === '0');
+  await drag(0.5, 0.42, 90); await wait(500); // slow and short: not a flick
+  check('a short drag snaps back', (await evalJs(front)) === '0');
+  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))`); await wait(500);
+  check('ArrowRight flips', (await evalJs(front)) === '1');
+  await click(`document.querySelector('.cab-file-paper.is-front')`); await wait(300);
+  check('tapping the paper does not open it', await evalJs(`location.hash === '' && !!document.querySelector('.cab-file')`));
+  await evalJs('history.back()'); await wait(700);
+  check('Back closes the file, folder still up', await evalJs(`!document.querySelector('.cab-file') && ${cabinet}.physics.pulled === 3`));
+  await click(`${folders}[3]`); await wait(700);
+  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))`); await wait(500);
+  await evalJs(`document.querySelector('.cab-file-open').click()`);
+  check('"Open Music" zooms into Music', await waitFor(`location.hash === '#/v/music' && !document.querySelector('.cab-zoom, .cab-file')`, 6000), await evalJs('location.hash'));
+  await evalJs('history.back()');
+  check('Back from the room lands on the home', await waitFor(`location.hash === '' && !!document.querySelector('.cab-stage.is-settled') && !document.querySelector('.cab-zoom')`, 6000));
+  noErrors('open file');
 });
 
 scenario('rooms: every room still renders on its own', async () => {

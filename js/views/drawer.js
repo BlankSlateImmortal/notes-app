@@ -27,8 +27,7 @@ export async function render(root) {
           <span class="sr-only">Search all vaults</span>
           <input type="search" id="d-q" placeholder="Search all vaults" autocomplete="off">
         </label>
-        ${space ? '<button class="d-btn d-btn--light d-mute" id="d-mute" type="button" aria-pressed="false" aria-label="Sound on"><span aria-hidden="true">♪</span> <span id="d-mute-l">Sound</span></button>' : ''}
-        <button class="d-btn" data-act="quick">+ Quick note</button>
+        ${space ? '<button class="d-btn d-btn--light d-sheet-x" type="button" data-act="closesearch" aria-label="Close search">✕</button>' : '<button class="d-btn" data-act="quick">+ Quick note</button>'}
       </div>
       <div class="d-results" id="d-results" hidden></div>
     </header>
@@ -40,7 +39,7 @@ export async function render(root) {
       <button class="d-btn d-btn--light" type="button" data-act="cancel">Cancel</button>
     </form>
 
-    ${space ? '<main class="d-cabinet" id="d-cab"></main><section class="d-inside" id="d-inside" aria-label="Vaults inside folders"></section>' : '<main class="d-drawer" id="d-drawer" aria-label="Vaults"></main>'}
+    ${space ? '<main class="d-cabinet" id="d-cab"></main>' : '<main class="d-drawer" id="d-drawer" aria-label="Vaults"></main>'}
 
     <section class="d-recent" id="d-recent" aria-label="Recent notes"></section>
   </div>`;
@@ -50,23 +49,13 @@ export async function render(root) {
   const drawer = space ? $('#d-cab', root) : $('#d-drawer', root);
   let cabinet = null;
   if (space) {
-    // 5.2: the mute button. The setting is remembered on this device (store 'sound'); sounds start after the first tap anyway.
-    const { isMuted, setMuted, loaded: soundReady } = await import('../cabinet/sound.js');
-    await soundReady;
-    const mute = $('#d-mute', root);
-    const paint = () => {
-      const off = isMuted();
-      mute.setAttribute('aria-pressed', String(off));
-      mute.setAttribute('aria-label', off ? 'Sound off. Turn on' : 'Sound on. Turn off');
-      $('#d-mute-l', root).textContent = off ? 'Muted' : 'Sound';
-      mute.firstElementChild.textContent = off ? '✕' : '♪';
-      mute.classList.toggle('is-off', off);
-    };
-    paint();
-    mute.addEventListener('click', async () => { await setMuted(!isMuted()); paint(); });
     const cabOpts = {
       onNewVault: () => { form.hidden = false; $('#d-name', root).focus(); },
       onSettled: () => document.body.classList.add('cab-ready'),
+      // The controls live on the cabinet now: the drawer label opens search, the notepad on the lid makes a quick note,
+      // the plate on the side switches sound (handled inside the cabinet).
+      onSearch: () => openSearch(),
+      onQuickNote: () => quickNote(),
     };
     // The Blender-rendered cabinet; if its images can't load, the CSS 3D one (plan 1B.5).
     const { mountRenderedCabinet } = await import('../cabinet/rendered.js');
@@ -85,10 +74,7 @@ export async function render(root) {
     $('#d-sub', root).textContent = `${vaults.length} vaults · ${notes.length} note${notes.length === 1 ? '' : 's'} · saved on device${pending ? ` · ${pending} changes not yet synced` : ''}`;
     $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${vaults.filter((v) => holdsNotes(v) && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
     if (cabinet) {
-      cabinet.update({ folders: tree });
-      // Until the pull-up snippet (plan 3.1) shows what's inside a folder, list sub-vaults here.
-      const inside = tree.filter((f) => f.children.length);
-      $('#d-inside', root).innerHTML = inside.map((f) => `<span class="d-mono" style="color:var(--muted)">INSIDE ${esc(f.name.toUpperCase())}</span>${f.children.map((c) => `<a class="d-chip" href="${esc(c.href)}">${esc(c.name)} <span class="d-mono" style="opacity:.6;margin-left:6px">${esc(c.num)}</span></a>`).join('')}`).join('<span style="width:12px"></span>');
+      cabinet.update({ folders: tree }); // inner vaults live inside their folder's papers now
     } else {
       const layers = flat.length + 1;
       const marginAt = (i) => (layers > 1 ? (7.5 * (layers - 1 - i)) / (layers - 1) : 0);
@@ -117,7 +103,7 @@ export async function render(root) {
     const recent = notes.slice(0, 6);
     $('#d-recent', root).innerHTML = recent.length
       ? `<span class="d-mono" style="color:var(--muted);margin-right:6px">RECENT</span>${recent.map((n) => `<a class="d-chip" href="${noteHref(n)}">${esc(names[n.vaultId] || n.vaultId)} / ${esc(n.title || 'untitled')}</a>`).join('')}`
-      : '<span class="d-mono" style="color:var(--muted)">No notes yet. Open a vault, or press Quick note.</span>';
+      : `<span class="d-mono" style="color:var(--muted)">${space ? 'No notes yet. Open a vault, or tap the notepad on the cabinet.' : 'No notes yet. Open a vault, or press Quick note.'}</span>`;
   }
 
   const runSearch = debounce(async (q) => {
@@ -135,20 +121,40 @@ export async function render(root) {
     results.hidden = false;
   }, 150);
 
+  // On the cabinet home, search is a sheet the drawer label opens (and Escape, ✕ or a tap elsewhere closes).
+  const page = $('.d-page', root);
+  function openSearch() {
+    page.classList.add('is-searching');
+    requestAnimationFrame(() => $('#d-q', root).focus());
+  }
+  function closeSearch() {
+    if (!page.classList.contains('is-searching')) return;
+    page.classList.remove('is-searching');
+    $('#d-q', root).value = '';
+    results.hidden = true;
+  }
+  async function quickNote() {
+    const n = await createNote('writing');
+    location.hash = noteHref(n);
+  }
   $('#d-q', root).addEventListener('input', (e) => runSearch(e.target.value));
   $('#d-q', root).addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { e.target.value = ''; results.hidden = true; }
+    if (e.key === 'Escape') { e.target.value = ''; results.hidden = true; if (space) { e.stopPropagation(); closeSearch(); } }
     if (e.key === 'Enter') { const first = $('.d-result', results); if (first) location.hash = first.getAttribute('href'); }
   });
-  const onDocClick = (e) => { if (!e.target.closest('.d-search, .d-results')) results.hidden = true; };
+  const onDocClick = (e) => {
+    if (!e.target.closest('.d-search, .d-results')) results.hidden = true;
+    if (space && !e.target.closest('.d-actions, .d-results')) closeSearch();
+  };
   document.addEventListener('click', onDocClick);
 
   root.addEventListener('click', async (e) => {
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.act === 'quick') {
-      const n = await createNote('writing');
-      location.hash = noteHref(n);
+      quickNote();
+    } else if (t.dataset.act === 'closesearch') {
+      closeSearch();
     } else if (t.dataset.act === 'newvault') {
       form.hidden = false;
       $('#d-name', root).focus();

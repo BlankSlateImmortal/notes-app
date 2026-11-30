@@ -12,7 +12,8 @@ import { esc, THEME_COLOR, ZOOMED_KEY } from '../ui.js';
 import { LOUPE_HTML, mountLoupe } from './loupe.js';
 import { createStack, TUNE } from './physics.js';
 import { snippetHTML } from './snippet.js';
-import { sound } from './sound.js';
+import { openFileView } from './file.js';
+import { sound, isMuted, setMuted, loaded as soundLoaded } from './sound.js';
 
 const DIR = new URL('../../assets/cabinet/', import.meta.url);
 const S = 700; // folder element pixels per cabinet unit (the cabinet is 1 unit wide)
@@ -104,6 +105,28 @@ function inQuad(q, x, y) {
 }
 const quadOf = (H, u0, v0, u1, v1) => [mapPt(H, u0, v0), mapPt(H, u1, v0), mapPt(H, u1, v1), mapPt(H, u0, v1)];
 
+// Any flat rectangle in the scene: element pixel (u, v) -> world O + u A + v B (A, B in world units per element pixel).
+function planeH(layout, O, A, B) {
+  const P = layout.P;
+  const proj = (v, w) => [0, 1, 2].map((r) => P[r][0] * v[0] + P[r][1] * v[1] + P[r][2] * v[2] + P[r][3] * w);
+  return [proj(A, 0), proj(B, 0), proj(O, 1)];
+}
+// The controls that live on the cabinet itself instead of around it (world units; cabinet width 1, front at y = 0).
+// Positions come from tools/cabinet/build_cabinet.py: top drawer label card x ±0.115, z 0.951–1.047 on a front 0.03 proud;
+// lid top z 1.212; front top rail z 1.128–1.198 at y = 0.
+function sceneSpots(layout) {
+  const pull = layout.pull;
+  const u = 1 / S;
+  const a = -8 * Math.PI / 180; // the notepad lies a little askew
+  return {
+    // the label card plus the band of drawer front above it (z 1.12 down to the label frame's foot at 0.934)
+    search: { w: 0.27 * S, h: 0.186 * S, H: planeH(layout, [-0.135, -pull - 0.041, 1.12], [u, 0, 0], [0, 0, -u]) },
+    note: { w: 0.34 * S, h: 0.36 * S, H: planeH(layout, [0.06, 0.98, 1.214], [Math.cos(a) * u, Math.sin(a) * u, 0], [Math.sin(a) * u, -Math.cos(a) * u, 0]) },
+    // the front rail above the open drawer (z 1.128–1.198), right of the folder tabs, facing the viewer
+    sound: { w: 0.2 * S, h: 0.058 * S, H: planeH(layout, [0.25, -0.002, 1.192], [u, 0, 0], [0, 0, -u]) },
+  };
+}
+
 /** Matrix (as a CSS matrix3d string) that lays a folder element onto the slot at world depth `y`. */
 export function slotMatrix(layout, y, tabH, lean = 0, lift = 0, yaw = 0) {
   return toMatrix3d(folderH(layout, y, tabH, lean, lift, yaw));
@@ -166,6 +189,11 @@ export async function mountRenderedCabinet(el, opts = {}) {
       ${playClip ? `<video class="cabr-layer cabr-clip" src="${clipUrl}" muted playsinline preload="auto" aria-hidden="true"></video>` : ''}
       <nav class="cab-folders cabr-folders" aria-label="Vaults"></nav>
       <img class="cabr-layer cabr-front" src="${front.src}" alt="" draggable="false">
+      <div class="cabr-hots">
+        <button class="cab-hot cab-hot--search" type="button" data-hot="search" aria-label="Search all vaults"><span class="cab-stamp">⌕ search</span></button>
+        <button class="cab-hot cab-hot--note" type="button" data-hot="note" aria-label="Quick note"><span class="cab-pad"><b>+ note</b><i></i><i></i><i></i><i></i></span></button>
+        <button class="cab-hot cab-hot--sound" type="button" data-hot="sound" aria-label="Sound"><span class="cab-plate"><span class="cab-plate-l">SOUND</span><span class="cab-lever"><span></span></span></span></button>
+      </div>
     </div>
     ${LOUPE_HTML}
     <div class="cabr-dim" aria-hidden="true"></div>
@@ -177,6 +205,26 @@ export async function mountRenderedCabinet(el, opts = {}) {
   const list = el.querySelector('.cab-folders');
   const clip = el.querySelector('.cabr-clip');
   const dimLayer = el.querySelector('.cabr-dim');
+  // In-scene controls (search on the drawer label, quick note pad on the lid, sound plate on the side), laid on like folders.
+  const spots = sceneSpots(layout);
+  el.querySelectorAll('[data-hot]').forEach((b) => {
+    const sp = spots[b.dataset.hot];
+    b.style.width = `${sp.w}px`; b.style.height = `${sp.h}px`;
+    b.style.transform = toMatrix3d(sp.H);
+  });
+  const soundBtn = el.querySelector('[data-hot="sound"]');
+  const paintSound = () => {
+    const off = isMuted();
+    soundBtn.classList.toggle('is-off', off);
+    soundBtn.setAttribute('aria-label', off ? 'Sound is off. Turn it on' : 'Sound is on. Turn it off');
+    soundBtn.setAttribute('aria-pressed', String(!off));
+  };
+  soundLoaded.then(paintSound);
+  async function onHot(name) {
+    if (name === 'sound') { await setMuted(!isMuted()); paintSound(); if (!isMuted()) sound.tick(); return; }
+    if (name === 'search') opts.onSearch?.();
+    if (name === 'note') opts.onQuickNote?.();
+  }
   const timers = [];
   let settled = false;
   let alive = true;
@@ -287,23 +335,13 @@ export async function mountRenderedCabinet(el, opts = {}) {
       return;
     }
     if (pulled != null) { stage.classList.toggle('is-pointing', onPulled(...toFrame(e))); return; }
+    if (e.target.closest?.('[data-hot]')) { point(null); return; }
     point(hitTest(...toFrame(e)));
   };
-  let swipe = null;
   stage.addEventListener('pointerdown', (e) => {
-    if (pulled != null && settled && !zooming) { swipe = { x: e.clientX, y: e.clientY }; return; }
     if (e.pointerType !== 'touch' || !settled || pulled != null || zooming) return;
     touch = { x: e.clientX, y: e.clientY, moved: false };
     point(hitTest(...toFrame(e)));
-  });
-  stage.addEventListener('pointerup', (e) => {
-    if (!swipe) return;
-    const dx = e.clientX - swipe.x; const dy = e.clientY - swipe.y;
-    swipe = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy) && pulled != null && papersOf(pulled).length > 1) {
-      sift(dx < 0 ? 1 : -1); // swipe left = next paper
-      ignoreClick = true; setTimeout(() => { ignoreClick = false; }, 60);
-    }
   });
   const endTouch = () => {
     if (touch?.moved) { ignoreClick = true; setTimeout(() => { ignoreClick = false; }, 60); }
@@ -340,40 +378,40 @@ export async function mountRenderedCabinet(el, opts = {}) {
       history.back();
     });
   }
-  // Sifting: a folder that holds other vaults (School → Gradebook, Writing → Music, TV shows, Movies) shows them as a stack of
-  // papers in its snippet: its own paper in front, the others peeking out behind. ‹ › on the paper, the left/right arrow keys or
-  // a sideways swipe flip through them; opening opens the paper in front.
+  // A folder that holds other vaults (School → Gradebook, Writing → Music, TV shows, Movies) opens as a file you leaf through
+  // (js/cabinet/file.js); its pulled snippet shows its own paper with a ribbon saying so.
   let paperIdx = 0;
   const papersOf = (i) => (data[i] ? [data[i], ...(data[i].children || [])] : []);
   const paperOf = (i) => papersOf(i)[paperIdx] || data[i];
   function snipHTML(i) {
-    const papers = papersOf(i);
-    if (papers.length < 2) return snippetHTML(data[i]);
-    return `<span class="sn-stack">${papers.map((p, j) => `<span class="sn-paper" data-k="${j}">${snippetHTML(p)}</span>`).join('')}</span>
-      <span class="sn-sift" aria-hidden="true"><span class="sn-sift-btn" data-sift="-1">‹</span><span class="sn-sift-name"></span><span class="sn-sift-btn" data-sift="1">›</span></span>`;
+    const n = papersOf(i).length;
+    return snippetHTML(data[i]) + (n > 1 ? `<span class="sn-more"><b>${n} papers</b> tap to open the file</span>` : '');
   }
-  function paintPapers(i) {
-    const papers = papersOf(i);
-    const el = els[i];
-    if (!el || papers.length < 2) return;
-    const n = papers.length;
-    el.querySelectorAll('.sn-paper').forEach((pe) => {
-      const d = (Number(pe.dataset.k) - paperIdx + n) % n; // 0 = in front, then the ones behind it
-      pe.style.setProperty('--d', d);
-      pe.style.zIndex = String(n - d);
-      pe.classList.toggle('is-front', d === 0);
+  const paintPapers = () => {};
+  let fileView = null;
+  let fileEntry = false;
+  function leaveFileEntry() {
+    if (!fileEntry) return Promise.resolve();
+    fileEntry = false;
+    ignorePop = true;
+    return new Promise((res) => {
+      const done = () => { removeEventListener('popstate', done); ignorePop = false; res(); };
+      addEventListener('popstate', done);
+      setTimeout(done, 400);
+      history.back();
     });
-    const name = el.querySelector('.sn-sift-name');
-    if (name) name.textContent = `${papers[paperIdx].name}  ·  ${paperIdx + 1} / ${n}`;
-    el.setAttribute('aria-label', `${papers[paperIdx].name}. ${paperIdx + 1} of ${n} in ${data[i].name}. Enter opens it; left and right arrows flip.`);
   }
-  function sift(dir) {
-    if (pulled == null) return;
-    const n = papersOf(pulled).length;
-    if (n < 2) return;
-    paperIdx = (paperIdx + dir + n) % n;
-    paintPapers(pulled);
-    sound.tick();
+  function openFile(i) {
+    if (fileView) return;
+    const face = els[i].querySelector('.cab-face').getBoundingClientRect();
+    fileView = openFileView({
+      folder: data[i], papers: papersOf(i), index: 0, from: face, snippetHTML,
+      onFlip: () => sound.tick(),
+      onOpen: (paper, rect) => zoomInto(i, { paper, rect }),
+      onClose: () => { fileView = null; leaveFileEntry(); },
+    });
+    sound.lift();
+    try { history.pushState({ cabinetFile: true }, ''); fileEntry = true; } catch { /* no history */ }
   }
   function pull(i, paper = 0) {
     const f = data[i];
@@ -408,9 +446,13 @@ export async function mountRenderedCabinet(el, opts = {}) {
     leavePulledEntry();
     if (refocus && i != null) els[i]?.focus({ preventScroll: true });
   }
-  const onPop = () => { if (!ignorePop && entry) { entry = false; dropPulled(); } };
+  const onPop = () => {
+    if (ignorePop) return;
+    if (fileEntry) { fileEntry = false; const fv = fileView; fileView = null; fv?.close(); return; } // Back closes the open file first
+    if (entry) { entry = false; dropPulled(); }
+  };
   addEventListener('popstate', onPop);
-  const onEsc = (e) => { if (e.key === 'Escape' && pulled != null) { e.preventDefault(); putBack({ refocus: true }); } };
+  const onEsc = (e) => { if (e.key === 'Escape' && pulled != null && !fileView) { e.preventDefault(); putBack({ refocus: true }); } };
   // 2.4 keyboard: arrows move the pointer along the stack (up/right = toward the back, down/left = toward the front), Home/End
   // jump to the ends, Space pulls (Enter already does, as a link), Escape puts back. Arrows only act once focus is in the
   // cabinet or nothing is focused and the cabinet is on screen, so the page still scrolls with the keyboard elsewhere.
@@ -422,10 +464,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     if (e.key === ' ' && inList && t.matches('a.cab-folder')) { e.preventDefault(); t.click(); return; }
     const k = { ArrowUp: -1, ArrowRight: -1, ArrowDown: 1, ArrowLeft: 1 }[e.key];
     if (k == null && e.key !== 'Home' && e.key !== 'End') return;
-    if (pulled != null) {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); sift(e.key === 'ArrowRight' ? 1 : -1); }
-      return;
-    }
+    if (pulled != null || fileView) return;
     if (!inList) {
       const r = stage.getBoundingClientRect();
       if (t !== document.body || r.top > innerHeight * 0.7 || r.bottom < 0) return;
@@ -483,6 +522,19 @@ export async function mountRenderedCabinet(el, opts = {}) {
       cx: ((bx + bw / 2 - r.left) / r.width) * 100, cy: ((by + bh / 2 - r.top) / r.height) * 100,
     };
   }
+  // The same shapes for a flat paper in the open file (a plain rectangle; the tab points collapse onto the top corners).
+  function rectGeometry(rect, paper) {
+    const { left: x0, top: y0, right: x1, bottom: y1 } = rect;
+    const W = innerWidth; const Hv = innerHeight;
+    const r = stage.getBoundingClientRect();
+    return {
+      from: [[x0, y1], [x0, y0], [x0, y0], [x0, y0], [x1, y0], [x1, y0], [x1, y0], [x1, y1]],
+      to: [[0, Hv], [0, 0], [0, 0], [0, 0], [W, 0], [W, 0], [W, 0], [W, Hv]],
+      bx: x0, by: y0, bw: x1 - x0, bh: y1 - y0, W, Hv, faceH: EL.h - (EL.tab - 4),
+      face: THEME_COLOR[paper.theme || 'writing'] || '#e8eaf2', room: THEME_COLOR[paper.theme || 'writing'] || '#e8eaf2',
+      cx: ((x0 + (x1 - x0) / 2 - r.left) / (r.width || 1)) * 100, cy: ((y0 + (y1 - y0) / 2 - r.top) / (r.height || 1)) * 100,
+    };
+  }
   const zoomKeyframes = (g) => {
     const dir = (frames) => frames; // 4.2 plays the same frames with direction: 'reverse'
     return {
@@ -507,17 +559,18 @@ export async function mountRenderedCabinet(el, opts = {}) {
     ov.innerHTML = `<div class="cab-zoom-snip" style="width:${EL.w}px;height:${g.faceH}px"><span class="cab-snip">${snippetHTML(f)}</span></div>`;
     return ov;
   }
-  async function zoomInto(i) {
-    const f = paperOf(i); // with a stack of papers, the one in front
+  async function zoomInto(i, { paper = null, rect = null } = {}) {
+    const f = paper || paperOf(i); // from the open file: the paper that was opened
     const el = els[i];
     if (zooming || !f || !el) return;
     zooming = true;
     if (!canAnimate) { await leavePulledEntry(); location.hash = f.href.replace(/^#/, ''); zooming = false; return; }
-    const g = zoomGeometry(i);
+    const g = rect ? rectGeometry(rect, f) : zoomGeometry(i);
     const ov = makeLayer(f, g);
     document.body.appendChild(ov);
     const kf = zoomKeyframes(g);
     const opts = { duration: ZOOM.ms, easing: ZOOM.ease, fill: 'forwards' };
+    if (fileView) { const fv = fileView; fileView = null; setTimeout(() => fv.close({ animate: false }), 120); } // hidden under the layer by then
     const grow = ov.animate(kf.layer, opts);
     sound.whoosh();
     ov.firstElementChild.animate(kf.snip, opts);
@@ -532,6 +585,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
       window.addEventListener('vaults:routed', done);
       setTimeout(done, 1500);
     });
+    await leaveFileEntry();
     await leavePulledEntry(); // 3.3: the pulled folder's history entry must not stay behind the room's
     try { sessionStorage.setItem(ZOOMED_KEY, JSON.stringify({ id: f.id, at: Date.now() })); } catch { /* private mode */ }
     location.hash = f.href.replace(/^#/, '');
@@ -583,8 +637,9 @@ export async function mountRenderedCabinet(el, opts = {}) {
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     const tf = e.target.closest('.cab-folder');
     const ti = tf ? els.indexOf(tf) : -1;
-    if (zooming || ignoreClick) { stop(); return; }
-    if (pulled != null && e.target.closest('[data-sift]')) { stop(); sift(Number(e.target.closest('[data-sift]').dataset.sift)); return; }
+    if (zooming || ignoreClick || fileView) { stop(); return; }
+    const hot = e.target.closest('[data-hot]');
+    if (hot) { stop(); if (pulled != null) putBack(); else onHot(hot.dataset.hot); return; }
     if (pulled != null) {
       const onIt = ti === pulled || (e.detail > 0 && onPulled(...toFrame(e)));
       if (onIt) {
@@ -592,7 +647,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
         const plain = data[pulled]?.external || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0;
         if (plain) { if (ti !== pulled) { stop(); els[pulled].click(); } return; }
         stop();
-        zoomInto(pulled);
+        if (papersOf(pulled).length > 1) openFile(pulled); else zoomInto(pulled);
         return;
       }
       stop();
@@ -605,7 +660,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     stop();
     pull(i);
   }, true);
-  stage.__cabinet = { point, hitTest, physics, pull, putBack, zoomInto, returnFrom, sift, get paper() { return paperIdx; } }; // for the headless checks (tools: point(i) shows folder i pointed at)
+  stage.__cabinet = { point, hitTest, physics, pull, putBack, zoomInto, returnFrom, openFile, get file() { return fileView; } }; // for the headless checks (tools: point(i) shows folder i pointed at)
 
   // After the clip (or at once when there is none): the still layers are up and the folders rise out of the drawer.
   function open(instant) {
@@ -692,6 +747,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     destroy() {
       alive = false;
       physics.destroy();
+      fileView?.close({ animate: false });
       document.removeEventListener('keydown', onEsc);
       document.removeEventListener('keydown', onNav);
       removeEventListener('popstate', onPop);

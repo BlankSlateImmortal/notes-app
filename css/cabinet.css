@@ -400,33 +400,84 @@ body[data-home="space"]:not(.cab-ready) .d-inside { opacity: 0; transform: trans
 .sn--gradebook .sn-bar { border-bottom: 2px solid #e8a3a3; font: 700 18px 'Geist', sans-serif; }
 .sn--gradebook .sn-big b { font: 700 3em 'Geist', sans-serif; }
 
-/* 5.2 the mute button on the cabinet home */
-body[data-home="space"] .d-mute { min-width: 108px; background: #1e2335; color: #e9edf2; border-color: #33394d; }
-body[data-home="space"] .d-mute:hover { background: #2a3048; }
-body[data-home="space"] .d-mute.is-off { color: #9aa3b8; }
 
 /* 7.2: the zoom dims the cabinet with this layer (opacity is composited; filter: brightness() repainted the stage every frame) */
 .cabr-dim { position: absolute; inset: 0; background: #05070c; opacity: 0; pointer-events: none; z-index: 6; }
 /* 7.2: keep the settled stage on its own GPU layer, so the zoom's scale doesn't have to create one on the first frame */
 .cab-stage.cabr.is-settled { will-change: transform; }
 
-/* Sifting through a folder's papers (School → Gradebook, Writing → Music, TV shows, Movies). --d: 0 = in front, 1, 2 … behind. */
-.sn-stack { position: absolute; inset: 0 0 46px 0; display: block; }
-.sn-paper {
-  position: absolute; inset: 0; display: block;
-  transform: translate(calc(var(--d, 0) * 20px), calc(var(--d, 0) * -17px)) scale(calc(1 - var(--d, 0) * .04));
-  transform-origin: 0 100%; filter: brightness(calc(1 - var(--d, 0) * .08));
-  transition: transform .38s cubic-bezier(.34, 1.4, .64, 1), filter .38s ease;
+
+/* ---- In-scene controls: search stamped under the drawer label, a notepad on the lid, a sound plate on the side ---- */
+.cabr-hots { position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); z-index: 4; pointer-events: none; }
+.cab-hot { position: absolute; left: 0; top: 0; transform-origin: 0 0; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; color: inherit; font: inherit; }
+.cabr:not(.is-settled) .cab-hot { opacity: 0; pointer-events: none; }
+.cab-hot { transition: opacity .5s ease .2s; }
+.cab-hot:focus-visible { outline: 6px solid #f5e663; outline-offset: 4px; border-radius: 10px; }
+/* the search stamp: pressed into the drawer front below the label frame (the label card itself is part of the button) */
+.cab-stamp { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font: 700 26px 'Space Mono', monospace; letter-spacing: .08em;
+  color: rgba(18, 20, 25, .62); text-shadow: 0 2px 0 rgba(255, 255, 255, .45); }
+.cab-hot--search:hover .cab-stamp { color: #121419; }
+/* the notepad on the lid */
+.cab-pad { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 26px; padding: 40px 22px; box-sizing: border-box;
+  background: #fffdf6; border: 4px solid #121419; border-radius: 6px; box-shadow: 12px 12px 0 rgba(18, 20, 25, .55); overflow: hidden; }
+.cab-pad::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22px; background: #e8a3a3; border-bottom: 4px solid #121419; }
+.cab-pad b { position: relative; font: 700 64px/1 'Pixelify Sans', monospace; color: #121419; white-space: nowrap; }
+.cab-pad i { display: block; height: 3px; background: #c9d3e0; }
+.cab-hot--note:hover .cab-pad { background: #fff; }
+/* the sound plate on the side panel */
+.cab-plate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px; box-sizing: border-box;
+  background: linear-gradient(180deg, #e9edf1, #a9b2bd); border: 4px solid #121419; border-radius: 8px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .6); }
+.cab-plate-l { font: 700 22px 'Space Mono', monospace; letter-spacing: .1em; color: #121419; }
+.cab-lever { flex: none; position: relative; width: 44px; height: 24px; box-sizing: border-box; border: 3px solid #121419; border-radius: 99px; background: #2b8a5a; transition: background .25s; }
+.cab-lever span { position: absolute; top: 2px; left: 21px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: #f4f6f8; border: 2px solid #121419; transition: left .25s cubic-bezier(.34, 1.56, .64, 1); }
+.cab-hot--sound.is-off .cab-lever { background: #5c6066; }
+.cab-hot--sound.is-off .cab-lever span { left: 2px; }
+
+/* The cabinet home keeps only the cabinet around it: search is a sheet opened from the drawer label */
+body[data-home="space"] .d-actions { display: none; }
+body[data-home="space"] .d-page.is-searching .d-actions {
+  display: flex; position: fixed; z-index: 50; left: 50%; top: 16px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px));
+  padding: 12px; gap: 10px; background: #fffdf6; border: 3px solid #121419; border-radius: 12px; box-shadow: 10px 10px 0 rgba(0, 0, 0, .55);
+  animation: d-sheet-in .28s cubic-bezier(.2, .8, .2, 1);
 }
-.sn-paper:not(.is-front) .sn { pointer-events: none; }
-.sn-sift {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  font: 700 17px 'Space Mono', monospace; color: #e9edf2; pointer-events: auto;
+body[data-home="space"] .d-page.is-searching .d-search { flex: 1; background: #fff; border-color: #121419; }
+body[data-home="space"] .d-page.is-searching .d-search input { color: #121419; font-size: 16px; }
+body[data-home="space"] .d-page.is-searching .d-search svg { stroke: #121419; }
+body[data-home="space"] .d-page.is-searching .d-results { position: fixed; z-index: 50; left: 50%; top: 92px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); }
+.d-sheet-x { width: 44px; padding: 0; font-size: 18px; }
+@keyframes d-sheet-in { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* A folder holding other vaults: a ribbon on its pulled snippet */
+.sn-more { position: absolute; right: -10px; bottom: 30px; display: flex; flex-direction: column; align-items: flex-end; padding: 10px 18px;
+  background: #f5e663; color: #121419; border: 3px solid #121419; border-radius: 6px 0 0 6px; box-shadow: 6px 6px 0 rgba(18, 20, 25, .6);
+  font: 400 18px 'Space Mono', monospace; transform: rotate(-3deg); }
+.sn-more b { font-size: 24px; }
+
+/* ---- The open file (js/cabinet/file.js) ---- */
+.cab-file { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; }
+.cab-file-scrim { position: absolute; inset: 0; background: rgba(5, 7, 12, .72); backdrop-filter: blur(2px); }
+.cab-file-body {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 16px 22px;
+  width: min(700px, calc(100vw - 20px)); box-sizing: border-box; max-height: calc(100vh - 20px);
+  background: #d9c08a; border: 3px solid #121419; border-radius: 6px 18px 10px 10px; box-shadow: 12px 12px 0 rgba(0, 0, 0, .5);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .25), rgba(0, 0, 0, .06));
 }
-.sn-sift-name { flex: 0 1 auto; max-width: 70%; text-align: center; white-space: pre; overflow: hidden; text-overflow: ellipsis; padding: 6px 16px; border-radius: 999px; background: #121419; color: #e9edf2; }
-.sn-sift-btn {
-  flex: none; width: 52px; height: 38px; display: grid; place-items: center; border: 3px solid #121419; border-radius: 8px;
-  background: #e9edf2; color: #121419; font-size: 24px; line-height: 1; cursor: pointer; box-shadow: 4px 4px 0 #121419;
-}
-.sn-sift-btn:hover { background: #fff; }
-.sn-sift-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #121419; }
+.cab-file-head { align-self: stretch; display: flex; justify-content: space-between; align-items: center; font: 700 22px 'Space Mono', monospace; color: #121419; }
+.cab-file-x { width: 48px; height: 48px; border: 3px solid #121419; border-radius: 10px; background: #fffdf6; font: 700 20px 'Space Mono', monospace; color: #121419; cursor: pointer; box-shadow: 4px 4px 0 #121419; }
+.cab-file-tabs { align-self: stretch; display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.cab-file-tab { flex: none; min-height: 44px; padding: 0 16px; border: 3px solid #121419; border-radius: 10px 10px 0 0; background: #efe3c4; color: #121419;
+  font: 700 15px 'Space Mono', monospace; cursor: pointer; }
+.cab-file-tab.is-on { background: #fffdf6; transform: translateY(-3px); box-shadow: 0 3px 0 #fffdf6; }
+.cab-file-desk { padding: 18px 26px 6px 6px; } /* room for the papers peeking out behind */
+.cab-file-stack { position: relative; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.cab-file-stack:active { cursor: grabbing; }
+.cab-file-paper { position: absolute; inset: 0; transform-origin: 50% 100%; transition: transform .38s cubic-bezier(.34, 1.3, .64, 1), translate .38s cubic-bezier(.34, 1.3, .64, 1), scale .38s cubic-bezier(.34, 1.3, .64, 1);
+  translate: calc(var(--d, 0) * 9px) calc(var(--d, 0) * -9px); scale: calc(1 - var(--d, 0) * .025); }
+.cab-file-paper:not(.is-front) { filter: brightness(calc(1 - var(--d, 0) * .07)); }
+.cab-file-sheet { width: 560px; height: 350px; transform: scale(var(--k, 1)); transform-origin: 0 0; position: relative; }
+.cab-file-sheet .cab-snip { position: absolute; inset: 0; opacity: 1; transition: none; pointer-events: none; }
+.cab-file-hint { margin: 0; font: 400 13px 'Space Mono', monospace; color: rgba(18, 20, 25, .75); text-align: center; }
+.cab-file-open { min-height: 56px; padding: 0 28px; border: 3px solid #121419; border-radius: 12px; background: #121419; color: #fffdf6;
+  font: 700 18px 'Space Mono', monospace; cursor: pointer; box-shadow: 5px 5px 0 rgba(0, 0, 0, .45); }
+.cab-file-open:hover { background: #2a2f3a; }
+.cab-file-open:active { transform: translate(2px, 2px); box-shadow: 3px 3px 0 rgba(0, 0, 0, .45); }
