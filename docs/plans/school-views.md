@@ -10,7 +10,7 @@ the way UNF calculates them.
 
 ## Status (2026-11-30)
 
-**12 of 13 steps done (92%).** All three views are built and matched to the references (3.4 fidelity pass done). Left: **Haiku** 4.1 (cache list check, README section, tick the plan). Parked (the user will return to these): the month-by-month
+**13 of 13 steps done (100%).** All views built, matched to the references, cached offline and documented in the README. Open items are the user's (Summer 2026 courses, retake rule, rounding, Degree Works print, What-If). Parked (the user will return to these): the month-by-month
 whiteboard board, linking this to the Gradebook, the missing Summer 2026 courses, the planned terms to Fall 2027, the expanded
 Degree Works print.
 
@@ -91,7 +91,7 @@ Stored as one object under `unf`:
 
 ## Phase 4 — Close
 
-- [ ] `Haiku` **4.1** Cache list and version bump in `sw.js`, a short README section, tick this plan.
+- [x] `Haiku` **4.1** Cache list and version bump in `sw.js`, a short README section, tick this plan.
 
 ## Which model
 
@@ -145,3 +145,4 @@ update **Status** (% done, current step, what's left) and add a tweak-log line i
   - **Degree Evaluation** (1334 px): page gutter 23 px; 30 px title; card 5 px grey top rule, fields 54 px tall with 32 px gaps; info lines 14 px, label/value spacing as printed; tabs 129 px, What-If regular weight, 16 px gap before the panel; **Institutional GPA moved next to the rings inside the dividers** (it was a third column); rings 68 px with a 3 px arc and the % at full size.
   - **Schedule** (1271 px): codes semi-bold 13.5 px, titles semi-bold 12.5 px, narrower UI font, 120 px cards with 4 px radius, and the pin redrawn as a small pushpin like the reference's.
   Tests still 118/118. Comparison images in ~/.cache/vaults-work/shots/cmp-*.png (they contain real data; local only).
+- 2026-11-30: 4.1 done (Haiku). Offline shell checked: every JS module and CSS file is listed in `sw.js` (the School views and their data modules included); the cabinet assets are listed too (an earlier check reported them missing only because its path check did not strip the `./assets/cabinet/` prefix). README got a School section. `VERSION` v22. Plan complete: 13 of 13.

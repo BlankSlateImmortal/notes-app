@@ -13,6 +13,19 @@ the folder as it is.
 Open http://127.0.0.1:8765/. Use `127.0.0.1`, not `localhost`: Spotify only
 accepts the loopback IP as a redirect address.
 
+## School (UNF folder)
+
+Inside the School paper of the cabinet, the **UNF** paper holds look-alikes of your UNF pages,
+typed in by hand and kept on this device only (never sent to GitHub sync, since the repo is public):
+
+- **Degree Evaluation:** the Degree Works Student View, with the requirement blocks.
+- **View Grades:** the UNF portal table, with the GPA summary and search.
+- **Schedule:** the week grid of blue class cards.
+- **Edit:** terms and courses, Degree Works, the schedule, and prospective grades by month.
+  Prospective grades never change an official grade until you press "Make official".
+
+GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/plans/school-views-spec.md`.
+
 ## The rooms
 
 | Vault | Look | Tools |
