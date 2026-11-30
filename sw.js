@@ -56,6 +56,7 @@ const SHELL = [
   './js/views/grades.js',
   './js/views/gradebook.js',
   './js/views/unf.js',
+  './js/views/unf-edit.js',
   './js/unf.js',
   './js/unf-gpa.js',
   './js/unf-terms.js',

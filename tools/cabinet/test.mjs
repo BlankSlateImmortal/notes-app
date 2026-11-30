@@ -253,6 +253,24 @@ scenario('school: the UNF folder is a paper in School\'s file', async () => {
   noErrors('UNF folder');
 });
 
+scenario('unf edit: terms and courses, numbers, saved locally only', async () => {
+  await fresh('#/v/unf/edit');
+  await waitFor(`!!document.querySelector('#ue-add')`, 5000);
+  const set = (sel, v) => evalJs(`(()=>{ const el=document.querySelector(${JSON.stringify(sel)}); el.value=${JSON.stringify(v)}; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+  await set('#ue-newterm', 'Fall 2020');
+  await evalJs(`document.querySelector('#ue-add').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))`);
+  check('adding a term opens its page', await waitFor(`location.hash.startsWith('#/v/unf/edit:')`, 3000));
+  await evalJs(`document.querySelector('#ue-addcourse').click()`); await wait(200);
+  await set('.ue-course [data-k=subject]', 'AAA'); await set('.ue-course [data-k=number]', '1000');
+  await set('.ue-course [data-k=credits]', '4'); await set('.ue-course [data-k=final]', 'A-');
+  check('the numbers View Grades will print appear live (4 credits of A- = 14.80)', await evalJs(`document.querySelector('[data-nums]').textContent.includes('14.80') && document.querySelector('[data-nums]').textContent.includes('4.000')`));
+  check('term GPA is 3.70', await evalJs(`document.querySelector('#ue-tsum').textContent.includes('3.70')`));
+  await wait(900);
+  check('saved to this device', await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf(); const c=d.terms[0]?.courses[0]; return !!c && c.subject==='AAA' && c.final==='A-' && c.credits===4; })()`));
+  check('nothing was queued for sync (grades stay off GitHub)', await evalJs(`(async()=>{ const s=await import('/js/store.js'); return (await s.pendingCount())===0; })()`));
+  noErrors('unf edit');
+});
+
 scenario('rooms: every room still renders on its own', async () => {
   await fresh();
   const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', gradebook: 'gradebook', unf: 'unf' };
