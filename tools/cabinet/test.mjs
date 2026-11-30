@@ -271,6 +271,25 @@ scenario('unf edit: terms and courses, numbers, saved locally only', async () =>
   noErrors('unf edit');
 });
 
+scenario('unf edit: Degree Works blocks follow transcript courses', async () => {
+  await fresh('#/v/unf/edit');
+  await waitFor(`!!document.querySelector('#ue-add')`, 5000);
+  // seed a completed term with one B course, through the app's own data module
+  await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf(); const t=u.newTerm('Fall 2020','completed'); const c=u.newCourse('Fall 2020'); c.subject='AAA'; c.number='1000'; c.credits=3; c.final='B'; t.courses.push(c); d.terms.push(t); await u.saveUnf(d); })()`);
+  await open(`${BASE}#/v/unf/edit:degree`); await waitFor(`!!document.querySelector('#ue-std')`, 5000);
+  await evalJs(`document.querySelector('#ue-std').click()`); await wait(300);
+  check('"Add the standard blocks" adds the 10 catalog blocks, redrawn in place', await evalJs(`document.querySelectorAll('.ue-terms .ue-term').length === 10`));
+  await evalJs(`[...document.querySelectorAll('.ue-term')].find(a=>/Major Prerequisites/.test(a.textContent)).click()`);
+  await waitFor(`location.hash.includes('edit:req:')`, 3000);
+  await wait(300);
+  check('the block opens with its 8 catalog rows', await evalJs(`document.querySelectorAll('[data-row]').length === 8`));
+  await evalJs(`(()=>{ const sel=document.querySelector('[data-row] select[data-r=courseId]'); const opt=[...sel.options].find(o=>o.value); sel.value=opt.value; sel.dispatchEvent(new Event('change',{bubbles:true})); })()`); await wait(300);
+  check('linking a B course makes that row Met with its 3 credits', await evalJs(`document.querySelector('[data-rnums]').textContent.includes('Met') && document.querySelector('[data-rnums]').textContent.includes('3')`));
+  check('the block badge is automatic and still Not met (7 rows unmet)', await evalJs(`document.querySelector('.ue-nums').textContent.includes('NOT MET') && document.querySelector('.ue-nums').textContent.includes('3')`));
+  await wait(900);
+  noErrors('degree works editor');
+});
+
 scenario('rooms: every room still renders on its own', async () => {
   await fresh();
   const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', gradebook: 'gradebook', unf: 'unf' };

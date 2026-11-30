@@ -11,6 +11,12 @@ const f2 = (n) => (n == null ? '–' : Number(n).toFixed(2));
 const gpa = (n) => (n == null ? '–' : Number(n).toFixed(2));
 const numOrNull = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
 
+/** The little menu at the top of every edit page. */
+export function editNav(base, cur) {
+  const items = [['edit', 'Terms & courses'], ['edit:degree', 'Degree Works'], ['edit:schedule', 'Schedule'], ['edit:months', 'Prospective grades']];
+  return `<nav class="ue-nav" aria-label="Edit pages">${items.map(([k, l]) => `<a href="${base}/${k}"${k === cur ? ' class="is-on" aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
+}
+
 /** Draw the edit side into `el`. `data` is the live object from loadUnf(); `changed()` marks it saved-soon; `go(hash)` navigates. */
 export function renderEdit(el, { data, base, termId, changed }) {
   const term = termId ? data.terms.find((t) => t.id === termId) : null;

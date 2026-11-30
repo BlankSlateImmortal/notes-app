@@ -20,6 +20,7 @@ export const HEADER_FIELDS = [
 export const GRADES = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'W', 'NG', 'NC', 'P', 'S', 'U'];
 export const TERM_STATES = [['completed', 'Completed'], ['inprogress', 'In progress'], ['planned', 'Planned']];
 export const REQ_STATES = [['met', 'Met'], ['notmet', 'Not met'], ['inprogress', 'Met (with classes in-progress)'], ['nearly', 'Nearly met - see advisor'], ['prereq', 'Prerequisite']];
+export const SECTION_STATES = [['auto', 'Automatic (met when every row is met)'], ['met', 'Met'], ['notmet', 'Not met']];
 export const DAYS = [['M', 'Monday'], ['T', 'Tuesday'], ['W', 'Wednesday'], ['R', 'Thursday'], ['F', 'Friday']];
 
 export const emptyUnf = () => ({
@@ -50,12 +51,16 @@ export function newTerm(name = '', status = 'completed') {
 export function newRequirement(title = '') {
   return {
     id: uid(), title, kind: 'requirement', // 'requirement' | 'classes' ("Credits NOT Required…", "Insufficient")
-    state: 'notmet', creditsRequired: null, creditsApplied: null, catalogTerm: '', gpa: null, note: '', rows: [],
+    state: 'auto', creditsRequired: null, creditsApplied: null, catalogTerm: '', gpa: null, note: '', rows: [],
   };
 }
 
 export function newRow(label = '') {
-  return { id: uid(), label, state: 'notmet', courseId: null, credits: null, note: '' };
+  return {
+    id: uid(), label, state: 'notmet', courseId: null, minGrade: 'C', credits: null, note: '',
+    // class-list rows ("Credits NOT Required…", "Insufficient"): the label column of a Degree Works class block
+    code: '', title: '', grade: '', term: '', repeated: false, satisfiedBy: '',
+  };
 }
 
 export function newMeeting() {

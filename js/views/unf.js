@@ -3,7 +3,8 @@
 // #/v/unf/edit and #/v/unf/edit:<termId> (the edit side). This file is the shell and router; each page has its own step.
 import { loadUnf, saveUnf } from '../unf.js';
 import { esc, debounce } from '../ui.js';
-import { renderEdit } from './unf-edit.js';
+import { renderEdit, editNav } from './unf-edit.js';
+import { renderDegree, renderRequirement } from './unf-edit-dw.js';
 
 const TABS = [['', 'Degree Evaluation'], ['grades', 'View Grades'], ['schedule', 'Schedule'], ['edit', 'Edit']];
 const SOON = { '': ['Degree Evaluation', '3.2'], grades: ['View Grades', '3.1'], schedule: ['Schedule', '3.3'] };
@@ -12,7 +13,6 @@ export async function render(root, { vault, noteId }) {
   const base = `#/v/${encodeURIComponent(vault.id)}`;
   const key = noteId || '';
   const page = key.startsWith('edit') ? 'edit' : (TABS.some(([k]) => k === key) ? key : '');
-  const termId = key.startsWith('edit:') ? key.slice(5) : null;
   const data = await loadUnf();
   const save = debounce(() => saveUnf(data), 400);
 
@@ -35,7 +35,16 @@ export async function render(root, { vault, noteId }) {
   };
 
   if (page === 'edit') {
-    renderEdit(main, { data, base, termId, changed });
+    // #/v/unf/edit (terms) · edit:degree · edit:req:<id> · edit:schedule (2.3) · edit:months (2.4) · edit:<termId>
+    const [, sub, subId] = key.split(':');
+    const cur = !sub ? 'edit' : (sub === 'degree' || sub === 'req' ? 'edit:degree' : (sub === 'schedule' || sub === 'months' ? `edit:${sub}` : 'edit'));
+    main.innerHTML = `<div class="ue">${editNav(base, cur)}</div><div id="unf-edit"></div>`;
+    const box = main.querySelector('#unf-edit');
+    const args = { data, base, changed };
+    if (sub === 'degree') renderDegree(box, args);
+    else if (sub === 'req') renderRequirement(box, { ...args, secId: subId });
+    else if (sub === 'schedule' || sub === 'months') box.innerHTML = `<div class="ue"><div class="unf-soon">This page is built in plan step ${sub === 'schedule' ? '2.3 (schedule)' : '2.4 (prospective grades)'}.</div></div>`;
+    else renderEdit(box, { ...args, termId: sub || null });
   } else {
     const courses = data.terms.reduce((n, t) => n + t.courses.length, 0);
     const [title, step] = SOON[page];
