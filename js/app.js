@@ -2,7 +2,7 @@
 // vault its own theme. Addresses: #/ (drawer), #/v/<vault>, #/v/<vault>/<note>.
 import { ensureVaults, getVault } from './store.js';
 import * as spotify from './spotify.js';
-import { toast, THEME_COLOR } from './ui.js';
+import { toast, THEME_COLOR, ZOOMED_KEY } from './ui.js';
 
 export const APP_NAME = 'Vaults';
 
@@ -17,10 +17,26 @@ const views = {
 };
 
 let cleanup = null;
+let inRoom = null; // { id, theme } of the vault room on screen, if any
 let routing = Promise.resolve();
 
 async function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const toDrawer = !(parts[0] === 'v' && parts[1]);
+  // 4.2: leaving a vault we zoomed into, for the cabinet: cover the screen in the room's colour at once, so tearing the room
+  // down shows nothing; the cabinet shrinks this veil onto the vault's folder (or it is removed if no cabinet takes it).
+  let zoomed = null;
+  try { zoomed = JSON.parse(sessionStorage.getItem(ZOOMED_KEY) || 'null'); } catch { /* none */ }
+  if (toDrawer && inRoom && zoomed && zoomed.id === inRoom.id && !window.__vaultsVeil
+    && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    const veil = document.createElement('div');
+    veil.className = 'cab-zoom cab-veil';
+    veil.dataset.vault = inRoom.id;
+    veil.style.cssText = `opacity:1;background:${THEME_COLOR[inRoom.theme] || '#e8eaf2'}`;
+    document.body.appendChild(veil);
+    window.__vaultsVeil = veil;
+  }
+  if (toDrawer) { try { sessionStorage.removeItem(ZOOMED_KEY); } catch { /* ignore */ } }
   if (cleanup) { await cleanup(); cleanup = null; }
   const root = document.getElementById('app');
   root.innerHTML = '';
@@ -34,6 +50,9 @@ async function route() {
     theme = vault.theme || 'writing';
     ctx = { vault, noteId: parts[2] ? decodeURIComponent(parts[2]) : null };
   }
+  // A room we didn't zoom into (a direct link, a recent note) drops the zoom memory: the way back is then a plain return.
+  if (ctx.vault && zoomed && zoomed.id !== ctx.vault.id) { try { sessionStorage.removeItem(ZOOMED_KEY); } catch { /* ignore */ } }
+  inRoom = ctx.vault ? { id: ctx.vault.id, theme } : null;
   if (!views[theme]) {
     if (theme === 'drawer') { location.hash = '#/v/writing'; return; }
     theme = 'writing';
@@ -45,6 +64,11 @@ async function route() {
   cleanup = (await mod.render(root, ctx)) || null;
   // The cabinet's zoom into a vault (plan 4.1) waits for this before it fades away to show the room.
   window.dispatchEvent(new CustomEvent('vaults:routed', { detail: { theme } }));
+  // No cabinet took the veil within 3 s (plain drawer, assets missing): don't leave it covering the page.
+  if (window.__vaultsVeil) {
+    const v = window.__vaultsVeil;
+    setTimeout(() => { if (window.__vaultsVeil === v) { v.remove(); window.__vaultsVeil = null; } }, 3000);
+  }
 }
 
 function go() { routing = routing.then(route).catch((e) => console.error(e)); }

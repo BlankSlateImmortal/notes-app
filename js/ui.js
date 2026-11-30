@@ -123,3 +123,6 @@ export async function audioPeaks(blob, n = 48) {
 export const THEME_COLOR = {
   drawer: '#e4e4e1', writing: '#e8eaf2', youtube: '#f6c9b8', business: '#dddddb', music: '#141516', grades: '#0b2545', gradebook: '#efece2',
 };
+
+/** sessionStorage key: the vault the cabinet last zoomed into (plan 4.2: the way back shrinks the room into that folder). */
+export const ZOOMED_KEY = 'vaults-cabinet-zoomed';

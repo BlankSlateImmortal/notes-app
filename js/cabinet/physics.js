@@ -108,11 +108,20 @@ export function createStack(apply) {
     },
     get hover() { return hover; },
     /** Pull folder i up out of the stack (3.1), or null to drop it back. Pointing is ignored while one is pulled. */
-    setPulled(i) {
+    setPulled(i, { instant = false } = {}) {
       if (i === pulled) return;
       if (pulled != null && S[pulled]) S[pulled].pulling = true; // drops back on the pull spring
       pulled = i;
-      if (i != null) { hover = null; if (S[i]) S[i].pulling = true; }
+      if (i != null) {
+        hover = null;
+        if (S[i]) {
+          S[i].pulling = true;
+          if (instant) { // 4.2: start already pulled up (under the veil), at rest
+            const [l, a, sh] = target(i);
+            Object.assign(S[i], { lift: l, lean: a, shift: sh, vLift: 0, vLean: 0, vShift: 0 });
+          }
+        }
+      }
       start();
     },
     get pulled() { return pulled; },

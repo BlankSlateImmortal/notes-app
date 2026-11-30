@@ -375,3 +375,27 @@ body[data-home="space"]:not(.cab-ready) .d-inside { opacity: 0; transform: trans
 .cab-zoom { position: fixed; inset: 0; z-index: 1000; opacity: 0; overflow: hidden; will-change: clip-path, opacity; }
 .cab-zoom-snip { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
 .cab-zoom-snip .cab-snip { opacity: 1; transition: none; }
+
+/* 2.3 touch: a finger dragged along the folders moves the pointer instead of scrolling the page */
+.cabr { touch-action: none; }
+
+/* 3.2 special folders */
+.sn-big { display: flex; align-items: baseline; gap: 14px; padding: 12px 14px 0; flex: none; }
+.sn-big b { font-size: 3em; line-height: 1; }
+.sn-big span { opacity: .75; }
+.sn-link { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 18px; }
+.sn-link b { font-size: 1.25em; }
+.sn-link span { opacity: .7; }
+.sn--epitaph { background: #1b1712; color: #ffb238; border: 3px solid #ffb238; border-radius: 4px; font: 400 19px/1.35 'Space Mono', monospace; box-shadow: 8px 8px 0 #0b0905; }
+.sn--epitaph .sn-bar { border-bottom: 2px solid #ffb238; font: 700 18px 'Space Mono', monospace; letter-spacing: .2em; }
+.sn--epitaph .sn-status { border-top: 2px dashed #ffb238; font-size: 15px; }
+.sn--grades { background: #eef1f5; color: #14213d; border: 3px solid #0b2545; border-radius: 6px; font: 500 19px/1.35 'Geist', sans-serif; box-shadow: 8px 8px 0 #06142a; }
+.sn--grades .sn-bar { background: #0b2545; color: #fff; font: 700 17px 'Geist', sans-serif; letter-spacing: .08em; }
+.sn--grades .sn-bar span { font-size: 12px; opacity: .75; }
+.sn--grades .sn-big b { font: 700 3em 'Geist', sans-serif; color: #0b2545; }
+.sn--grades .sn-what, .sn--gradebook .sn-what { padding: 6px 14px 0; flex: 1; color: #5f6878; }
+.sn--grades .sn-status, .sn--gradebook .sn-status { border-top: 2px solid #d8d4c8; font-size: 15px; color: #5f6878; }
+.sn--gradebook { background: #fbfaf5; color: #1d2433; border: 3px solid #1d2433; border-radius: 4px; font: 500 19px/1.35 'Geist', sans-serif; box-shadow: 8px 8px 0 #1d2433;
+  background-image: repeating-linear-gradient(transparent 0 25px, #d9e2ec 25px 26px); }
+.sn--gradebook .sn-bar { border-bottom: 2px solid #e8a3a3; font: 700 18px 'Geist', sans-serif; }
+.sn--gradebook .sn-big b { font: 700 3em 'Geist', sans-serif; }

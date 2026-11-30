@@ -8,7 +8,7 @@
 // with the picture exactly. The first visit of a session plays the opening clip (opening.webm); the clip's last frame
 // is back.webp, so the swap to the still layers is invisible. mountRenderedCabinet() resolves null if any asset
 // fails, and the caller falls back to the CSS cabinet (scene.js). Same API as mountCabinet().
-import { esc, THEME_COLOR } from '../ui.js';
+import { esc, THEME_COLOR, ZOOMED_KEY } from '../ui.js';
 import { LOUPE_HTML, mountLoupe } from './loupe.js';
 import { createStack, TUNE } from './physics.js';
 import { snippetHTML } from './snippet.js';
@@ -270,12 +270,48 @@ export async function mountRenderedCabinet(el, opts = {}) {
     const s = physics.state(pulled);
     return inQuad(quadOf(folderH(layout, depth(pulled) + s.shift, F.tab, s.lean, s.lift, yawOf(pulled, s)), 0, 0, EL.w, EL.h), x, y);
   }
+  // 2.3 touch: dragging a finger along the folders moves the pointer (the lift, the loupe); lifting it leaves it on the last
+  // folder; a tap pulls the folder it lands on (the click handler below). A drag never counts as a tap.
+  let touch = null;
+  let ignoreClick = false;
   const onMove = (e) => {
-    if (!settled || e.pointerType === 'touch') return; // touch drag is plan step 2.3
+    if (!settled) return;
+    if (e.pointerType === 'touch') {
+      if (!touch || pulled != null) return;
+      if (Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 8) touch.moved = true;
+      if (touch.moved) { const h = hitTest(...toFrame(e)); if (h != null) point(h); }
+      return;
+    }
     if (pulled != null) { stage.classList.toggle('is-pointing', onPulled(...toFrame(e))); return; }
     point(hitTest(...toFrame(e)));
   };
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || !settled || pulled != null || zooming) return;
+    touch = { x: e.clientX, y: e.clientY, moved: false };
+    point(hitTest(...toFrame(e)));
+  });
+  const endTouch = () => {
+    if (touch?.moved) { ignoreClick = true; setTimeout(() => { ignoreClick = false; }, 60); }
+    touch = null;
+  };
+  stage.addEventListener('pointerup', endTouch);
+  stage.addEventListener('pointercancel', endTouch);
   /* ---------- 3.1 pull a folder up and show its snippet ---------- */
+  // 3.3: pulling a folder takes a history entry, so the back button puts it back (and the entry is removed again whenever it
+  // is put back some other way, or when the vault opens, so Back from the room still lands on the plain home).
+  let entry = false;
+  let ignorePop = false;
+  function leavePulledEntry() {
+    if (!entry) return Promise.resolve();
+    entry = false;
+    ignorePop = true;
+    return new Promise((res) => {
+      const done = () => { removeEventListener('popstate', done); ignorePop = false; res(); };
+      addEventListener('popstate', done);
+      setTimeout(done, 400);
+      history.back();
+    });
+  }
   function pull(i) {
     const f = data[i];
     const el = els[i];
@@ -283,40 +319,78 @@ export async function mountRenderedCabinet(el, opts = {}) {
     const face = el.querySelector('.cab-face');
     face.querySelector('.cab-snip')?.remove();
     face.insertAdjacentHTML('beforeend', `<span class="cab-snip">${snippetHTML(f)}</span>`);
+    el.focus({ preventScroll: true }); // keyboard: Enter now opens it, Escape puts it back
     pulled = i;
     physics.setPulled(i);
     stage.classList.add('is-pulled');
     stage.classList.remove('is-pointing');
     el.classList.add('is-pulled');
+    if (!entry) { try { history.pushState({ cabinetPulled: true }, ''); entry = true; } catch { /* no history */ } }
   }
-  function putBack() {
-    if (pulled == null) return;
-    els[pulled]?.classList.remove('is-pulled');
+  function dropPulled() {
+    if (pulled == null) return null;
+    const i = pulled;
+    els[i]?.classList.remove('is-pulled');
     pulled = null;
     physics.setPulled(null);
     stage.classList.remove('is-pulled');
+    return i;
   }
-  const onEsc = (e) => { if (e.key === 'Escape' && pulled != null) { e.preventDefault(); putBack(); } };
+  function putBack({ refocus = false } = {}) {
+    const i = dropPulled();
+    leavePulledEntry();
+    if (refocus && i != null) els[i]?.focus({ preventScroll: true });
+  }
+  const onPop = () => { if (!ignorePop && entry) { entry = false; dropPulled(); } };
+  addEventListener('popstate', onPop);
+  const onEsc = (e) => { if (e.key === 'Escape' && pulled != null) { e.preventDefault(); putBack({ refocus: true }); } };
+  // 2.4 keyboard: arrows move the pointer along the stack (up/right = toward the back, down/left = toward the front), Home/End
+  // jump to the ends, Space pulls (Enter already does, as a link), Escape puts back. Arrows only act once focus is in the
+  // cabinet or nothing is focused and the cabinet is on screen, so the page still scrolls with the keyboard elsewhere.
+  const onNav = (e) => {
+    if (!settled || zooming || e.altKey || e.ctrlKey || e.metaKey || !alive) return;
+    const t = e.target;
+    if (t.closest?.('input, textarea, select, [contenteditable]')) return;
+    const inList = list.contains(t);
+    if (e.key === ' ' && inList && t.matches('a.cab-folder')) { e.preventDefault(); t.click(); return; }
+    const k = { ArrowUp: -1, ArrowRight: -1, ArrowDown: 1, ArrowLeft: 1 }[e.key];
+    if (k == null && e.key !== 'Home' && e.key !== 'End') return;
+    if (pulled != null) return;
+    if (!inList) {
+      const r = stage.getBoundingClientRect();
+      if (t !== document.body || r.top > innerHeight * 0.7 || r.bottom < 0) return;
+    }
+    if (!els.length) return;
+    e.preventDefault();
+    const cur = inList ? els.indexOf(t.closest('.cab-folder')) : (physics.hover ?? els.length - 1);
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : Math.max(0, Math.min(els.length - 1, cur + k));
+    els[next].focus({ preventScroll: true });
+  };
+  document.addEventListener('keydown', onNav);
   document.addEventListener('keydown', onEsc);
   stage.addEventListener('pointermove', onMove);
-  stage.addEventListener('pointerleave', () => { if (settled) point(null); });
+  stage.addEventListener('pointerleave', (e) => { if (settled && e.pointerType !== 'touch') point(null); });
   list.addEventListener('focusin', (e) => {
     const i = els.indexOf(e.target.closest('.cab-folder'));
     if (i >= 0 && settled) point(i);
   });
   list.addEventListener('focusout', () => { if (!stage.matches(':hover')) point(null); });
-  /* ---------- 4.1 pick the pulled folder up and zoom into its vault ---------- */
+  /* ---------- 4.1 pick the pulled folder up and zoom into its vault (and 4.2, the way back) ---------- */
   // A full-screen layer starts exactly on the pulled folder's outline (face + tab, in its colour, with a flat copy of the
   // snippet: the folder faces the camera, so the copy lines up), then grows to fill the screen while the tab flattens into the
   // top edge, the colour turns into the room's background and the snippet fades; behind it the cabinet pushes in and darkens.
   // Then the room renders underneath and the layer fades away (the router announces the render with 'vaults:routed').
+  // 4.2 plays the same thing backwards: the router leaves a full-screen veil in the room's colour when you come back from a
+  // vault you zoomed into; the cabinet puts that folder pulled-up under it, the veil shrinks onto the folder, then the folder
+  // drops back into the stack.
   let zooming = false;
   const ZOOM = { ms: 700, ease: 'cubic-bezier(.65, 0, .35, 1)', out: 280 };
-  async function zoomInto(i) {
+  const canAnimate = !!document.documentElement.animate;
+  const poly = (P) => `polygon(${P.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(', ')})`;
+  // Where the pulled folder stands on screen now, and the matching full-screen shape, for folder i.
+  function zoomGeometry(i) {
     const f = data[i];
     const el = els[i];
-    if (zooming || !f || !el) return;
-    zooming = true;
     const s = physics.state(i);
     const H = folderH(layout, depth(i) + s.shift, F.tab, s.lean, s.lift, yawOf(i, s));
     const r = stage.getBoundingClientRect();
@@ -329,35 +403,54 @@ export async function mountRenderedCabinet(el, opts = {}) {
     const W = innerWidth; const Hv = innerHeight;
     const a = (W * tl) / EL.w; const b = (W * tr) / EL.w;
     const to = [[0, Hv], [0, 0], [a, 0], [a, 0], [b, 0], [b, 0], [W, 0], [W, Hv]];
-    const poly = (P) => `polygon(${P.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(', ')})`;
-    const face = el.style.getPropertyValue('--face') || '#d9dcf0';
-    const room = THEME_COLOR[f.theme || 'writing'] || '#e8eaf2';
-
-    // The snippet copy: the face's element box, placed on the face's bounding box and scaled with the layer.
     const faceQ = [[0, fy], [EL.w, fy], [EL.w, EL.h], [0, EL.h]].map(([u, v]) => view(mapPt(H, u, v)));
     const bx = Math.min(...faceQ.map((p) => p[0])); const by = Math.min(...faceQ.map((p) => p[1]));
     const bw = Math.max(...faceQ.map((p) => p[0])) - bx; const bh = Math.max(...faceQ.map((p) => p[1])) - by;
-    const faceH = EL.h - fy;
+    return {
+      from, to, bx, by, bw, bh, W, Hv, faceH: EL.h - fy,
+      face: el.style.getPropertyValue('--face') || '#d9dcf0',
+      room: THEME_COLOR[f.theme || 'writing'] || '#e8eaf2',
+      cx: ((bx + bw / 2 - r.left) / r.width) * 100, cy: ((by + bh / 2 - r.top) / r.height) * 100,
+    };
+  }
+  const zoomKeyframes = (g) => {
+    const dir = (frames) => frames; // 4.2 plays the same frames with direction: 'reverse'
+    return {
+      layer: dir([
+        { clipPath: poly(g.from), backgroundColor: g.face, opacity: 0, offset: 0 },
+        { opacity: 1, offset: 0.12 },
+        { clipPath: poly(g.to), backgroundColor: g.room, opacity: 1, offset: 1 },
+      ]),
+      snip: dir([
+        { transform: `translate(${g.bx}px, ${g.by}px) scale(${g.bw / EL.w}, ${g.bh / g.faceH})`, opacity: 1 },
+        { opacity: 0, offset: 0.5 },
+        { transform: `translate(0px, 0px) scale(${g.W / EL.w}, ${g.Hv / g.faceH})`, opacity: 0 },
+      ]),
+      stage: dir([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.14)', filter: 'brightness(.55)' }]),
+    };
+  };
+  function makeLayer(f, g) {
     const ov = document.createElement('div');
     ov.className = 'cab-zoom';
     ov.setAttribute('aria-hidden', 'true');
-    ov.innerHTML = `<div class="cab-zoom-snip" style="width:${EL.w}px;height:${faceH}px"><span class="cab-snip">${snippetHTML(f)}</span></div>`;
+    ov.innerHTML = `<div class="cab-zoom-snip" style="width:${EL.w}px;height:${g.faceH}px"><span class="cab-snip">${snippetHTML(f)}</span></div>`;
+    return ov;
+  }
+  async function zoomInto(i) {
+    const f = data[i];
+    const el = els[i];
+    if (zooming || !f || !el) return;
+    zooming = true;
+    if (!canAnimate) { await leavePulledEntry(); location.hash = f.href.replace(/^#/, ''); zooming = false; return; }
+    const g = zoomGeometry(i);
+    const ov = makeLayer(f, g);
     document.body.appendChild(ov);
-    const snip = ov.firstElementChild;
+    const kf = zoomKeyframes(g);
     const opts = { duration: ZOOM.ms, easing: ZOOM.ease, fill: 'forwards' };
-    const grow = ov.animate([
-      { clipPath: poly(from), backgroundColor: face, opacity: 0, offset: 0 },
-      { opacity: 1, offset: 0.12 },
-      { clipPath: poly(to), backgroundColor: room, opacity: 1, offset: 1 },
-    ], opts);
-    snip.animate([
-      { transform: `translate(${bx}px, ${by}px) scale(${bw / EL.w}, ${bh / faceH})`, opacity: 1 },
-      { opacity: 0, offset: 0.5 },
-      { transform: `translate(0px, 0px) scale(${W / EL.w}, ${Hv / faceH})`, opacity: 0 },
-    ], opts);
-    const cx = ((bx + bw / 2 - r.left) / r.width) * 100; const cy = ((by + bh / 2 - r.top) / r.height) * 100;
-    stage.style.transformOrigin = `${cx}% ${cy}%`;
-    stage.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.14)', filter: 'brightness(.55)' }], opts);
+    const grow = ov.animate(kf.layer, opts);
+    ov.firstElementChild.animate(kf.snip, opts);
+    stage.style.transformOrigin = `${g.cx}% ${g.cy}%`;
+    stage.animate(kf.stage, opts);
     await grow.finished.catch(() => {});
 
     // Into the room: wait until it has rendered (or 1.5 s at most), then lift the layer away.
@@ -366,10 +459,40 @@ export async function mountRenderedCabinet(el, opts = {}) {
       window.addEventListener('vaults:routed', done);
       setTimeout(done, 1500);
     });
+    await leavePulledEntry(); // 3.3: the pulled folder's history entry must not stay behind the room's
+    try { sessionStorage.setItem(ZOOMED_KEY, JSON.stringify({ id: f.id, at: Date.now() })); } catch { /* private mode */ }
     location.hash = f.href.replace(/^#/, '');
     await routed;
     await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
     await ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ZOOM.out, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
+    ov.remove();
+    zooming = false;
+  }
+  // 4.2: the veil the router left (room colour, full screen) shrinks onto the folder it came from, which then drops back.
+  async function returnFrom(vaultId, veil) {
+    const i = data.findIndex((f) => f.id === vaultId);
+    if (i < 0 || !canAnimate || !alive) { veil.remove(); return; }
+    zooming = true;
+    pulled = i;
+    physics.setPulled(i, { instant: true });
+    els[i].classList.add('is-pulled');
+    const f = data[i];
+    els[i].querySelector('.cab-face').insertAdjacentHTML('beforeend', `<span class="cab-snip">${snippetHTML(f)}</span>`);
+    stage.classList.add('is-pulled');
+    await new Promise((res) => requestAnimationFrame(res));
+    const g = zoomGeometry(i);
+    const ov = makeLayer(f, g);
+    document.body.appendChild(ov);
+    const kf = zoomKeyframes(g);
+    const opts = { duration: ZOOM.ms - 100, easing: ZOOM.ease, fill: 'forwards', direction: 'reverse' };
+    const shrink = ov.animate(kf.layer, opts); // the new layer starts as the room (a seamless match for the veil), then shrinks
+    ov.firstElementChild.animate(kf.snip, opts);
+    stage.style.transformOrigin = `${g.cx}% ${g.cy}%`;
+    stage.animate(kf.stage, opts);
+    veil.remove();
+    await shrink.finished.catch(() => {});
+    putBack(); // the folder drops back into the stack on its spring
+    await ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.catch(() => {});
     ov.remove();
     zooming = false;
   }
@@ -382,7 +505,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     const tf = e.target.closest('.cab-folder');
     const ti = tf ? els.indexOf(tf) : -1;
-    if (zooming) { stop(); return; }
+    if (zooming || ignoreClick) { stop(); return; }
     if (pulled != null) {
       const onIt = ti === pulled || (e.detail > 0 && onPulled(...toFrame(e)));
       if (onIt) {
@@ -403,7 +526,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     stop();
     pull(i);
   }, true);
-  stage.__cabinet = { point, hitTest, physics, pull, putBack, zoomInto }; // for the headless checks (tools: point(i) shows folder i pointed at)
+  stage.__cabinet = { point, hitTest, physics, pull, putBack, zoomInto, returnFrom }; // for the headless checks (tools: point(i) shows folder i pointed at)
 
   // After the clip (or at once when there is none): the still layers are up and the folders rise out of the drawer.
   function open(instant) {
@@ -469,17 +592,27 @@ export async function mountRenderedCabinet(el, opts = {}) {
             <span class="cab-face"></span>
           </span>
         </button>`;
-      if (pulled != null) { pulled = null; physics.setPulled(null); stage.classList.remove('is-pulled'); }
+      if (pulled != null) putBack();
       els = [...list.querySelectorAll('.cab-folder')];
       data = folders.slice();
       measure();
       physics.resize(els.length);
       if (stage.classList.contains('has-loupe')) loupe.rest();
+      // 4.2: coming back from a vault we zoomed into: shrink the router's veil onto its folder.
+      const veil = window.__vaultsVeil;
+      if (veil) {
+        window.__vaultsVeil = null;
+        const id = veil.dataset.vault;
+        const go = () => returnFrom(id, veil);
+        if (settled) requestAnimationFrame(go); else timers.push(setTimeout(go, 400));
+      }
     },
     destroy() {
       alive = false;
       physics.destroy();
       document.removeEventListener('keydown', onEsc);
+      document.removeEventListener('keydown', onNav);
+      removeEventListener('popstate', onPop);
       timers.forEach(clearTimeout);
       loupe.destroy();
       ro.disconnect();

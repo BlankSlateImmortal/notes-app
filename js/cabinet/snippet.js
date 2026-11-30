@@ -69,7 +69,38 @@ const VIEWS = {
     </div>`,
 };
 
-// Everything else (Epitaph, School, Gradebook, new vaults) until 3.2 gives the special folders their own cards.
+// 3.2 the special folders: Epitaph is a link card, School a quick grades peek, Gradebook a course count.
+const SPECIAL = {
+  epitaph: (f) => `
+    <div class="sn sn--epitaph">
+      <div class="sn-bar"><b>EPITAPH</b><span>${esc(f.num)}</span></div>
+      <div class="sn-link"><b>Opens your Epitaph site</b><span>its own site, its own look ↗</span></div>
+      <div class="sn-status"><span>external link</span><span class="sn-open">open ↗</span></div>
+    </div>`,
+  grades: (f, p) => {
+    const g = p.grades || {};
+    return `
+    <div class="sn sn--grades">
+      <div class="sn-bar"><b>${esc(f.name.toUpperCase())}</b><span>ON THIS DEVICE</span></div>
+      <div class="sn-big"><b>${g.gpa != null ? Number(g.gpa).toFixed(2) : '–'}</b><span>${g.gpa != null ? `GPA · ${esc(g.gpaLabel)}` : 'no GPA yet'}</span></div>
+      <p class="sn-what">${g.courses ? `${plural(g.courses, 'course')}${g.active ? ` · ${g.active} this term` : ''}` : 'No courses yet. Type them in under Gradebook.'}</p>
+      ${insideLine(f)}
+      <div class="sn-status"><span>${g.source ? esc(g.source) : ''}</span>${OPEN}</div>
+    </div>`;
+  },
+  gradebook: (f, p) => {
+    const g = p.grades || {};
+    return `
+    <div class="sn sn--gradebook">
+      <div class="sn-bar"><b>${esc(f.name)}</b><span>${esc(f.num)}</span></div>
+      <div class="sn-big"><b>${g.courses || 0}</b><span>${(g.courses || 0) === 1 ? 'course' : 'courses'}${g.active ? ` · ${g.active} active` : ''}</span></div>
+      <p class="sn-what">Type grades in. They feed the School dashboard.</p>
+      <div class="sn-status"><span>saved on this device</span>${OPEN}</div>
+    </div>`;
+  },
+};
+
+// Everything else (new vaults) gets a plain card.
 const generic = (f, p) => `
     <div class="sn sn--plain">
       <div class="sn-bar"><b>${esc(f.name)}</b><span>${esc(f.num)}</span></div>
@@ -81,5 +112,7 @@ const generic = (f, p) => `
 /** The snippet's HTML for folder `f` (from model.js buildFolders). */
 export function snippetHTML(f) {
   const p = f.peek || { total: 0, recent: [] };
-  return (VIEWS[f.theme] && !f.external ? VIEWS[f.theme] : generic)(f, p);
+  if (f.external) return SPECIAL.epitaph(f, p);
+  if (SPECIAL[f.theme]) return SPECIAL[f.theme](f, p);
+  return (VIEWS[f.theme] || generic)(f, p);
 }
