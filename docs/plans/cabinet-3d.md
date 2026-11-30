@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**2 of 29 steps done (7%).** 0.4 + 0.5 done. Phase 0 board built (0.1–0.3): https://claude.ai/artifact/EMvUEBtpGjjGM8H8CRZ3FZ (sources: ~/.cache/vaults-work/cabinet-board). Picks received 2026-11-29: look = **mix of B steel + C illustrated paper**; pointer = **D loupe** (finger dropped); opening changed (see tweak log). Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. Revised board published (Opus, 2026-11-29): new top row "Revised from your picks" (look=mixed, pointer=loupe, opening=space) + storyboard redone. **Waiting for the user's OK** on the revised board, then Sonnet 1.1 + 1.4.
+**5 of 29 steps done (17%).** Phase 0 done. Phase 0 board built (0.1–0.3): https://claude.ai/artifact/EMvUEBtpGjjGM8H8CRZ3FZ (sources: ~/.cache/vaults-work/cabinet-board). Picks received 2026-11-29: look = **mix of B steel + C illustrated paper**; pointer = **D loupe** (finger dropped); opening changed (see tweak log). Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. Revised board published (Opus, 2026-11-29): new top row "Revised from your picks" (look=mixed, pointer=loupe, opening=space) + storyboard redone. **User OK'd the board and the 2.3 s length** but finds it **a bit flat**: 1.2 must add real depth (see tweak log). Next: Sonnet 1.1 + 1.4.
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -80,10 +80,10 @@ Switching: `/model` in Claude Code. The model on a step tells the user before st
 
 ## Phase 0 — Design (Opus; needs the user's yes)
 
-- [ ] `Opus` **0.1 Mockup board** (claude.ai artifact canvas, like the first Vaults mockups): **3 cabinet looks**, e.g. (a) warm wooden card
+- [x] `Opus` **0.1 Mockup board** (claude.ai artifact canvas, like the first Vaults mockups): **3 cabinet looks**, e.g. (a) warm wooden card
   catalogue, matching the current drawer, (b) grey steel office cabinet, (c) a stylised paper/illustrated cabinet. Each shows the
   folders with the vault names and numbers.
-- [ ] `Opus` **0.2 The pointer: finger or a substitute**, on the same board, shown moving, not as stills. Honest take (Claude, 2026-11-29):
+- [x] `Opus` **0.2 The pointer: finger or a substitute**, on the same board, shown moving, not as stills. Honest take (Claude, 2026-11-29):
   a **stylised** finger (clean silhouette or line-art, shaded to match the cabinet) can look premium; a **realistic** hand drawn in
   code tends to look stiff or uncanny, and is the part most likely to cheapen the scene. So the board shows the stylised finger next
   to substitutes that fit a cabinet and are easier to make beautiful:
@@ -93,7 +93,7 @@ Switching: `/model` in Claude Code. The model on a step tells the user before st
   Pick by how it looks in motion. If a realistic finger is still wanted, the route is a pre-rendered hand (e.g. modelled and rendered
   in Blender as a short image sequence), tested before committing to it.
   Plus the **tech decision** (CSS 3D + GSAP vs three.js), confirmed against the mockups.
-- [ ] `Opus` **0.3 Motion storyboard:** frames + timings for: cabinet opens → finger appears → hover trace → folder pulled up → snippet →
+- [x] `Opus` **0.3 Motion storyboard:** frames + timings for: cabinet opens → finger appears → hover trace → folder pulled up → snippet →
   picked up → zoom into the vault → and back again when leaving the vault.
 - [x] `Sonnet` **0.4 Sub-vaults:** **Decided: inner folders behind their parent** (pull out Writing → Music / TV / Movies inside; School → Gradebook). where Music / TV shows / Movies (under Writing) and Gradebook (under School) go: behind their parent folder as
   inner folders, or as their own folders with a divider tab. User picks.
@@ -172,3 +172,4 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 - 2026-11-29: user's picks: look = mix of B (steel) and C (illustrated paper); pointer = D (loupe), so 2.1 becomes the loupe following the pointer and magnifying the tab under it. Opening changed: start with the cabinet **completely closed, floating in space**, camera **zooms in**, then the drawer **pulls out** and folders can be selected (replaces "cabinet opens → finger appears"). 0.3 storyboard and 0.1 mixed look need a revised board (Opus) before 1.2/1.3. 0.4 and 0.5 stay Sonnet (user chose to switch).
 - 2026-11-29: 0.4 sub-vaults = inner folders behind parent; 0.5 = silent first opening, sound on (quiet), mute on home.
 - 2026-11-29: revised board published: `mixed` look (steel body, ink outlines, hard shadows, per-vault folder colours) in a starfield; `opening=space` (closed cabinet bobbing small and tilted → 1 s camera zoom → drawer pulls out → folders rise → loupe). Opening is ~2.3 s (over the 1.5 s target; tap skips; can tighten to ~1.8 s).
+- 2026-11-29: user OK'd the revised board; 2.3 s opening length is fine. Feedback: "looks a bit flat". For 1.2 (Opus): give the cabinet real volume (visible side and top faces, rim light, cast shadow, depth-of-field on the stars, folders with thickness); if CSS 3D can't get there, switch the cabinet to three.js as the plan's trade-off allows.
