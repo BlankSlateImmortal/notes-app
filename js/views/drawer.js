@@ -27,6 +27,7 @@ export async function render(root) {
           <span class="sr-only">Search all vaults</span>
           <input type="search" id="d-q" placeholder="Search all vaults" autocomplete="off">
         </label>
+        ${space ? '<button class="d-btn d-btn--light d-mute" id="d-mute" type="button" aria-pressed="false" aria-label="Sound on"><span aria-hidden="true">♪</span> <span id="d-mute-l">Sound</span></button>' : ''}
         <button class="d-btn" data-act="quick">+ Quick note</button>
       </div>
       <div class="d-results" id="d-results" hidden></div>
@@ -49,6 +50,20 @@ export async function render(root) {
   const drawer = space ? $('#d-cab', root) : $('#d-drawer', root);
   let cabinet = null;
   if (space) {
+    // 5.2: the mute button. The setting is remembered on this device (store 'sound'); sounds start after the first tap anyway.
+    const { isMuted, setMuted, loaded: soundReady } = await import('../cabinet/sound.js');
+    await soundReady;
+    const mute = $('#d-mute', root);
+    const paint = () => {
+      const off = isMuted();
+      mute.setAttribute('aria-pressed', String(off));
+      mute.setAttribute('aria-label', off ? 'Sound off. Turn on' : 'Sound on. Turn off');
+      $('#d-mute-l', root).textContent = off ? 'Muted' : 'Sound';
+      mute.firstElementChild.textContent = off ? '✕' : '♪';
+      mute.classList.toggle('is-off', off);
+    };
+    paint();
+    mute.addEventListener('click', async () => { await setMuted(!isMuted()); paint(); });
     const cabOpts = {
       onNewVault: () => { form.hidden = false; $('#d-name', root).focus(); },
       onSettled: () => document.body.classList.add('cab-ready'),

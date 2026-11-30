@@ -16,7 +16,8 @@ let muted = false;
 let lastTick = 0;
 let noiseBuf = null;
 
-getSetting('sound', true).then((on) => { muted = on === false; }).catch(() => {});
+/** Resolves once the saved on/off choice has been read. */
+export const loaded = getSetting('sound', true).then((on) => { muted = on === false; }).catch(() => {});
 
 /** Sound on/off (remembered on this device). */
 export const isMuted = () => muted;
@@ -40,7 +41,7 @@ function buildChain(c, out) {
 }
 ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, unlock, { capture: true, passive: true }));
 
-const ready = () => ctx && ctx.state === 'running' && !muted && !document.hidden;
+const canPlay = () => ctx && ctx.state === 'running' && !muted && !document.hidden;
 
 function noise(c) {
   if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf;
@@ -131,7 +132,7 @@ export const SYNTH = {
 };
 
 function play(name, ...args) {
-  if (!ready()) return;
+  if (!canPlay()) return;
   try { SYNTH[name](ctx, master, ctx.currentTime + 0.005, ...args); } catch { /* never let a sound break the page */ }
 }
 export const sound = {

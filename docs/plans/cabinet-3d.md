@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**25 of 34 steps done (74%).** Phase 0, Phase 1, all of Phase 1B (the rendered cabinet is live on the home: desk + phone cameras, 1×/2× stills, folders on the render, opening clips, CSS fallback), 2.1 (loupe), 2.2 (folder physics), 3.1 (pull-up snippet), 4.1 (zoom into the vault) and the Sonnet batch 2.3, 2.4, 3.2, 3.3, 4.2, 4.3 done. 5.1 (sound kit) done too. Next: Sonnet 5.2 (mute button) + 7.3 (tests), Haiku 5.3/7.1/7.4, Opus 7.2 (feel pass), then the theme presets (6.x).
+**27 of 34 steps done (79%).** Phase 0, Phase 1, all of Phase 1B (the rendered cabinet is live on the home: desk + phone cameras, 1×/2× stills, folders on the render, opening clips, CSS fallback), 2.1 (loupe), 2.2 (folder physics), 3.1 (pull-up snippet), 4.1 (zoom into the vault) and the Sonnet batch 2.3, 2.4, 3.2, 3.3, 4.2, 4.3 done. 5.1 (sound kit) done too. 5.2 and 7.3 done. Next: Haiku 5.3/7.1/7.4, Opus 7.2 (feel pass; needs the user on a real phone and computer), then the theme presets (6.x: Sonnet 6.1/6.2, Opus 6.3).
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -156,7 +156,7 @@ Source: `tools/cabinet/build_cabinet.py` (to move into the repo from ~/.cache/va
 
 - [x] `Opus` **5.1** **Sound kit:** short, soft sounds made for this (generated in the browser with Web Audio, or small free-licensed files kept
   in the repo): drawer slide, paper riffle as the finger passes folders, folder lift, whoosh/open. Quiet by default.
-- [ ] `Sonnet` **5.2** **Mute button** on the home and a setting; remembered on the device. Respects the browser's "tap first" rule (0.5).
+- [x] `Sonnet` **5.2** **Mute button** on the home and a setting; remembered on the device. Respects the browser's "tap first" rule (0.5).
 - [ ] `Haiku` **5.3** Sounds cached for offline; nothing plays when the tab is hidden.
 
 ## Phase 6 — Theme presets per vault (later)
@@ -170,7 +170,7 @@ Source: `tools/cabinet/build_cabinet.py` (to move into the repo from ~/.cache/va
 
 - [ ] `Haiku` **7.1** Offline: GSAP and any sound files in the repo, `sw.js` SHELL + VERSION bump; works with no connection after one online visit.
 - [ ] `Opus` **7.2** Feel pass on a real phone and the computer: timings, smoothness (60 fps target), battery; trim anything that drags.
-- [ ] `Sonnet` **7.3** Headless tests: every vault opens from the cabinet, the plain fallback works, reduced motion skips animation, direct links
+- [x] `Sonnet` **7.3** Headless tests: every vault opens from the cabinet, the plain fallback works, reduced motion skips animation, direct links
   skip it, keyboard path works, the other rooms are unchanged.
 - [ ] `Haiku` **7.4** Docs: a short section in the README on the cabinet, sounds and how to turn animations off.
 
@@ -213,3 +213,6 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
   - **4.3 direct links:** nothing waits on the animation: the zoom only exists on the cabinet's own click; direct links, the back button and recent notes route normally; reduced motion, CSS-3D missing or animations off never mount the cabinet; no `element.animate` means a plain navigation.
   - Checked headless: arrows/Home/End/Space/Escape with focus, history length and Back, touch drag then tap, the School card with and without data, reverse zoom frozen at 150/400 ms and end state (no layers left, nothing pulled, memory cleared).
 - 2026-11-30: 5.1 done (Opus). `js/cabinet/sound.js`: all five sounds synthesised with Web Audio (no files, so nothing to cache and it works offline): **tick** (band-passed noise 3.2–5 kHz, 45 ms, plus a tiny pitched card-edge click; random pitch; at most one per 34 ms so a sweep riffles), **lift** (noise band sweeping 700→2600 Hz over 240 ms over a 170→95 Hz thump), **drop** (the reverse, landing with a 120→60 Hz thump at 200 ms), **whoosh** (low-passed noise swelling to 3 kHz just past the middle of the 700 ms zoom, panned left→right, with a sub thump; `whoosh(true)` is the way back, panned the other way, landing at the end), **drawer** (low rumble fluttered by a 32 Hz bearing wobble, 750 ms, ending in a metal tick and a thump; played 1 s into the opening clip only if sound is already unlocked, so the first opening stays silent per 0.5). Chain: compressor → 9 kHz roll-off → master 0.32. Nothing before the first pointer/key/touch (the context is created then), nothing while the tab is hidden, nothing when muted (setting `sound`, default on; `isMuted`/`setMuted` are ready for 5.2's button). Hooked in rendered.js: tick on each new folder pointed at, lift on pull, drop on put back (and on the way back after the shrink), whoosh on the zoom in and reversed on the way back. Checked by rendering each sound offline in the browser: peaks −15 to −25 dBFS (tick the quietest, −25), audible lengths 26/181/306/583/696/753 ms. Preview of the whole kit in sequence: ~/Downloads/vaults-cabinet-sounds-preview.wav (not in the repo). Not yet heard by a person.
+- 2026-11-30: 5.2 + 7.3 done (Sonnet).
+  - **5.2:** a "♪ Sound / ✕ Muted" button in the home's header (cabinet home only), `aria-pressed`, remembered in the `sound` setting; `sound.js` exports `loaded` (resolves once the saved choice is read) so the button shows the right state at once. The "tap first" rule needed no extra code: the audio context is only created on the first pointer/key/touch.
+  - **7.3:** `tools/cabinet/test.mjs` (`node tools/cabinet/test.mjs [name]`): serves the repo on a temp port, drives headless Chromium over CDP, 55 checks in 10 scenarios, exit code 1 on failure: every vault zooms in from its folder and back (clean, nothing left pulled), animations-off and reduced-motion give the plain drawer, blocked images give the CSS cabinet, direct links skip the zoom and veil, keyboard path (arrows, Home/End, Space, Escape + focus, Enter opens), back button un-pulls, touch drag/tap + phone camera, mute remembered across a reload, every room renders alone with no cabinet leftovers, and no page errors in any of them. All 55 pass.

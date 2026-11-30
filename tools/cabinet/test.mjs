@@ -1,0 +1,225 @@
+// Headless checks for the cabinet and the rooms around it (plan 7.3). Needs chromium on PATH; Node 22+ (global WebSocket, fetch).
+//   node tools/cabinet/test.mjs            run everything
+//   node tools/cabinet/test.mjs keyboard   only scenarios whose name contains "keyboard"
+// Serves the repo from a temp port, drives a real headless Chromium over CDP, and prints PASS/FAIL per check. Exit code 1 on any failure.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, extname, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.webm': 'video/webm', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const only = process.argv[2] || '';
+
+// ---- static server ----
+const server = createServer(async (req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = resolve(ROOT, `.${path === '/' ? '/index.html' : path}`);
+  if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+  try { const b = await readFile(file); res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(b); } catch { res.writeHead(404).end(); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+// ---- chromium over CDP ----
+const dir = mkdtempSync(join(tmpdir(), 'cabtest-'));
+const proc = spawn('chromium', ['--headless=new', '--hide-scrollbars', '--no-first-run', `--user-data-dir=${dir}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const wsUrl = await new Promise((resolveUrl, reject) => {
+  let buf = '';
+  proc.stderr.on('data', (d) => { buf += d; const m = buf.match(/ws:\/\/[^\s]+/); if (m) resolveUrl(m[0]); });
+  setTimeout(() => reject(new Error('chromium did not start')), 15000);
+});
+const port = new URL(wsUrl).port;
+const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => { ws.onopen = r; });
+let nextId = 0; const pending = new Map(); let errors = [];
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result ?? m); pending.delete(m.id); }
+  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push('console.error: ' + m.params.args.map((a) => a.value ?? a.description).join(' '));
+};
+const send = (method, params = {}) => new Promise((r) => { const i = ++nextId; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+await send('Runtime.enable'); await send('Page.enable');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function evalJs(expr) {
+  const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+  return r.result?.value;
+}
+async function open(url, { width = 1280, height = 900, reducedMotion = false } = {}) {
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reducedMotion ? 'reduce' : 'no-preference' }] });
+  await send('Page.navigate', { url });
+  await wait(1200);
+}
+// A clean browser state: no IndexedDB, no session or local storage, then load `hash` from scratch.
+async function fresh(hash = '', opts = {}) {
+  await open(BASE, opts);
+  await evalJs(`(async()=>{ sessionStorage.clear(); localStorage.clear(); for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name); })()`);
+  errors = [];
+  await open(`${BASE}${hash}`, opts);
+  await waitFor(`!!document.querySelector('.cab-stage, .d-drawer, [data-theme]')`, 8000);
+}
+async function waitFor(expr, ms = 5000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if (await evalJs(expr).catch(() => false)) return true; await wait(100); }
+  return false;
+}
+// The cabinet is settled once the opening is over (the stage carries is-settled).
+const settle = () => waitFor(`!!document.querySelector('.cab-stage.is-settled')`, 9000);
+const cabinet = `document.querySelector('.cab-stage').__cabinet`;
+
+// ---- tiny test harness ----
+const results = [];
+const check = (name, ok, detail = '') => { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `  ← ${detail}`}`); };
+const scenarios = [];
+const scenario = (name, fn) => scenarios.push([name, fn]);
+const noErrors = (label) => check(`${label}: no page errors`, errors.length === 0, errors.slice(0, 2).join(' | '));
+
+// ---- scenarios ----
+scenario('cabinet: every vault opens from its folder', async () => {
+  await fresh();
+  check('cabinet mounts', await settle());
+  const vaults = await evalJs(`(async()=>{ const { loadCabinet } = await import('/js/cabinet/model.js'); const { folders } = await loadCabinet(); return folders.map((f)=>({ id:f.id, href:f.href, external:f.external })); })()`);
+  for (let i = 0; i < vaults.length; i++) {
+    const v = vaults[i];
+    if (v.external) { check(`${v.id}: external link card pulls up`, await evalJs(`(async()=>{ ${cabinet}.pull(${i}); await new Promise(r=>setTimeout(r,700)); const ok = ${cabinet}.physics.pulled===${i}; ${cabinet}.putBack(); await new Promise(r=>setTimeout(r,500)); return ok; })()`)); continue; }
+    await evalJs(`(async()=>{ ${cabinet}.pull(${i}); await new Promise(r=>setTimeout(r,700)); ${cabinet}.zoomInto(${i}); })()`);
+    const ok = await waitFor(`location.hash === ${JSON.stringify(v.href)} && !document.querySelector('.cab-zoom')`, 6000);
+    check(`${v.id}: zooms into ${v.href}`, ok, await evalJs('location.hash'));
+    check(`${v.id}: its room rendered`, await evalJs(`!!document.querySelector('#app > *') && !document.querySelector('.cab-stage')`));
+    await evalJs(`location.hash = '#/'`);
+    await settle();
+    await waitFor(`!document.querySelector('.cab-zoom')`, 4000);
+    check(`${v.id}: the way back leaves the cabinet clean`, await evalJs(`!document.querySelector('.cab-zoom') && ${cabinet}.physics.pulled == null`));
+  }
+  noErrors('every vault');
+});
+
+scenario('fallback: animations off gives the plain drawer', async () => {
+  await fresh();
+  await evalJs(`(async()=>{ const s = await import('/js/store.js'); await s.setSetting('animations', false); })()`);
+  await open(BASE);
+  await waitFor(`!!document.querySelector('.d-drawer')`, 6000);
+  check('plain drawer is shown', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.cab-stage')`));
+  check('its folders are plain links', await evalJs(`document.querySelectorAll('.d-drawer a').length >= 5`));
+  noErrors('plain drawer');
+});
+
+scenario('reduced motion: no cabinet animation', async () => {
+  await fresh('', { reducedMotion: true });
+  await wait(1500);
+  check('plain drawer under reduced motion', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.cab-stage') && !document.querySelector('.cab-zoom')`));
+  noErrors('reduced motion');
+});
+
+scenario('fallback: missing images mount the CSS cabinet', async () => {
+  await open(BASE);
+  await send('Network.enable');
+  await send('Network.setBlockedURLs', { urls: ['*front.desk*.webp', '*front.phone*.webp'] });
+  await fresh();
+  await wait(2500);
+  check('CSS cabinet shown instead', await evalJs(`!!document.querySelector('.cab-stage') && !document.querySelector('.cabr')`));
+  await send('Network.setBlockedURLs', { urls: [] });
+});
+
+scenario('direct links: no animation, nothing waits', async () => {
+  await fresh('#/v/youtube');
+  check('room renders at once', await waitFor(`document.body.dataset.theme === 'youtube'`, 4000));
+  check('no zoom layer or veil', await evalJs(`!document.querySelector('.cab-zoom') && !window.__vaultsVeil`));
+  await evalJs(`location.hash = '#/'`);
+  await settle();
+  check('coming back from a direct link: no veil, cabinet open', await evalJs(`!document.querySelector('.cab-zoom') && ${cabinet}.physics.pulled == null`));
+  noErrors('direct links');
+});
+
+scenario('keyboard: arrows, Space, Escape, Enter', async () => {
+  await fresh();
+  await settle();
+  const key = (k, sel = 'document.body') => evalJs(`${sel}.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, bubbles: true, cancelable: true }))`);
+  const idx = `[...document.querySelectorAll('.cab-folder')].indexOf(document.activeElement)`;
+  await key('ArrowUp'); await wait(200);
+  const a = await evalJs(idx);
+  check('ArrowUp from nothing focuses the front-most real folder area', a >= 0, `index ${a}`);
+  await key('Home', 'document.activeElement'); await wait(150);
+  check('Home goes to the back-most folder', (await evalJs(idx)) === 0);
+  await key('End', 'document.activeElement'); await wait(150);
+  const last = await evalJs(`document.querySelectorAll('.cab-folder').length - 1`);
+  check('End goes to the last folder', (await evalJs(idx)) === last);
+  await evalJs(`document.querySelectorAll('.cab-folder')[2].focus()`);
+  await key(' ', 'document.activeElement'); await wait(700);
+  check('Space pulls the folder', (await evalJs(`${cabinet}.physics.pulled`)) === 2);
+  await key('Escape'); await wait(700);
+  check('Escape puts it back and keeps focus on it', (await evalJs(`${cabinet}.physics.pulled == null && ${idx} === 2`)));
+  await evalJs(`document.querySelectorAll('.cab-folder')[2].focus()`);
+  await evalJs(`document.activeElement.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true, cancelable: true }))`); await wait(700);
+  await evalJs(`document.activeElement.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true, cancelable: true }))`);
+  check('Enter on a pulled folder opens its vault', await waitFor(`location.hash.startsWith('#/v/youtube')`, 5000), await evalJs('location.hash'));
+  noErrors('keyboard');
+});
+
+scenario('back button puts a pulled folder back', async () => {
+  await fresh();
+  await settle();
+  await evalJs(`(async()=>{ ${cabinet}.pull(3); await new Promise(r=>setTimeout(r,500)); history.back(); })()`);
+  await wait(700);
+  check('Back un-pulls and stays on the home', await evalJs(`${cabinet}.physics.pulled == null && location.hash === ''`));
+  noErrors('back button');
+});
+
+scenario('touch: drag moves the pointer, tap pulls', async () => {
+  await fresh('', { width: 390, height: 844 });
+  await settle();
+  const pt = (type, i) => evalJs(`(()=>{ const st=document.querySelector('.cab-stage'); const t=document.querySelectorAll('.cab-folder')[${i}].querySelector('.cab-tab').getBoundingClientRect(); st.dispatchEvent(new PointerEvent(${JSON.stringify(type)}, { pointerType:'touch', clientX:t.left+t.width/2, clientY:t.top+t.height/2, bubbles:true, pointerId:3, isPrimary:true })); })()`);
+  await pt('pointerdown', 4); await pt('pointermove', 3); await pt('pointermove', 2); await pt('pointerup', 2);
+  await evalJs(`document.querySelectorAll('.cab-folder')[2].dispatchEvent(new MouseEvent('click',{detail:1,bubbles:true,cancelable:true}))`);
+  await wait(300);
+  check('a drag points at the folder it ends on and does not pull', await evalJs(`${cabinet}.physics.hover === 2 && ${cabinet}.physics.pulled == null`));
+  await wait(100);
+  await pt('pointerdown', 2); await pt('pointerup', 2);
+  await evalJs(`document.querySelectorAll('.cab-folder')[2].dispatchEvent(new MouseEvent('click',{detail:1,bubbles:true,cancelable:true}))`);
+  await wait(700);
+  check('a tap pulls it', (await evalJs(`${cabinet}.physics.pulled`)) === 2);
+  check('the phone camera is used', await evalJs(`document.querySelector('.cabr-back').src.includes('.phone.')`));
+  noErrors('touch');
+});
+
+scenario('mute button: remembered on the device', async () => {
+  await fresh();
+  await settle();
+  check('starts on', await evalJs(`document.querySelector('#d-mute').getAttribute('aria-pressed') === 'false'`));
+  await evalJs(`document.querySelector('#d-mute').click()`); await wait(300);
+  check('click mutes', await evalJs(`document.querySelector('#d-mute').getAttribute('aria-pressed') === 'true'`));
+  await open(BASE); await settle();
+  check('muted stays muted after a reload', await evalJs(`document.querySelector('#d-mute').getAttribute('aria-pressed') === 'true'`));
+  noErrors('mute');
+});
+
+scenario('rooms: every room still renders on its own', async () => {
+  await fresh();
+  const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', gradebook: 'gradebook' };
+  for (const [id, theme] of Object.entries(rooms)) {
+    await evalJs(`location.hash = '#/v/${id}'`);
+    const ok = await waitFor(`document.body.dataset.theme === '${theme}' && document.querySelector('#app').children.length > 0`, 5000);
+    check(`${id} room renders (theme ${theme})`, ok);
+    check(`${id}: no cabinet leftovers`, await evalJs(`!document.querySelector('.cab-zoom, .cab-stage')`));
+  }
+  noErrors('rooms');
+});
+
+// ---- run ----
+for (const [name, fn] of scenarios) {
+  if (only && !name.includes(only)) continue;
+  console.log(`\n# ${name}`);
+  try { await fn(); } catch (e) { check(`${name}: ran without throwing`, false, e.message); }
+}
+const failed = results.filter((r) => !r.ok).length;
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+ws.close(); proc.kill(); server.close();
+try { rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+process.exit(failed ? 1 : 0);

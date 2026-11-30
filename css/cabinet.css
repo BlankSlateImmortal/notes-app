@@ -399,3 +399,8 @@ body[data-home="space"]:not(.cab-ready) .d-inside { opacity: 0; transform: trans
   background-image: repeating-linear-gradient(transparent 0 25px, #d9e2ec 25px 26px); }
 .sn--gradebook .sn-bar { border-bottom: 2px solid #e8a3a3; font: 700 18px 'Geist', sans-serif; }
 .sn--gradebook .sn-big b { font: 700 3em 'Geist', sans-serif; }
+
+/* 5.2 the mute button on the cabinet home */
+body[data-home="space"] .d-mute { min-width: 108px; background: #1e2335; color: #e9edf2; border-color: #33394d; }
+body[data-home="space"] .d-mute:hover { background: #2a3048; }
+body[data-home="space"] .d-mute.is-off { color: #9aa3b8; }
