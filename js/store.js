@@ -17,10 +17,11 @@ const DEFAULT_VAULTS = [
   { id: 'tv', name: 'TV shows', num: '04.2', order: 6, theme: 'writing', parent: 'writing' },
   { id: 'movies', name: 'Movies', num: '04.3', order: 7, theme: 'writing', parent: 'writing' },
   { id: 'school', name: 'School', num: '05', order: 8, theme: 'grades', noNotes: true },
+  { id: 'gradebook', name: 'Gradebook', num: '05.1', order: 9, theme: 'gradebook', parent: 'school', noNotes: true },
 ];
 
 // Vaults added after a device was first set up, so existing installs get them too.
-const ADDED_LATER = ['school'];
+const ADDED_LATER = ['school', 'gradebook'];
 
 /** True for vaults that can't hold notes (an external site, or a dashboard like School). */
 export const holdsNotes = (v) => !v.external && !v.noNotes;

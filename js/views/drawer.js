@@ -60,6 +60,7 @@ export async function render(root) {
         : `<a class="d-tab${v.parent ? ' d-tab--sub' : ''}" href="#/v/${encodeURIComponent(v.id)}" style="${style}">${label}</a>`;
       const meta = v.external ? 'opens your Epitaph site ↗'
         : v.theme === 'grades' ? 'grades · on this device only'
+          : v.theme === 'gradebook' ? 'type grades in · feeds School'
           : `${counts[v.id] || 0} note${counts[v.id] === 1 ? '' : 's'}`;
       const side = pos > 45 ? 'left: 24px' : 'right: 24px';
       return `<div class="d-folder" style="margin-inline:${marginAt(i)}%">${tab}<span class="d-folder-meta" style="${side}">${meta}</span></div>`;

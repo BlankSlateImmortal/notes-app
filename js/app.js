@@ -13,10 +13,11 @@ const views = {
   business: () => import('./views/business.js'),
   music: () => import('./views/music.js'),
   grades: () => import('./views/grades.js'),
+  gradebook: () => import('./views/gradebook.js'),
 };
 
 const THEME_COLOR = {
-  drawer: '#e4e4e1', writing: '#e8eaf2', youtube: '#f6c9b8', business: '#dddddb', music: '#141516', grades: '#0b2545',
+  drawer: '#e4e4e1', writing: '#e8eaf2', youtube: '#f6c9b8', business: '#dddddb', music: '#141516', grades: '#0b2545', gradebook: '#efece2',
 };
 
 let cleanup = null;

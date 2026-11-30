@@ -1,9 +1,11 @@
 // School vault: the Canvas grades dashboard (ported from ~/grades/template.html).
-// Grades come from a grades.json file made by canvas_grades.py on the computer.
-// The file is imported here and kept only on this device (IndexedDB 'meta'):
+// Grades come from the Gradebook vault (typed in by hand), or from a grades.json
+// made by canvas_grades.py, which wins while it's imported. Both are kept only on
+// this device (IndexedDB 'meta'):
 // it never goes to the outbox, GitHub or anywhere else, because this site is public.
 // Pages: #/v/<vault> (home), …/courses, …/assignments, …/months, …/terms, …/course-<id>.
 import { getSetting, setSetting } from '../store.js';
+import { loadBook, toDashboard } from '../gradebook.js';
 import { pickFile, toast } from '../ui.js';
 
 const DATA_KEY = 'grades-data';
@@ -47,7 +49,9 @@ export async function importGrades() {
 
 export async function render(root, { vault, noteId }) {
   const base = `#/v/${encodeURIComponent(vault.id)}`;
-  const D = await getSetting(DATA_KEY, null);
+  const imported = await getSetting(DATA_KEY, null);
+  const D = imported || toDashboard(await loadBook());
+  const BOOK = '#/v/gradebook';
   const layout = (await getSetting(LAYOUT_KEY, null)) || { order: null, hidden: [] };
   const [page, arg] = noteId
     ? (noteId.startsWith('course-') ? ['course', noteId.slice(7)] : [noteId, null])
@@ -97,15 +101,15 @@ export async function render(root, { vault, noteId }) {
   async function removeData() {
     menu(false);
     await setSetting(DATA_KEY, null);
-    toast('Grades removed from this device.');
+    toast('Canvas grades removed from this device. Showing your Gradebook.');
     if (location.hash !== base) location.hash = base; else render(root, { vault, noteId: null });
   }
 
-  const drawerLinks = (extra = '') => `
+  const drawerLinks = () => `
     <a href="#/"><span>${I.vaults}</span>All vaults</a>
-    ${extra}
-    <button type="button" data-act="import">${I.upload}${D ? 'Import new grades.json' : 'Import grades.json'}</button>
-    ${D ? `<button type="button" data-act="remove">${I.trash}Remove grades from this device</button>` : ''}`;
+    ${imported ? '' : `<a href="${BOOK}"><span>${I.task}</span>Edit grades in Gradebook</a>`}
+    <button type="button" data-act="import">${I.upload}${imported ? 'Import new Canvas grades.json' : 'Import Canvas grades.json'}</button>
+    ${imported ? `<button type="button" data-act="remove">${I.trash}Remove Canvas grades (back to Gradebook)</button>` : ''}`;
 
   /* ---------- no data yet ---------- */
   if (!D) {
@@ -118,10 +122,10 @@ export async function render(root, { vault, noteId }) {
       <div class="hero"><h1>Your grades live here</h1><p>Offline, on this device only</p></div>
       <main class="lift"><section class="tile wide">
         <h3><span>Get started</span></h3>
-        <div class="kv"><span>1. On your computer, run <code>python canvas_grades.py</code></span></div>
-        <div class="kv"><span>2. Send <code>out/grades.json</code> to this device</span></div>
-        <div class="kv"><span>3. Import it here. Re-import whenever you refresh it.</span></div>
-        <button class="btn" type="button" data-act="import">Import grades.json</button>
+        <div class="kv"><span>Type your courses and assignments into the Gradebook vault. This dashboard builds itself from them.</span></div>
+        <a class="btn" href="${BOOK}" style="background:var(--navy);color:#fff;border-color:var(--navy)">Open Gradebook</a>
+        <div class="kv" style="margin-top:14px"><span>Later, with a Canvas token: run <code>canvas_grades.py</code> on your computer and import <code>out/grades.json</code> here instead.</span></div>
+        <button class="btn" type="button" data-act="import">Import Canvas grades.json</button>
         <button class="btn" type="button" data-act="demo">Try it with demo data</button>
         <div class="sub" style="margin-top:12px">Your grades are never uploaded or synced. Vaults is a public site, so they stay in this browser.</div>
       </section></main>`;
@@ -219,7 +223,7 @@ export async function render(root, { vault, noteId }) {
     official: { title: 'Official GPA', half: true, render() {
       const t = terms.find((x) => x.gpa_official != null);
       const cum = D.official_cumulative_gpa;
-      if (cum == null && !t) return '<div class="big">–</div><div class="sub">Add it in config.json</div>';
+      if (cum == null && !t) return `<div class="big">–</div><div class="sub">${imported ? 'Add it in config.json' : `<a href="${BOOK}">Add it in Gradebook</a>`}</div>`;
       return cum != null ? `<div class="big">${fmtGpa(cum)}</div><div class="sub">Cumulative${t ? ` · ${esc(t.name)} ${fmtGpa(t.gpa_official)}` : ''}</div>`
         : `<div class="big">${fmtGpa(t.gpa_official)}</div><div class="sub">${esc(t.name)}</div>`;
     } },
@@ -349,7 +353,7 @@ export async function render(root, { vault, noteId }) {
     $('#g-drawer').innerHTML = `<div class="who"><b>${esc(D.student)}</b><small>${current.length} course${current.length === 1 ? '' : 's'} · ${snaps.length} snapshots</small></div>
       ${NAV.map(([k, h, l, ic]) => `<a href="${base}${h}" class="${navKey === k ? 'on' : ''}">${ic}${l}</a>`).join('')}
       ${drawerLinks()}
-      <div class="foot">Works offline. On this device only, never synced. Data from Canvas, saved ${new Date(D.generated_at).toLocaleString()}.<br>Re-run canvas_grades.py and import again to refresh.</div>`;
+      <div class="foot">Works offline. On this device only, never synced. ${imported ? `Data from Canvas, saved ${new Date(D.generated_at).toLocaleString()}.<br>Re-run canvas_grades.py and import again to refresh.` : `From your Gradebook, updated ${new Date(D.generated_at).toLocaleString()}.`}</div>`;
   }
 
   gr.addEventListener('click', (e) => {
