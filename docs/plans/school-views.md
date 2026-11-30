@@ -10,7 +10,7 @@ the way UNF calculates them.
 
 ## Status (2026-11-30)
 
-**11 of 13 steps done (85%).** All three views are built (3.1 View Grades, 3.2 Degree Evaluation, 3.3 Schedule) on top of the data, GPA math and four editors. Left: **Opus** 3.4 (put each view next to its reference and fix every difference that matters) and **Haiku** 4.1 (cache list, README, tick the plan). Not pushed yet. Parked (the user will return to these): the month-by-month
+**12 of 13 steps done (92%).** All three views are built and matched to the references (3.4 fidelity pass done). Left: **Haiku** 4.1 (cache list check, README section, tick the plan). Parked (the user will return to these): the month-by-month
 whiteboard board, linking this to the Gradebook, the missing Summer 2026 courses, the planned terms to Fall 2027, the expanded
 Degree Works print.
 
@@ -87,7 +87,7 @@ Stored as one object under `unf`:
 - [x] `Sonnet` **3.2 Degree Evaluation:** Student View: the header block, Academic / What-If tabs, Degree progress rings, section blocks with
   badges and rows, "Credits NOT required for total hours", "Insufficient", the legend.
 - [x] `Sonnet` **3.3 Schedule:** Mon–Fri header, blue cards with code, title, time and 📍 building / room (or Online).
-- [ ] `Opus` **3.4 Fidelity pass:** put each view next to its reference screenshot at the same width and fix every difference that matters.
+- [x] `Opus` **3.4 Fidelity pass:** put each view next to its reference screenshot at the same width and fix every difference that matters.
 
 ## Phase 4 — Close
 
@@ -140,3 +140,8 @@ update **Status** (% done, current step, what's left) and add a tweak-log line i
   - **3.2 Degree Evaluation** (`js/views/unf-degree.js`, the folder's first tab `#/v/unf`): the Degree Works Student View per the newer screenshot: "Degree Evaluation" title with print / email / menu icons (print works), grey-topped card with Student ID / Name / Program fields and the three info lines in print order (the combined GPA falls back to the calculated overall), Academic and What-If tabs (What-If shows a note for now: its content is undecided), the panel with the Format select, "Degree progress" rings (typed Requirements % and Credits % win, else calculated) and Institutional GPA, then "Audit date" and the blocks: a 2 px rule, 24 px heading, MET / NOT MET badge (red `#d42828` / green `#00804d`), the credits and catalog-term grid, the policy paragraph, icon rows (met, not met, in progress, nearly, prerequisite as inline SVG), class-list blocks (Course, Title, Grade, Credits, Term, Repeated, Satisfied by), then the Legend and Disclaimer. A row that follows a transcript course expands on click to show it (an addition: the original print shows rows collapsed). Calculated values: 43% credits and 6% requirements on the seeded test data.
   - **3.3 Schedule** (`js/views/unf-schedule.js`): the navy Monday to Friday header, blue cards (code, bold title, time range or "Distance Learning", rose pin + building / room or "Online") in each day a class meets, in entry order (checked: it reproduces the reference's Tuesday order), plus an optional "Sort by time".
   - Checked against the user's reference screenshots with real data entered locally only (nothing committed). Tests: 118 headless checks pass (new: header fields, info-line order, rings, badges, icon rows, row expansion, legend, What-If tab, schedule columns, entry order, card text, sort by time) and 16 node tests.
+- 2026-11-30: 3.4 done (Opus). Each view rendered at its reference's exact width with the real data (entered locally only) and stacked against the screenshot, then measured and fixed:
+  - **View Grades** (1918 px): everything was too big and loose → 14 px title, 10 px table text, 11 px filters, the GPA box 199 × 76 with 12 px values; link blue `#316699` (was too bright), crumb link `#3194d4`; grade circle a thin `#ababab` ring (was black); **light `#eeeeef` column lines**; **striping only in the link columns** (Course Title, CRN: `#f2f2f2` on even rows), as UNF does it, not whole rows; tiny grey sort arrows at the header's top-right; search box 310 × 16 with 9 px text; column widths measured from the reference (11.3 / 14.2 / 8.5 / 10 / 10.6 / 7.1 ×4 / 8.5 / 8.5 %); block spacing matched to within a few px.
+  - **Degree Evaluation** (1334 px): page gutter 23 px; 30 px title; card 5 px grey top rule, fields 54 px tall with 32 px gaps; info lines 14 px, label/value spacing as printed; tabs 129 px, What-If regular weight, 16 px gap before the panel; **Institutional GPA moved next to the rings inside the dividers** (it was a third column); rings 68 px with a 3 px arc and the % at full size.
+  - **Schedule** (1271 px): codes semi-bold 13.5 px, titles semi-bold 12.5 px, narrower UI font, 120 px cards with 4 px radius, and the pin redrawn as a small pushpin like the reference's.
+  Tests still 118/118. Comparison images in ~/.cache/vaults-work/shots/cmp-*.png (they contain real data; local only).

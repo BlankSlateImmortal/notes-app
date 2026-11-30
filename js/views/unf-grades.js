@@ -10,7 +10,7 @@ const COLS = [
 const f3 = (n) => (n == null ? '' : Number(n).toFixed(3));
 const f2 = (n) => (n == null ? '' : Number(n).toFixed(2));
 const gp = (n) => (n == null ? '-' : Number(n).toFixed(2));
-const SORT = '<svg class="ug-sort" width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M4 0l3.5 4.5h-7zM4 12L.5 7.5h7z" fill="#8a8f96"/></svg>';
+const SORT = '<svg class="ug-sort" viewBox="0 0 6 9" aria-hidden="true"><path d="M3 0l2.6 3.3H.4zM3 9L.4 5.7h5.2z"/></svg>';
 
 export function renderGrades(el, { data }) {
   const header = data.header;

@@ -3,7 +3,8 @@
 import { DAYS, timeRange } from '../unf.js';
 import { esc, $ } from '../ui.js';
 
-const PIN = '<svg class="us-pin" width="14" height="18" viewBox="0 0 14 18" aria-hidden="true"><path d="M7 0a6 6 0 0 0-6 6c0 4.4 6 12 6 12s6-7.6 6-12a6 6 0 0 0-6-6z" fill="#d03d73"/><circle cx="7" cy="6" r="2.2" fill="#fff" opacity=".85"/></svg>';
+// a small pushpin like the reference's (round rose head, thin grey needle)
+const PIN = '<svg class="us-pin" width="9" height="15" viewBox="0 0 9 15" aria-hidden="true"><path d="M4.5 8.5v6" stroke="#9aa0a6" stroke-width="1.4" stroke-linecap="round"/><circle cx="4.5" cy="4.5" r="4.2" fill="#d03d73"/><circle cx="3.2" cy="3.2" r="1.2" fill="#fff" opacity=".55"/></svg>';
 const minutes = (hhmm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : 24 * 60; };
 
 export function renderSchedule(el, { data }) {

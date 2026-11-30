@@ -18,9 +18,9 @@ function ring(pct, label) {
   const r = 31; const c = 2 * Math.PI * r;
   const v = pct == null ? 0 : Math.max(0, Math.min(100, pct));
   return `<div class="ud-ringbox"><svg viewBox="0 0 72 72" class="ud-ring" role="img" aria-label="${esc(label)} ${pct == null ? 'unknown' : `${v} percent`}">
-      <circle cx="36" cy="36" r="${r}" fill="none" stroke="#f0f0f0" stroke-width="4"/>
-      <circle cx="36" cy="36" r="${r}" fill="none" stroke="#a7a8a9" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * v) / 100} ${c}" transform="rotate(-90 36 36)"/>
-      <text x="36" y="41" text-anchor="middle" fill="#6b6c6d" font-size="15">${pct == null ? '–' : `${v}<tspan font-size="10">%</tspan>`}</text></svg><span>${esc(label)}</span></div>`;
+      <circle cx="36" cy="36" r="${r}" fill="none" stroke="#ececec" stroke-width="3"/>
+      <circle cx="36" cy="36" r="${r}" fill="none" stroke="#a7a8a9" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(c * v) / 100} ${c}" transform="rotate(-90 36 36)"/>
+      <text x="36" y="41" text-anchor="middle" fill="#5f6368" font-size="15">${pct == null ? '–' : `${v}%`}</text></svg><span>${esc(label)}</span></div>`;
 }
 
 export function renderDegree(el, { data }) {
@@ -76,8 +76,8 @@ export function renderDegree(el, { data }) {
     <div class="ud-tabs" role="tablist"><button type="button" role="tab" class="is-on" data-tab="academic" aria-selected="true">Academic</button><button type="button" role="tab" data-tab="whatif" aria-selected="false">What-If</button></div>
     <div class="ud-panel">
       <label class="ud-format"><small>Format</small><select aria-label="Format"><option>Student View</option></select></label>
-      <div class="ud-prog"><h3>Degree progress</h3><div class="ud-rings">${ring(reqPct, 'Requirements')}${ring(credPct, 'Credits')}</div></div>
-      <div class="ud-gpa"><small>Institutional GPA</small><b>${instGpa == null ? '–' : Number(instGpa).toFixed(2)}</b></div>
+      <div class="ud-prog"><h3>Degree progress</h3><div class="ud-rings">${ring(reqPct, 'Requirements')}${ring(credPct, 'Credits')}
+        <div class="ud-gpa"><small>Institutional GPA</small><b>${instGpa == null ? '–' : Number(instGpa).toFixed(2)}</b></div></div></div>
     </div>
     <div class="ud-whatif" hidden><p>What-If is not set up yet. For month-by-month GPA planning use Edit → Prospective grades.</p></div>
     <div class="ud-audit" id="ud-audit">
