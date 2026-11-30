@@ -1,0 +1,106 @@
+// UNF data (School plan 1.1): everything the three exact views show (View Grades table, Degree Works evaluation, week schedule),
+// typed in by hand. One object kept in IndexedDB 'meta' under 'unf', on this device only and NEVER written to the outbox, because
+// this site is public. The calculations (GPA, progress rings) live in js/unf-gpa.js; this file is the shape and the storage.
+import { getSetting, setSetting, uid } from './store.js';
+import { termStart } from './gradebook.js';
+
+const KEY = 'unf';
+
+/** Degree Works header fields, in the order the page prints them (see docs/plans/school-views-spec.md). */
+export const HEADER_FIELDS = [
+  ['studentId', 'Student ID'], ['name', 'Name'], ['program', 'Program'],
+  ['level', 'Level'], ['classification', 'Classification'], ['major', 'Major'], ['degree', 'Degree'], ['college', 'College'],
+  ['combinedGpa', 'Combined Transfer & Institutional Undergraduate GPA'], ['advisor', 'Assigned Primary Advisor'],
+  ['standing', 'Academic Standing'], ['cohort', 'Cohort'],
+  ['cohortTerm', 'Cohort Term'], ['gradDeadline', 'Graduation Deadline'], ['matriculationTerm', 'Matriculation Term'],
+  ['athlete', 'Athlete'], ['honors', 'Honors'], ['international', 'International'],
+];
+
+/** The grades UNF gives (View Grades shows these in the circle). */
+export const GRADES = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'W', 'NG', 'NC', 'P', 'S', 'U'];
+export const TERM_STATES = [['completed', 'Completed'], ['inprogress', 'In progress'], ['planned', 'Planned']];
+export const REQ_STATES = [['met', 'Met'], ['notmet', 'Not met'], ['inprogress', 'Met (with classes in-progress)'], ['nearly', 'Nearly met - see advisor'], ['prereq', 'Prerequisite']];
+export const DAYS = [['M', 'Monday'], ['T', 'Tuesday'], ['W', 'Wednesday'], ['R', 'Thursday'], ['F', 'Friday']];
+
+export const emptyUnf = () => ({
+  schemaVersion: 1,
+  header: Object.fromEntries(HEADER_FIELDS.map(([k]) => [k, ''])),
+  rings: { requirements: null, credits: null }, // Degree Works' own percentages, shown as typed when set (else calculated)
+  officialGpa: { institutional: null, transfer: null, overall: null }, // UNF's numbers, shown as typed when set (else calculated)
+  auditDate: '',
+  degreeCreditsTotal: 120, // credits the degree needs, for the Credits ring
+  terms: [], requirements: [], schedule: [], updatedAt: null,
+});
+
+export function newCourse(term = '') {
+  return {
+    id: uid(), subject: '', number: '', section: '0', title: '', campus: '', credits: 3,
+    midterm: '', final: '', crn: '', repeat: false,
+    // typed-over values: null means "calculate it from the grade"
+    attempted: null, earned: null, gpaHours: null, qualityPoints: null,
+    prospective: {}, // 'YYYY-MM' -> letter: what the grade would be if the term ended that month (never official)
+    term,
+  };
+}
+
+export function newTerm(name = '', status = 'completed') {
+  return { id: uid(), name, status, courses: [] };
+}
+
+export function newRequirement(title = '') {
+  return {
+    id: uid(), title, kind: 'requirement', // 'requirement' | 'classes' ("Credits NOT Required…", "Insufficient")
+    state: 'notmet', creditsRequired: null, creditsApplied: null, catalogTerm: '', gpa: null, note: '', rows: [],
+  };
+}
+
+export function newRow(label = '') {
+  return { id: uid(), label, state: 'notmet', courseId: null, credits: null, note: '' };
+}
+
+export function newMeeting() {
+  return { id: uid(), code: '', title: '', days: [], start: '', end: '', building: '', room: '', online: false, courseId: null };
+}
+
+const asArray = (v) => (Array.isArray(v) ? v : []);
+
+/** Fill anything missing so the views never meet an undefined (older saves, hand-edited data). */
+export function normalizeUnf(raw) {
+  const base = emptyUnf();
+  const d = { ...base, ...(raw && typeof raw === 'object' ? raw : {}) };
+  d.header = { ...base.header, ...(d.header || {}) };
+  d.rings = { ...base.rings, ...(d.rings || {}) };
+  d.officialGpa = { ...base.officialGpa, ...(d.officialGpa || {}) };
+  d.terms = asArray(d.terms).map((t) => ({
+    ...newTerm(), ...t,
+    courses: asArray(t.courses).map((c) => ({ ...newCourse(t.name), ...c, prospective: { ...(c.prospective || {}) } })),
+  }));
+  d.requirements = asArray(d.requirements).map((r) => ({ ...newRequirement(), ...r, rows: asArray(r.rows).map((x) => ({ ...newRow(), ...x })) }));
+  d.schedule = asArray(d.schedule).map((m) => ({ ...newMeeting(), ...m, days: asArray(m.days) }));
+  return d;
+}
+
+export async function loadUnf() {
+  return normalizeUnf(await getSetting(KEY, null));
+}
+
+/** Saved to this device only (never the outbox: the site is public and this holds grades). */
+export async function saveUnf(data) {
+  data.updatedAt = new Date().toISOString();
+  await setSetting(KEY, data);
+}
+
+/** "Fall 2026" -> a sortable start date (reuses the Gradebook's term parser). Terms with no parsable name sort last. */
+export const termKey = (name) => termStart(name) || '0000-00-00';
+
+/** Newest term first, as View Grades lists them. Stable for equal keys. */
+export const termsNewestFirst = (terms) => terms.map((t, i) => [t, i]).sort((a, b) => termKey(b[0].name).localeCompare(termKey(a[0].name)) || a[1] - b[1]).map(([t]) => t);
+
+/** Every course across all terms, newest term first, each term's courses in the order they were entered. */
+export const allCourses = (data) => termsNewestFirst(data.terms).flatMap((t) => t.courses.map((c) => ({ ...c, term: t.name, termStatus: t.status, termId: t.id })));
+
+/** "ABC 1234, 0": the Subject cell of View Grades. */
+export const subjectCell = (c) => `${(c.subject || '').trim()} ${(c.number || '').trim()}, ${c.section || '0'}`.trim();
+
+/** The code as the schedule prints it: no space (`ABC1234`). */
+export const codeNoSpace = (c) => `${(c.subject || c.code || '').trim()}${(c.number || '').trim()}`.replace(/\s+/g, '');

@@ -10,7 +10,7 @@ the way UNF calculates them.
 
 ## Status (2026-11-30)
 
-**1 of 13 steps done (8%).** 0.1 done (the format spec is `docs/plans/school-views-spec.md`). Next: **Sonnet** 1.1 (data module), then 1.2 (GPA engine), 1.3 (the folder). Parked (the user will return to these): the month-by-month
+**2 of 13 steps done (15%).** 0.1 done (the format spec is `docs/plans/school-views-spec.md`), 1.1 done (`js/unf.js`). Next: **Sonnet** 1.2 (GPA engine), then 1.3 (the folder). Parked (the user will return to these): the month-by-month
 whiteboard board, linking this to the Gradebook, the missing Summer 2026 courses, the planned terms to Fall 2027, the expanded
 Degree Works print.
 
@@ -63,7 +63,7 @@ Stored as one object under `unf`:
 
 ## Phase 1 — Data and the UNF engine
 
-- [ ] `Sonnet` **1.1 Data module:** `js/unf.js` with the model above, load/save to `meta` `unf` (never the outbox), empty defaults.
+- [x] `Sonnet` **1.1 Data module:** `js/unf.js` with the model above, load/save to `meta` `unf` (never the outbox), empty defaults.
 - [ ] `Sonnet` **1.2 GPA engine:** UNF scale, GPA hours, quality points, term GPA, cumulative GPA, "if final" prospective GPA by month,
   Degree Works ring values (credits earned ÷ 120, requirements met ÷ total). Plain node test file with made-up data covering W/NG/P,
   an F, a repeat and a 4-credit course.
@@ -125,3 +125,4 @@ update **Status** (% done, current step, what's left) and add a tweak-log line i
 - 2026-11-30: plan written from the user's five references and answers (hand entry, folder inside School, exact formats, both GPAs,
   prospective until finals post). Parked: month board, Gradebook link, Summer 2026 courses, planned terms, expanded Degree Works print.
 - 2026-11-30: 0.1 done. Wrote `docs/plans/school-views-spec.md` (View Grades table, Degree Evaluation header/tabs/panel/audit blocks/icons/legend, Schedule grid; colours sampled from the screenshots, no personal values). Findings that change the build: (1) the schedule reference lists a day's cards in registration order, NOT by time (a 6 PM class sits above a 4:30 PM one), so the default is entry order with an optional sort; (2) the newer Degree Works screenshot has a different header (Student ID/Name/Program fields, Academic and What-If tabs, Format select) than the older PDF, so the newer one is the spec; (3) the older print collapses each requirement's course rows, still needed from the user; (4) View Grades orders newest term first, courses within a term in listed order. Still not shown: the What-If tab, hover states, phone layouts.
+- 2026-11-30: 1.1 done. `js/unf.js`: `emptyUnf()` (header in Degree Works print order, typed-over ring and official GPA values, `degreeCreditsTotal` 120, terms, requirements, schedule), factories `newTerm/newCourse/newRequirement/newRow/newMeeting`, `normalizeUnf` (fills anything missing), `loadUnf/saveUnf` over `meta` key `unf` (checked: the outbox count stayed 0 after a save), `termsNewestFirst`, `allCourses`, `subjectCell` (`ABC 1234, 0`), `codeNoSpace` (`ABC1234`). Course attempted/earned/GPA hours/quality points are `null` = calculate from the grade, a number = typed over to match UNF. In-progress letters live in `course.prospective['YYYY-MM']`.
