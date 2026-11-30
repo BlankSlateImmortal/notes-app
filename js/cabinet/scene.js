@@ -48,21 +48,30 @@ export function mountCabinet(el, opts = {}) {
           <div class="cab-body">
             <div class="cab-f cab-front" aria-hidden="true">
               <span class="cab-recess"></span>
-              <span class="cab-lower"><span class="cab-holder"><span>VAULTS</span></span><span class="cab-pull"></span></span>
+              <span class="cab-recess cab-recess--low"></span>
+              <span class="cab-plinth"></span>
             </div>
             <div class="cab-f cab-back" aria-hidden="true"></div>
             <div class="cab-f cab-side cab-left" aria-hidden="true"></div>
             <div class="cab-f cab-side cab-right" aria-hidden="true"></div>
             <div class="cab-f cab-top" aria-hidden="true"></div>
+            <div class="cab-f cab-lip" aria-hidden="true"></div>
+            <div class="cab-lowdrawer" aria-hidden="true">
+              <div class="cab-dface"><span class="cab-holder"><span>ARCHIVE</span></span><span class="cab-pull"><i></i><i></i></span></div>
+              <div class="cab-dlip cab-dlip--top"></div>
+              <div class="cab-dlip cab-dlip--right"></div>
+            </div>
             <div class="cab-f cab-bottom" aria-hidden="true"></div>
             <div class="cab-drawer">
               <div class="cab-d cab-d-back" aria-hidden="true"></div>
               <div class="cab-d cab-d-bottom" aria-hidden="true"></div>
-              <div class="cab-d cab-d-side cab-d-left" aria-hidden="true"></div>
-              <div class="cab-d cab-d-side cab-d-right" aria-hidden="true"></div>
+              <div class="cab-d cab-d-side cab-d-left" aria-hidden="true"><span class="cab-rail"></span></div>
+              <div class="cab-d cab-d-side cab-d-right" aria-hidden="true"><span class="cab-rail"></span></div>
               <nav class="cab-folders" aria-label="Vaults"></nav>
-              <div class="cab-d cab-d-front" aria-hidden="true">
-                <span class="cab-holder"><span>OPEN</span></span><span class="cab-pull"></span>
+              <div class="cab-dlip cab-dlip--top" aria-hidden="true"></div>
+              <div class="cab-dlip cab-dlip--right" aria-hidden="true"></div>
+              <div class="cab-d cab-d-front cab-dface" aria-hidden="true">
+                <span class="cab-holder"><span>VAULTS</span></span><span class="cab-pull"><i></i><i></i></span>
               </div>
             </div>
           </div>
@@ -85,18 +94,18 @@ export function mountCabinet(el, opts = {}) {
   // Sizes in px from the space we have, so the box stays a box on any screen.
   function size() {
     const w = stage.clientWidth || 600;
-    const cw = Math.round(Math.max(200, Math.min(w * (w < 560 ? 0.56 : 0.62), 470)));
+    const cw = Math.round(Math.max(200, Math.min(w * (w < 560 ? 0.56 : 0.5), 400)));
     const v = {
-      cw, ch: cw * 1.12, cd: cw * 0.9,
-      m: cw * 0.06, dh: cw * 0.42, dd: cw * 0.86,
+      // Proportions from the user's reference photos: a deep steel filing cabinet, 2 drawers tall.
+      cw, cd: cw * 1.2, m: cw * 0.055, dh: cw * 0.5, dd: cw * 1.1, g: cw * 0.035, p: cw * 0.065,
     };
     // The drawer sits low enough that folder tabs stay below the cabinet's top panel
     // (Chrome mis-sorts them behind it at steep phone angles otherwise).
     const tab = Math.min(30, Math.max(24, cw * 0.068));
     v.dt = v.dh * 0.08 + tab + 8;
-    v.ch = Math.max(v.ch, v.dt + v.dh * 2.05);
+    v.ch = v.dt + v.dh * 2 + v.g * 1.8 + v.p;
     v.dw = cw - 2 * v.m;
-    v.pull = v.dd * 0.84;
+    v.pull = v.dd * 0.8;
     Object.entries(v).forEach(([k, val]) => stage.style.setProperty(`--${k}`, `${val.toFixed(1)}px`));
   }
   const ro = new ResizeObserver(size);
