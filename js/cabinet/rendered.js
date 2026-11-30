@@ -1,5 +1,8 @@
-// The Blender-rendered cabinet (plan 1B.2 + 1B.3). Three layers in one 1200x1000 frame, scaled to fit:
-//   back.webp (the whole cabinet, empty drawer)  <  live HTML folders  <  front.webp (the drawer front, label, handle, near wall)
+// The Blender-rendered cabinet (plan 1B.2 + 1B.3 + 1B.4). Three layers in one frame, scaled to fit:
+//   back (the whole cabinet, empty drawer)  <  live HTML folders  <  front (the drawer front, label, handle, near wall)
+// Two camera variants (tools/cabinet/render_all.sh): `desk` (1200x1000, landscape) and `phone` (900x1200, portrait, closer
+// and higher so the tabs fill the width). Files are assets/cabinet/{back,front}.<variant>[-2x].webp, opening.<variant>.webm
+// and layout.<variant>.json, which also holds the frame size and the crop. Desk has a 2x still for high-density screens.
 // Each folder is an ordinary HTML element laid onto its slot in the render with a matrix3d homography built from the
 // render camera's projection (assets/cabinet/layout.json, written by tools/cabinet/build_cabinet.py), so it lines up
 // with the picture exactly. The first visit of a session plays the opening clip (opening.webm); the clip's last frame
@@ -9,12 +12,14 @@ import { esc } from '../ui.js';
 import { LOUPE_HTML, mountLoupe } from './loupe.js';
 
 const DIR = new URL('../../assets/cabinet/', import.meta.url);
-const FRAME = [1200, 1000];
-const CROP = { x: 130, y: 40, w: 960, h: 840 }; // the part of the frame that holds the cabinet
 const S = 700; // folder element pixels per cabinet unit (the cabinet is 1 unit wide)
 const LIFT = 0.085 * S; // how far a hovered folder rises, in element pixels (along the slot's up vector)
 const T = { stagger: 55, rise: 480 };
 const SESSION_KEY = 'vaults-cabinet-opened';
+const HAS_2X = { desk: true, phone: false };
+
+// Portrait screens (phones, a tablet held upright) get the phone camera; everything else gets the desk camera.
+const pickVariant = () => (matchMedia('(max-width: 640px), (max-aspect-ratio: 4/5)').matches ? 'phone' : 'desk');
 
 // Folder colours per vault theme, from the approved board (same as scene.js).
 const SKIN = {
@@ -90,26 +95,32 @@ function depthOf(layout, i, n) {
 export async function mountRenderedCabinet(el, opts = {}) {
   const first = !sessionStorage.getItem(SESSION_KEY);
   const useClip = first && clipWorks();
-  let layout; let back; let front; let clipUrl = null;
+  const variant = pickVariant();
+  const file = (name, ext, x2) => new URL(`${name}.${variant}${x2 ? '-2x' : ''}.${ext}`, DIR);
+  let layout; let back; let front; let clipUrl = null; let x2 = false;
   try {
-    [layout, back, front, clipUrl] = await Promise.all([
-      fetch(new URL('layout.json', DIR)).then((r) => { if (!r.ok) throw new Error('layout'); return r.json(); }),
-      loadImage(new URL('back.webp', DIR)),
-      loadImage(new URL('front.webp', DIR)),
+    layout = await fetch(file('layout', 'json')).then((r) => { if (!r.ok) throw new Error('layout'); return r.json(); });
+    // 2x stills only when the cropped frame would be shown at more than ~1.15x its size in device pixels.
+    x2 = HAS_2X[variant] && (el.clientWidth || innerWidth) * (devicePixelRatio || 1) > layout.crop.w * 1.15;
+    [back, front, clipUrl] = await Promise.all([
+      loadImage(file('back', 'webp', x2)),
+      loadImage(file('front', 'webp', x2)),
       // A blob URL, not the file's own URL: the service worker's cached copy can't answer the video's Range requests.
-      useClip ? fetch(new URL('opening.webm', DIR)).then((r) => { if (!r.ok) throw new Error('clip'); return r.blob(); }).then((b) => URL.createObjectURL(b)) : null,
+      useClip ? fetch(file('opening', 'webm')).then((r) => { if (!r.ok) throw new Error('clip'); return r.blob(); }).then((b) => URL.createObjectURL(b)) : null,
     ]);
   } catch (err) {
     console.warn('Rendered cabinet unavailable, using the CSS one:', err.message);
     return null;
   }
+  const FRAME = layout.size;
+  const CROP = layout.crop; // the part of the frame that holds the cabinet
   const playClip = !!clipUrl;
 
   el.innerHTML = `
-  <div class="cab-stage cabr${playClip ? ' is-clip' : ' is-open'}" aria-label="Vaults cabinet" style="--ew:${layout.folder.w * S}px;--eh:${(layout.folder.h + layout.folder.tab) * S}px;--eth:${layout.folder.tab * S}px;--etw:${layout.folder.tabw * S}px">
+  <div class="cab-stage cabr${playClip ? ' is-clip' : ' is-open'}" aria-label="Vaults cabinet" style="--fw:${FRAME[0]}px;--fh:${FRAME[1]}px;aspect-ratio:${CROP.w} / ${CROP.h};max-width:${variant === 'phone' ? 560 : CROP.w}px;--ew:${layout.folder.w * S}px;--eh:${(layout.folder.h + layout.folder.tab) * S}px;--eth:${layout.folder.tab * S}px;--etw:${layout.folder.tabw * S}px">
     <div class="cab-sky cab-sky--a" aria-hidden="true"></div>
     <div class="cab-sky cab-sky--b" aria-hidden="true"></div>
-    <div class="cabr-frame" style="width:${FRAME[0]}px;height:${FRAME[1]}px">
+    <div class="cabr-frame">
       <img class="cabr-layer cabr-back" src="${back.src}" alt="" draggable="false">
       ${playClip ? `<video class="cabr-layer cabr-clip" src="${clipUrl}" muted playsinline preload="auto" aria-hidden="true"></video>` : ''}
       <nav class="cab-folders cabr-folders" aria-label="Vaults"></nav>

@@ -273,13 +273,14 @@ body[data-home="space"]:not(.cab-ready) .d-inside { opacity: 0; transform: trans
 }
 
 /* ---- 1B the rendered cabinet (js/cabinet/rendered.js): Blender layers + live folders laid on the render ---- */
-.cab-stage.cabr { height: auto; min-height: 0; aspect-ratio: 960 / 840; max-width: 960px; margin: 0 auto; }
-.cabr-frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.cabr-layer { position: absolute; left: 0; top: 0; width: 1200px; height: 1000px; max-width: none; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+/* frame size (--fw x --fh), aspect ratio and max width come inline from layout.<variant>.json */
+.cab-stage.cabr { height: auto; min-height: 0; margin: 0 auto; }
+.cabr-frame { position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); transform-origin: 0 0; }
+.cabr-layer { position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); max-width: none; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .cabr.is-clip .cabr-back, .cabr.is-clip .cabr-front { visibility: hidden; }
 .cabr.is-fade { animation: cabr-fade .8s ease both; }
 @keyframes cabr-fade { from { opacity: 0; } to { opacity: 1; } }
-.cabr-folders { position: absolute; left: 0; top: 0; width: 1200px; height: 1000px; }
+.cabr-folders { position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); }
 /* a folder is an element of --ew x --eh element pixels, set onto its slot by the inline matrix3d */
 .cab-stage.cabr .cab-folder {
   left: 0; top: 0; width: var(--ew); height: var(--eh); transform-origin: 0 0;

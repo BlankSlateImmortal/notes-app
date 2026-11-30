@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v9';
+const VERSION = 'v10';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -34,10 +34,16 @@ const SHELL = [
   './js/cabinet/scene.js',
   './js/cabinet/rendered.js',
   './js/cabinet/loupe.js',
-  './assets/cabinet/back.webp',
-  './assets/cabinet/front.webp',
-  './assets/cabinet/layout.json',
-  './assets/cabinet/opening.webm',
+  './assets/cabinet/layout.desk.json',
+  './assets/cabinet/layout.phone.json',
+  './assets/cabinet/back.desk.webp',
+  './assets/cabinet/front.desk.webp',
+  './assets/cabinet/back.desk-2x.webp',
+  './assets/cabinet/front.desk-2x.webp',
+  './assets/cabinet/back.phone.webp',
+  './assets/cabinet/front.phone.webp',
+  './assets/cabinet/opening.desk.webm',
+  './assets/cabinet/opening.phone.webm',
   './js/views/writing.js',
   './js/views/youtube.js',
   './js/views/business.js',

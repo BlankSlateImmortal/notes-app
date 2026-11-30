@@ -13,12 +13,17 @@
 #   clip/0000-0048.png  the opening (30 fps): closed cabinet far off, tilted and bobbing -> camera zooms in ->
 #               top drawer slides out. Empty drawer; the last frame is the pose of back.png. CLIP_FRAMES=0,24,48
 #               in the environment renders only those frames (quick check).
+# Environment: VARIANT=desk|phone picks the camera (phone: portrait frame, closer and higher, so the tabs read on a
+#   390 px screen); SCALE=1|2 renders the same picture at 2x the pixels (layout.json stays in 1x units, so one layout
+#   serves both). Output goes in <out_dir>, so use one folder per variant/scale (tools/cabinet/render_all.sh does).
 # Page stack: back.png  <  HTML folders  <  front.png
 import bpy, math, sys, os
 from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-OUT_DIR = argv[0] if argv else '/tmp/cabinet'
+OUT_DIR = os.path.abspath(argv[0]) if argv else '/tmp/cabinet'
+VARIANT = os.environ.get('VARIANT', 'desk')
+SCALE = float(os.environ.get('SCALE', '1'))
 SAMPLES = int(argv[1]) if len(argv) > 1 else 64
 PASSES = argv[2].split(',') if len(argv) > 2 else ['back', 'front', 'preview']
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -220,9 +225,19 @@ world = bpy.data.worlds.new('space'); scene.world = world; world.use_nodes = Tru
 bg = world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = hexcol('#a9afbb'); bg.inputs['Strength'].default_value = 0.85
 
 # ---------- camera: from the front-right, looking down (matches the CSS cabinet's angle) ----------
-az, el = math.radians(24), math.radians(28)
-target = Vector((0.06, -0.32, H * 0.74))
-dist = 3.55
+if VARIANT == 'phone':
+    # Portrait, nearer and higher: looks down into the drawer so the tab strip fills the width.
+    az, el = math.radians(14), math.radians(38)
+    target = Vector((0.02, -0.38, H * 0.73))
+    dist = 3.0
+    FRAME_PX = (900, 1200)
+    CROP = {'x': 0, 'y': 0, 'w': 900, 'h': 1060}
+else:
+    az, el = math.radians(24), math.radians(28)
+    target = Vector((0.06, -0.32, H * 0.74))
+    dist = 3.55
+    FRAME_PX = (1200, 1000)
+    CROP = {'x': 130, 'y': 40, 'w': 960, 'h': 840}
 cam_loc = target + dist * Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
 cd = bpy.data.cameras.new('cam'); cd.lens = 58
 cam = bpy.data.objects.new('cam', cd); scene.collection.objects.link(cam)
@@ -232,7 +247,7 @@ scene.camera = cam
 # ---------- render ----------
 r = scene.render
 r.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = SAMPLES; scene.cycles.use_denoising = True
-r.resolution_x, r.resolution_y, r.resolution_percentage = 1200, 1000, 100
+r.resolution_x, r.resolution_y, r.resolution_percentage = FRAME_PX[0], FRAME_PX[1], int(100 * SCALE)
 r.film_transparent = True
 scene.view_settings.view_transform = 'Standard'; scene.view_settings.look = 'None'
 r.use_freestyle = True; r.line_thickness_mode = 'ABSOLUTE'; r.line_thickness = 1.0
@@ -314,7 +329,7 @@ def write_layout():
     bpy.context.view_layer.update()
     Mw = cam.matrix_world.inverted()          # world -> camera (camera looks down -Z)
     W_PX, H_PX = r.resolution_x, r.resolution_y
-    fx = cd.lens / cd.sensor_width * W_PX     # sensor_fit AUTO on a landscape frame fits the width
+    fx = cd.lens / cd.sensor_width * max(W_PX, H_PX)   # sensor_fit AUTO fits the sensor width to the longer side
     cx, cy = W_PX / 2, H_PX / 2
     row = lambda i: [Mw[i][j] for j in range(4)]
     wr = [-v for v in row(2)]
@@ -322,7 +337,7 @@ def write_layout():
          [cy * wr[j] - fx * row(1)[j] for j in range(4)], wr]
     # Folder geometry in cabinet space (x across, y depth: negative = toward the camera, z up). The top drawer is
     # pulled out PULL, and folder i of n stands at y = -PULL + dd * (0.74 - i * 0.68 / (n - 1)).
-    layout = {'size': [W_PX, H_PX], 'P': P, 'pull': PULL, 'dd': dd,
+    layout = {'variant': VARIANT, 'size': [W_PX, H_PX], 'crop': CROP, 'P': P, 'pull': PULL, 'dd': dd,
               'folder': {'w': fw, 'h': fh, 'top': ftop, 'tab': 0.06, 'tabw': 0.3},
               'depth': {'near': 0.06, 'far': 0.74}}
     with open(os.path.join(OUT_DIR, 'layout.json'), 'w') as fh_:
