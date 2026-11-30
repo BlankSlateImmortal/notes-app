@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -15,6 +15,7 @@ const SHELL = [
   './icons/maskable-512.png',
   './css/base.css',
   './css/drawer.css',
+  './css/cabinet.css',
   './css/writing.css',
   './css/youtube.css',
   './css/business.css',
@@ -30,6 +31,7 @@ const SHELL = [
   './js/spotify.js',
   './js/views/drawer.js',
   './js/cabinet/model.js',
+  './js/cabinet/scene.js',
   './js/views/writing.js',
   './js/views/youtube.js',
   './js/views/business.js',

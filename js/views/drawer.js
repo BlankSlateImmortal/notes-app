@@ -2,7 +2,7 @@
 import {
   listVaults, createNote, createVault, search, bus, holdsNotes,
 } from '../store.js';
-import { loadCabinet } from '../cabinet/model.js';
+import { loadCabinet, use3D } from '../cabinet/model.js';
 import { esc, $, debounce } from '../ui.js';
 import { APP_NAME } from '../app.js';
 
@@ -11,6 +11,12 @@ const POSITIONS = [6, 32, 58, 10, 36, 56, 76, 4, 44, 66, 20, 50];
 const noteHref = (n) => `#/v/${encodeURIComponent(n.vaultId)}/${encodeURIComponent(n.id)}`;
 
 export async function render(root) {
+  // 3D cabinet home unless reduced motion, no CSS 3D, or animations turned off (plan 1.4).
+  const space = await use3D();
+  if (space) {
+    document.body.dataset.home = 'space';
+    document.querySelector('meta[name="theme-color"]').content = '#070912';
+  }
   root.innerHTML = `
   <div class="d-page">
     <header class="d-head">
@@ -33,45 +39,58 @@ export async function render(root) {
       <button class="d-btn d-btn--light" type="button" data-act="cancel">Cancel</button>
     </form>
 
-    <main class="d-drawer" id="d-drawer" aria-label="Vaults"></main>
+    ${space ? '<main class="d-cabinet" id="d-cab"></main><section class="d-inside" id="d-inside" aria-label="Vaults inside folders"></section>' : '<main class="d-drawer" id="d-drawer" aria-label="Vaults"></main>'}
 
     <section class="d-recent" id="d-recent" aria-label="Recent notes"></section>
   </div>`;
 
-  const drawer = $('#d-drawer', root);
   const results = $('#d-results', root);
   const form = $('#d-form', root);
+  const drawer = space ? $('#d-cab', root) : $('#d-drawer', root);
+  let cabinet = null;
+  if (space) {
+    const { mountCabinet } = await import('../cabinet/scene.js');
+    cabinet = mountCabinet(drawer, {
+      onNewVault: () => { form.hidden = false; $('#d-name', root).focus(); },
+      onSettled: () => document.body.classList.add('cab-ready'),
+    });
+  }
 
   async function renderDrawer() {
     // Same data the 3D cabinet uses (js/cabinet/model.js); this plain drawer is the fallback home.
     const { vaults, notes, pending, folders: tree } = await loadCabinet();
     if (!root.contains(drawer)) return; // left the drawer meanwhile
     const flat = tree.flatMap((f) => [f, ...f.children]);
-    const layers = flat.length + 1;
-    const marginAt = (i) => (layers > 1 ? (7.5 * (layers - 1 - i)) / (layers - 1) : 0);
-
     $('#d-sub', root).textContent = `${vaults.length} vaults · ${notes.length} note${notes.length === 1 ? '' : 's'} · saved on device${pending ? ` · ${pending} changes not yet synced` : ''}`;
-
-    drawer.innerHTML = flat.map((v, i) => {
-      const pos = POSITIONS[i % POSITIONS.length];
-      const style = `left: min(${pos}%, calc(100% - 210px))`;
-      const label = `<span>${esc(v.name)}</span><span class="d-mono">${esc(v.num)}</span>`;
-      const tab = v.external
-        ? `<a class="d-tab" href="${esc(v.href)}" target="_blank" rel="noopener" style="${style}">${label}</a>`
-        : `<a class="d-tab${tree.every((f) => f.id !== v.id) ? ' d-tab--sub' : ''}" href="${esc(v.href)}" style="${style}">${label}</a>`;
-      const meta = v.meta;
-      const side = pos > 45 ? 'left: 24px' : 'right: 24px';
-      return `<div class="d-folder" style="margin-inline:${marginAt(i)}%">${tab}<span class="d-folder-meta" style="${side}">${meta}</span></div>`;
-    }).join('') + `
-      <div class="d-folder" style="margin-inline:0">
-        <button class="d-tab d-tab--new" data-act="newvault" style="left: 4%">+ New vault</button>
-      </div>
-      <div class="d-front">
-        <div class="d-handle" aria-hidden="true"><span style="width:140px"></span><span style="width:132px"></span></div>
-        <span class="d-label">pull a tab to open a vault</span>
-      </div>`;
-
     $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${vaults.filter((v) => holdsNotes(v) && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
+    if (cabinet) {
+      cabinet.update({ folders: tree });
+      // Until the pull-up snippet (plan 3.1) shows what's inside a folder, list sub-vaults here.
+      const inside = tree.filter((f) => f.children.length);
+      $('#d-inside', root).innerHTML = inside.map((f) => `<span class="d-mono" style="color:var(--muted)">INSIDE ${esc(f.name.toUpperCase())}</span>${f.children.map((c) => `<a class="d-chip" href="${esc(c.href)}">${esc(c.name)} <span class="d-mono" style="opacity:.6;margin-left:6px">${esc(c.num)}</span></a>`).join('')}`).join('<span style="width:12px"></span>');
+    } else {
+      const layers = flat.length + 1;
+      const marginAt = (i) => (layers > 1 ? (7.5 * (layers - 1 - i)) / (layers - 1) : 0);
+
+      drawer.innerHTML = flat.map((v, i) => {
+        const pos = POSITIONS[i % POSITIONS.length];
+        const style = `left: min(${pos}%, calc(100% - 210px))`;
+        const label = `<span>${esc(v.name)}</span><span class="d-mono">${esc(v.num)}</span>`;
+        const tab = v.external
+          ? `<a class="d-tab" href="${esc(v.href)}" target="_blank" rel="noopener" style="${style}">${label}</a>`
+          : `<a class="d-tab${tree.every((f) => f.id !== v.id) ? ' d-tab--sub' : ''}" href="${esc(v.href)}" style="${style}">${label}</a>`;
+        const meta = v.meta;
+        const side = pos > 45 ? 'left: 24px' : 'right: 24px';
+        return `<div class="d-folder" style="margin-inline:${marginAt(i)}%">${tab}<span class="d-folder-meta" style="${side}">${meta}</span></div>`;
+      }).join('') + `
+        <div class="d-folder" style="margin-inline:0">
+          <button class="d-tab d-tab--new" data-act="newvault" style="left: 4%">+ New vault</button>
+        </div>
+        <div class="d-front">
+          <div class="d-handle" aria-hidden="true"><span style="width:140px"></span><span style="width:132px"></span></div>
+          <span class="d-label">pull a tab to open a vault</span>
+        </div>`;
+    }
 
     const names = Object.fromEntries(vaults.map((v) => [v.id, v.name]));
     const recent = notes.slice(0, 6);
@@ -131,6 +150,9 @@ export async function render(root) {
   await renderDrawer();
 
   return () => {
+    cabinet?.destroy();
+    delete document.body.dataset.home;
+    document.body.classList.remove('cab-ready');
     bus.removeEventListener('vaults', refresh);
     document.removeEventListener('click', onDocClick);
   };

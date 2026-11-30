@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**7 of 29 steps done (24%).** Phase 0, 1.1 and 1.4 done (`js/cabinet/model.js`: `loadCabinet`, `watchCabinet`, `use3D`, `setAnimations`; the plain drawer now reads the same data and is the fallback home). Phase 0 board built (0.1–0.3): https://claude.ai/artifact/EMvUEBtpGjjGM8H8CRZ3FZ (sources: ~/.cache/vaults-work/cabinet-board). Picks received 2026-11-29: look = **mix of B steel + C illustrated paper**; pointer = **D loupe** (finger dropped); opening changed (see tweak log). Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. Revised board published (Opus, 2026-11-29): new top row "Revised from your picks" (look=mixed, pointer=loupe, opening=space) + storyboard redone. **User OK'd the board and the 2.3 s length** but finds it **a bit flat**: 1.2 must add real depth (see tweak log). Next: **Opus** 1.2 (the 3D scene), 1.3 (opening).
+**9 of 29 steps done (31%).** Phase 0 and Phase 1 done. Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. Revised board published (Opus, 2026-11-29): new top row "Revised from your picks" (look=mixed, pointer=loupe, opening=space) + storyboard redone. **User OK'd the board and the 2.3 s length** but finds it **a bit flat**: 1.2 must add real depth (see tweak log). Next: **Opus** 2.1 (loupe), 2.2 (folder physics), 3.1, 4.1, 5.1; then Sonnet batch.
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -105,8 +105,8 @@ Switching: `/model` in Claude Code. The model on a step tells the user before st
 
 - [x] `Sonnet` **1.1** Cabinet module (`js/cabinet/`): builds one folder per vault from `listVaults()` (order, names, numbers, note counts),
   re-renders on the `vaults` event. New vaults get a folder automatically.
-- [ ] `Opus` **1.2** The 3D cabinet scene in the chosen look: perspective, drawer, folder stack with depth, tabs readable at phone size.
-- [ ] `Opus` **1.3** The **opening animation**: once per session, tap to skip, skipped under reduced motion. Search, quick note, new vault and
+- [x] `Opus` **1.2** The 3D cabinet scene in the chosen look: perspective, drawer, folder stack with depth, tabs readable at phone size.
+- [x] `Opus` **1.3** The **opening animation**: once per session, tap to skip, skipped under reduced motion. Search, quick note, new vault and
   recent notes appear around the cabinet once it's open.
 - [x] `Sonnet` **1.4** A **plain fallback** (today's drawer) when the 3D can't run or the user turns animations off, with the same features.
 
@@ -174,3 +174,4 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 - 2026-11-29: revised board published: `mixed` look (steel body, ink outlines, hard shadows, per-vault folder colours) in a starfield; `opening=space` (closed cabinet bobbing small and tilted → 1 s camera zoom → drawer pulls out → folders rise → loupe). Opening is ~2.3 s (over the 1.5 s target; tap skips; can tighten to ~1.8 s).
 - 2026-11-29: user OK'd the revised board; 2.3 s opening length is fine. Feedback: "looks a bit flat". For 1.2 (Opus): give the cabinet real volume (visible side and top faces, rim light, cast shadow, depth-of-field on the stars, folders with thickness); if CSS 3D can't get there, switch the cabinet to three.js as the plan's trade-off allows.
 - 2026-11-29: 1.1 + 1.4 done on Sonnet. Sub-vaults nest as `children` of their parent folder in the model. `use3D()` is false under reduced motion, without CSS 3D, or when the `animations` setting is off; no settings UI for it yet (comes with the mute button, 5.2). Home still shows the plain drawer until 1.2 exists. sw.js v5.
+- 2026-11-29: 1.2 + 1.3 done (Opus). `js/cabinet/scene.js` + `css/cabinet.css`: a real CSS 3D box (top, sides, recess, lower drawer) with the top drawer pulled out and folders standing in it, camera looking down from the right so it isn't flat; starfield + nebula; dark page chrome in space mode (`body[data-home=space]`). Opening: closed cabinet bobbing far away → 1 s zoom → drawer slides out → folders rise → header/recent fade in; once per session (sessionStorage), tap/key or Skip button jumps to the end. **Plain CSS transitions instead of GSAP** (no extra file to keep offline; revisit only if 2.2's springs need it). Sub-vaults are listed as chips under the cabinet until 3.1. Gotcha: Chrome mis-sorts folder tabs behind the cabinet's top panel at steep angles, so the drawer sits low enough that tabs stay below the top (scene.js size()). Known: a brief light flash before the dark home on first load (theme is set after the async animations check).
