@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**10 of 29 steps done (34%).** Phase 0, Phase 1 and 2.1 (loupe) done. Cabinet restyled from the user's reference photos (2026-11-30). Next: **Phase 1B** (Blender-rendered cabinet, Opus 1B.1 first), then **Opus** 2.2 (folder physics), 3.1, 4.1, 5.1; then the Sonnet batch.
+**11 of 34 steps done (32%).** Phase 0, Phase 1, 1B.1 (render layers) and 2.1 (loupe) done. Next: **Opus** 1B.3 (opening clip), 2.2 (folder physics, best after 1B.2), 3.1, 4.1, 5.1; then the Sonnet batch starting with 1B.2 (folder slots).
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -114,9 +114,10 @@ Switching: `/model` in Claude Code. The model on a step tells the user before st
 
 The cabinet body, drawers and the opening become Blender renders; the folders, loupe and everything clickable stay live HTML.
 Source: `tools/cabinet/build_cabinet.py` (to move into the repo from ~/.cache/vaults-work/blender), rendered headless with
-`blender -b --factory-startup --python tools/cabinet/build_cabinet.py -- <out.png> <samples>`.
+`blender -b --factory-startup --python tools/cabinet/build_cabinet.py -- <out_dir> [samples] [back,front,preview]`
+(about 45 s a pass at 64 samples on this computer's CPU).
 
-- [ ] `Opus` **1B.1 Layers:** render the open cabinet as two transparent layers from the fixed camera: **back** (body, drawer interior,
+- [x] `Opus` **1B.1 Layers:** render the open cabinet as two transparent layers from the fixed camera: **back** (body, drawer interior,
   lower drawer) and **front** (the open drawer's front panel and near side wall). HTML folders sit between them.
 - [ ] `Sonnet` **1B.2 Folder slots:** the script exports each slot's four screen corners (and the tab strip) as JSON; the page maps each
   HTML folder onto its slot with a `matrix3d` homography, so the live folders line up exactly with the render. Hover lift = move along the slot's up vector.
@@ -196,3 +197,4 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 - 2026-11-30: user asked about Fable/Blender; chose option 1 (Blender-rendered cabinet + live HTML folders). Test render made headless (Blender 5.2, Cycles, Freestyle ink): script + render in ~/.cache/vaults-work/blender/ (build_cabinet.py, cab-test.png/.blend, compare.png). Awaiting the user's verdict vs the CSS version.
 
 - 2026-11-30: Blender pass 2 (thicker ink, folders hold exact colours, closer framing, overlapping panels fixed) → user: **go with Blender**. Added Phase 1B (layers, folder slots via homography, opening clip, sizes/offline, CSS fallback). Renders in ~/.cache/vaults-work/blender (cab-test2.png, compare2.png).
+- 2026-11-30: 1B.1 done (Opus). The script sorts objects into BODY / FRONT / FOLDERS collections and renders `back.png` (whole cabinet, empty drawer), `front.png` (drawer front, label, handle, near (+x) side wall and its rail; the rest is holdout, so light and shadows match) and `preview.png` (with placeholder folders). Checked: the front layer's pixels all sit on the back layer; test slabs between them read correctly. For 1B.2: clip each HTML folder at the drawer floor (nothing in the front layer hides the part below the drawer). The empty drawer shows a softbox highlight on its floor; the folders cover most of it. Masters in ~/.cache/vaults-work/blender/layers (WebP for the site comes in 1B.4).

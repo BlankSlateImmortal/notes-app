@@ -1,13 +1,22 @@
-# Test render for the Vaults cabinet (plan: Blender option 1).
+# The Vaults home cabinet, rendered in Blender (plan cabinet-3d.md, Phase 1B).
 # Builds a 2-drawer steel filing cabinet (proportions from the user's reference photos), top drawer
-# pulled out with placeholder folders, lit for brushed steel, ink outlines via Freestyle, transparent
-# background. Run:  blender -b --factory-startup --python build_cabinet.py -- <out.png> [samples]
-import bpy, math, sys
+# pulled out, lit for brushed steel, ink outlines via Freestyle, transparent background.
+#
+# Run:  blender -b --factory-startup --python tools/cabinet/build_cabinet.py -- <out_dir> [samples] [passes]
+# passes (comma list, default all): back, front, preview
+#   back.png    the whole cabinet with an EMPTY drawer: the live HTML folders sit on top of it
+#   front.png   only what covers the folders (open drawer's front panel, label, handle, near side wall),
+#               everything else cut out (holdout), so it lines up pixel for pixel with back.png
+#   preview.png everything plus placeholder folders, to check the layering by eye
+# Page stack: back.png  <  HTML folders  <  front.png
+import bpy, math, sys, os
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-OUT = argv[0] if argv else '/tmp/cab.png'
+OUT_DIR = argv[0] if argv else '/tmp/cabinet'
 SAMPLES = int(argv[1]) if len(argv) > 1 else 64
+PASSES = argv[2].split(',') if len(argv) > 2 else ['back', 'front', 'preview']
+os.makedirs(OUT_DIR, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -223,7 +232,52 @@ ls.select_by_collection = True; ls.collection = NOINK; ls.collection_negation = 
 ls.select_silhouette = True; ls.select_border = True; ls.select_crease = True
 if ls.linestyle is None: ls.linestyle = bpy.data.linestyles.new('ink')
 ls.linestyle.color = hexcol('#121419')[:3]; ls.linestyle.thickness = 3.4
-r.filepath = OUT
-bpy.ops.wm.save_as_mainfile(filepath=OUT.rsplit('.', 1)[0] + '.blend')
-bpy.ops.render.render(write_still=True)
-print('RENDERED', OUT)
+
+# ---------- layers ----------
+# Sort every object into a collection by what it is to the page (names come from the builders above).
+FRONT_PARTS = ('_front', '_frame', '_card', '_bar', '_post', '_side1', '_rail1')   # +x side faces the camera
+def layer_of(o):
+    n = o.name
+    if n.startswith(('folder_', 'tab_', 'tabtxt_', 'tabnum_')): return 'FOLDERS'
+    if n == 'drawer_top_label': return 'FRONT_TEXT'
+    if n.startswith('drawer_top') and any(n.startswith('drawer_top' + k) for k in FRONT_PARTS): return 'FRONT'
+    if o.type == 'FONT': return 'BODY_TEXT'
+    return 'BODY'
+COLLS = {k: bpy.data.collections.new(k) for k in ('BODY', 'BODY_TEXT', 'FRONT', 'FRONT_TEXT', 'FOLDERS')}
+for c in COLLS.values(): scene.collection.children.link(c)
+for o in list(bpy.data.objects):
+    if o.type not in ('MESH', 'FONT'): continue
+    for c in list(o.users_collection): c.objects.unlink(o)
+    COLLS[layer_of(o)].objects.link(o)
+scene.collection.children.unlink(NOINK)
+
+# One Freestyle line set per inked collection (text never gets outlines).
+fs.linesets.remove(ls)
+LINESETS = {}
+for k in ('BODY', 'FRONT', 'FOLDERS'):
+    l = fs.linesets.new('ink_' + k)
+    l.select_by_visibility = True; l.select_by_edge_types = True
+    l.select_by_collection = True; l.collection = COLLS[k]; l.collection_negation = 'INCLUSIVE'
+    l.select_silhouette = True; l.select_border = True; l.select_crease = True
+    l.linestyle = bpy.data.linestyles.get('ink')
+    LINESETS[k] = l
+ink = bpy.data.linestyles['ink']; ink.color = hexcol('#121419')[:3]; ink.thickness = 3.4
+
+# What each pass shows: 'on' = rendered, 'cut' = holdout (lights/shadows/reflections stay, pixels go transparent),
+# 'off' = left out entirely.
+PASS_SETUP = {
+    'back':    {'BODY': 'on', 'BODY_TEXT': 'on', 'FRONT': 'on', 'FRONT_TEXT': 'on', 'FOLDERS': 'off'},
+    'front':   {'BODY': 'cut', 'BODY_TEXT': 'cut', 'FRONT': 'on', 'FRONT_TEXT': 'on', 'FOLDERS': 'off'},
+    'preview': {'BODY': 'on', 'BODY_TEXT': 'on', 'FRONT': 'on', 'FRONT_TEXT': 'on', 'FOLDERS': 'on'},
+}
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, 'cabinet.blend'))
+for name in PASSES:
+    setup = PASS_SETUP[name]
+    for k, mode in setup.items():
+        lc = vl.layer_collection.children[k]
+        lc.exclude = mode == 'off'
+        if mode != 'off': lc.holdout = mode == 'cut'
+        if k in LINESETS: LINESETS[k].show_render = mode == 'on'
+    r.filepath = os.path.join(OUT_DIR, name + '.png')
+    bpy.ops.render.render(write_still=True)
+    print('RENDERED', r.filepath)
