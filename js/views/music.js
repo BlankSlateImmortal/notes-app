@@ -2,7 +2,7 @@
 // bounce to Spotify. Dark session-file look.
 import {
   bus, listNotes, createNote, getNote, saveNote, deleteNote, listVaults, moveNote,
-  listBlobs, addBlob, nextName, blobURL, getBlob, getSetting, setSetting, pendingCount,
+  listBlobs, addBlob, nextName, blobURL, getBlob, getSetting, setSetting, pendingCount, holdsNotes
 } from '../store.js';
 import { mountEditor } from '../editor.js';
 import { startRecording } from '../recorder.js';
@@ -109,7 +109,7 @@ export async function render(root, { vault, noteId }) {
     n.meta = { stage: 'idea', sections: [], ...n.meta, kind: 'song' };
     current = n;
     setNoteHash(vault.id, n.id);
-    const vaults = (await listVaults()).filter((v) => !v.external && v.id !== vault.id);
+    const vaults = (await listVaults()).filter((v) => holdsNotes(v) && v.id !== vault.id);
     songWrap.innerHTML = `
     <article class="m-panel m-song" aria-label="Song">
       <div class="m-song-head">

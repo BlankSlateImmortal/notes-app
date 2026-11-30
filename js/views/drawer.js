@@ -1,5 +1,7 @@
 // Home: the vault drawer, search across every vault, quick note, recent notes.
-import { listVaults, allNotes, createNote, createVault, search, pendingCount, bus } from '../store.js';
+import {
+  listVaults, allNotes, createNote, createVault, search, pendingCount, bus, holdsNotes,
+} from '../store.js';
 import { esc, $, debounce } from '../ui.js';
 import { APP_NAME } from '../app.js';
 
@@ -56,7 +58,9 @@ export async function render(root) {
       const tab = v.external
         ? `<a class="d-tab" href="${esc(v.external)}" target="_blank" rel="noopener" style="${style}">${label}</a>`
         : `<a class="d-tab${v.parent ? ' d-tab--sub' : ''}" href="#/v/${encodeURIComponent(v.id)}" style="${style}">${label}</a>`;
-      const meta = v.external ? 'opens your Epitaph site ↗' : `${counts[v.id] || 0} note${counts[v.id] === 1 ? '' : 's'}`;
+      const meta = v.external ? 'opens your Epitaph site ↗'
+        : v.theme === 'grades' ? 'grades · on this device only'
+          : `${counts[v.id] || 0} note${counts[v.id] === 1 ? '' : 's'}`;
       const side = pos > 45 ? 'left: 24px' : 'right: 24px';
       return `<div class="d-folder" style="margin-inline:${marginAt(i)}%">${tab}<span class="d-folder-meta" style="${side}">${meta}</span></div>`;
     }).join('') + `
@@ -68,7 +72,7 @@ export async function render(root) {
         <span class="d-label">pull a tab to open a vault</span>
       </div>`;
 
-    $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${vaults.filter((v) => !v.external && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
+    $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${vaults.filter((v) => holdsNotes(v) && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
 
     const names = Object.fromEntries(vaults.map((v) => [v.id, v.name]));
     const recent = notes.slice(0, 6);

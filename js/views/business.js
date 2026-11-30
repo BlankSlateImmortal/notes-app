@@ -3,7 +3,7 @@
 // notes. Grid of cards, a detail page per entry, and a map of the links.
 import {
   bus, listNotes, allNotes, createNote, getNote, deleteNote, listVaults, moveNote,
-  addBlob, nextName,
+  addBlob, nextName, holdsNotes
 } from '../store.js';
 import { mountEditor } from '../editor.js';
 import { esc, $, fmtShort, pickFile, setNoteHash } from '../ui.js';
@@ -159,7 +159,7 @@ export async function render(root, { vault, noteId }) {
     await closeEntry();
     const n = await getNote(id);
     if (!n || n.deleted || n.vaultId !== vault.id) return renderHome();
-    const vaults = (await listVaults()).filter((v) => !v.external && v.id !== vault.id);
+    const vaults = (await listVaults()).filter((v) => holdsNotes(v) && v.id !== vault.id);
     const count = (await listNotes(vault.id)).length;
     if (my !== token) return;
     bumpCrumb(count);

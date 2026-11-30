@@ -2,7 +2,7 @@
 // posted), a script editor with thumbnail + voice memo, and an upload countdown.
 import {
   bus, listNotes, createNote, getNote, deleteNote, listVaults, moveNote,
-  listBlobs, addBlob, nextName, blobURL, getBlob, getSetting, setSetting,
+  listBlobs, addBlob, nextName, blobURL, getBlob, getSetting, setSetting, holdsNotes
 } from '../store.js';
 import { mountEditor } from '../editor.js';
 import { startRecording } from '../recorder.js';
@@ -123,7 +123,7 @@ export async function render(root, { vault, noteId }) {
     current = n;
     n.meta = n.meta || {};
     setNoteHash(vault.id, n.id);
-    const vaults = (await listVaults()).filter((v) => !v.external && v.id !== vault.id);
+    const vaults = (await listVaults()).filter((v) => holdsNotes(v) && v.id !== vault.id);
     noteEl.innerHTML = `
     <article class="yt-note" aria-label="Video">
       <div class="yt-note-head">

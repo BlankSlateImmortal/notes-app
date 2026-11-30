@@ -2,7 +2,7 @@
 // gets its own room): pixel dialog windows.
 import {
   bus, listNotes, createNote, getNote, deleteNote, listVaults, moveNote,
-  listBlobs, addBlob, nextName, blobURL,
+  listBlobs, addBlob, nextName, blobURL, holdsNotes
 } from '../store.js';
 import { mountEditor } from '../editor.js';
 import { startRecording } from '../recorder.js';
@@ -176,7 +176,7 @@ export async function render(root, { vault, noteId }) {
   }
 
   async function renderSend() {
-    const vaults = (await listVaults()).filter((v) => !v.external && v.id !== vault.id);
+    const vaults = (await listVaults()).filter((v) => holdsNotes(v) && v.id !== vault.id);
     sendEl.innerHTML = vaults.map((v) => `<button data-move="${v.id}" ${current ? '' : 'disabled'}><span>${esc(v.name.toUpperCase())}</span><span>&gt;</span></button>`).join('');
   }
 

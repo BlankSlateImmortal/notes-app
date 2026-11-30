@@ -16,7 +16,14 @@ const DEFAULT_VAULTS = [
   { id: 'music', name: 'Music', num: '04.1', order: 5, theme: 'music', parent: 'writing' },
   { id: 'tv', name: 'TV shows', num: '04.2', order: 6, theme: 'writing', parent: 'writing' },
   { id: 'movies', name: 'Movies', num: '04.3', order: 7, theme: 'writing', parent: 'writing' },
+  { id: 'school', name: 'School', num: '05', order: 8, theme: 'grades', noNotes: true },
 ];
+
+// Vaults added after a device was first set up, so existing installs get them too.
+const ADDED_LATER = ['school'];
+
+/** True for vaults that can't hold notes (an external site, or a dashboard like School). */
+export const holdsNotes = (v) => !v.external && !v.noNotes;
 
 async function queue(op, id) {
   await db.put('outbox', { op, id, at: Date.now() });
@@ -32,8 +39,18 @@ export async function pendingCount() {
 
 export async function ensureVaults() {
   const have = await db.all('vaults');
-  if (have.length) return;
-  for (const v of DEFAULT_VAULTS) await db.put('vaults', v);
+  if (!have.length) {
+    for (const v of DEFAULT_VAULTS) await db.put('vaults', v);
+    return;
+  }
+  const ids = new Set(have.map((v) => v.id));
+  const order = Math.max(0, ...have.map((v) => v.order));
+  let added = 0;
+  for (const id of ADDED_LATER) {
+    if (ids.has(id)) continue;
+    const v = DEFAULT_VAULTS.find((x) => x.id === id);
+    await db.put('vaults', { ...v, order: order + (++added) });
+  }
 }
 
 export async function listVaults() {

@@ -1,0 +1,85 @@
+/* School vault: the grades dashboard (from ~/grades/template.html). Everything is scoped to .gr. */
+body[data-theme="grades"] { margin: 0; background: #eef1f5; }
+@media (prefers-color-scheme: dark) { body[data-theme="grades"] { background: #0a1120; } }
+.gr{--navy:#0b2545;--navy2:#13315c;--accent:#3b82f6;--bg:#eef1f5;--card:#fff;--text:#14213d;--muted:#64748b;--line:#e5e9f0;--good:#059669;--warn:#d97706;--bad:#dc2626;--r:16px}
+@media (prefers-color-scheme:dark){.gr{--bg:#0a1120;--card:#121b2e;--text:#e6eaf2;--muted:#93a1b8;--line:#1f2b45}}
+.gr *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.gr{margin:0;background:var(--bg);color:var(--text);font:15px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.gr a{color:inherit}
+.gr .app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.gr header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 10px 10px}
+.gr .bar{display:flex;align-items:center;gap:6px}
+.gr .iconbtn{background:none;border:0;color:inherit;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:none}
+.gr .iconbtn:active{background:rgba(255,255,255,.14)}
+.gr .title{font-weight:700;font-size:17px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr .search{margin:8px 4px 0;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.13);border-radius:12px;padding:0 12px}
+.gr .search input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:inherit;padding:11px 0}
+.gr .search input::placeholder{color:rgba(255,255,255,.62)}
+.gr .hero{background:linear-gradient(var(--navy),var(--navy2));color:#fff;padding:6px 18px 34px}
+.gr .hero h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.gr .hero p{margin:3px 0 0;opacity:.72;font-size:13px}
+.gr main{padding:0 12px}
+.gr .lift{margin-top:-22px}
+.gr .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gr .tile{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(15,23,42,.06);position:relative;min-width:0}
+.gr .tile.wide{grid-column:1/-1}
+.gr .tile h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gr .tile h3 a{color:var(--accent);text-transform:none;letter-spacing:0;text-decoration:none;font-size:13px;font-weight:600}
+.gr .big{font-size:36px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.gr .sub{color:var(--muted);font-size:12.5px;margin-top:6px}
+.gr .up{color:var(--good)}.gr .down{color:var(--bad)}
+.gr .empty{color:var(--muted);font-size:13.5px;padding:6px 0}
+.gr .course{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);text-decoration:none}
+.gr .list>.course:first-child,.gr .list>.row:first-child{border-top:0;padding-top:2px}
+.gr .swatch{width:5px;align-self:stretch;border-radius:4px;flex:none}
+.gr .cinfo{flex:1;min-width:0}
+.gr .cinfo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.gr .cinfo small{color:var(--muted);font-size:12.5px}
+.gr .prog{height:5px;background:var(--line);border-radius:4px;margin-top:7px;overflow:hidden}
+.gr .prog i{display:block;height:100%;border-radius:4px}
+.gr .grade{text-align:right;min-width:54px;flex:none}
+.gr .grade b{font-size:20px;display:block;line-height:1.1}
+.gr .grade small{color:var(--muted);font-size:12px}
+.gr .row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);text-decoration:none}
+.gr .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}
+.gr .row .cinfo b{white-space:normal}
+.gr .badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:5px;vertical-align:1px;letter-spacing:.02em}
+.gr .b-late{background:#fef3c7;color:#92400e}.gr .b-miss{background:#fee2e2;color:#991b1b}.gr .b-ex{background:#e0e7ff;color:#3730a3}.gr .b-now{background:#dbeafe;color:#1e40af}
+.gr nav.bottom{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.gr nav.bottom .in{display:flex;max-width:560px;margin:0 auto}
+.gr nav.bottom a{flex:1;text-align:center;padding:9px 0 8px;color:var(--muted);text-decoration:none;font-size:11px;font-weight:650}
+.gr nav.bottom a svg{display:block;margin:0 auto 3px}
+.gr nav.bottom a.on{color:var(--accent)}
+.gr .scrim{position:fixed;inset:0;background:rgba(2,6,23,.45);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.gr .drawer{position:fixed;top:0;bottom:0;left:0;width:80%;max-width:300px;background:var(--card);z-index:41;transform:translateX(-102%);transition:transform .22s ease;padding:calc(16px + env(safe-area-inset-top)) 10px 16px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.gr.menu .drawer{transform:none}.gr.menu .scrim{opacity:1;pointer-events:auto}
+.gr .drawer .who{padding:8px 12px 16px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.gr .drawer .who b{display:block;font-size:17px}.gr .drawer .who small{color:var(--muted)}
+.gr .drawer a{display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;text-decoration:none;font-weight:600}
+.gr .drawer a.on{background:rgba(59,130,246,.13);color:var(--accent)}
+.gr .drawer .foot{margin-top:auto;padding:12px;color:var(--muted);font-size:12px}
+.gr .chead{border-radius:var(--r);color:#fff;padding:18px 16px;margin-top:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.gr .chead small{opacity:.85;font-size:12.5px}.gr .chead h2{margin:2px 0 0;font-size:19px;line-height:1.2}
+.gr .chead .g{text-align:right;flex:none}.gr .chead .g b{font-size:34px;display:block;line-height:1}
+.gr .stack{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.gr .seg{display:flex;background:var(--line);border-radius:11px;padding:3px;margin:12px 0 0}
+.gr .seg button{flex:1;border:0;background:none;padding:8px;border-radius:9px;font:inherit;font-weight:650;color:var(--muted);cursor:pointer}
+.gr .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.gr .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.gr .chip{font-size:12px;padding:4px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.gr .chip b{margin-left:4px}
+.gr .kv{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.gr .kv:first-child{border-top:0}
+.gr .edit{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.gr .edit button{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-size:14px}
+.gr .tile.hidden{opacity:.4}
+.gr .btn{display:block;width:100%;text-align:center;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--accent);font:inherit;font-weight:650;text-decoration:none;cursor:pointer;margin-top:12px}
+.gr .sectitle{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:18px 4px 8px;font-weight:650}
+.gr svg text{font:10px system-ui,sans-serif;fill:var(--muted)}
+/* additions for Vaults: drawer actions, hidden, code */
+.gr [hidden]{display:none!important}
+.gr .drawer button{display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;width:100%}
+.gr .drawer a span{display:contents}
+.gr .drawer button:active,.gr .drawer a:active{background:rgba(59,130,246,.13)}
+.gr code{font:12.5px ui-monospace,monospace;background:var(--bg);padding:1px 5px;border-radius:5px}
+.gr .kv span{min-width:0;overflow-wrap:anywhere}
