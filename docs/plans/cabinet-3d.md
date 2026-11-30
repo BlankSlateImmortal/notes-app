@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**9 of 29 steps done (31%).** Phase 0 and Phase 1 done. Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. Revised board published (Opus, 2026-11-29): new top row "Revised from your picks" (look=mixed, pointer=loupe, opening=space) + storyboard redone. **User OK'd the board and the 2.3 s length** but finds it **a bit flat**: 1.2 must add real depth (see tweak log). Next: **Opus** 2.1 (loupe), 2.2 (folder physics), 3.1, 4.1, 5.1; then Sonnet batch.
+**9 of 29 steps done (31%).** Phase 0 (board approved, 2.3 s opening OK) and Phase 1 (3D cabinet + space opening) done. Next: **Opus** 2.1 (loupe), 2.2 (folder physics), 3.1, 4.1, 5.1; then the Sonnet batch.
 
 ## Purpose (from the user, 2026-11-29)
 
