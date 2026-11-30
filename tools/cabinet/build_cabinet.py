@@ -3,14 +3,17 @@
 # pulled out, lit for brushed steel, ink outlines via Freestyle, transparent background.
 #
 # Run:  blender -b --factory-startup --python tools/cabinet/build_cabinet.py -- <out_dir> [samples] [passes]
-# passes (comma list, default all): back, front, preview
+# passes (comma list, default back,front,preview): back, front, preview, clip
 #   back.png    the whole cabinet with an EMPTY drawer: the live HTML folders sit on top of it
 #   front.png   only what covers the folders (open drawer's front panel, label, handle, near side wall),
 #               everything else cut out (holdout), so it lines up pixel for pixel with back.png
 #   preview.png everything plus placeholder folders, to check the layering by eye
+#   clip/0000-0048.png  the opening (30 fps): closed cabinet far off, tilted and bobbing -> camera zooms in ->
+#               top drawer slides out. Empty drawer; the last frame is the pose of back.png. CLIP_FRAMES=0,24,48
+#               in the environment renders only those frames (quick check).
 # Page stack: back.png  <  HTML folders  <  front.png
 import bpy, math, sys, os
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT_DIR = argv[0] if argv else '/tmp/cabinet'
@@ -190,6 +193,13 @@ for i, (nm, num, face, ink) in enumerate(FOLDERS):
     if num:
         text('tabnum_' + nm, num, (tx0 + tw - 0.045, y - 0.0015, ftop + 0.029), 0.024, im, parent=top_root, align='LEFT')
 
+# ---------- one root for the whole cabinet (pivot at its centre), so the opening can tilt and bob it ----------
+cab_root = empty('cabinet_root', (0, D / 2, H / 2))
+inv = Matrix.Translation(cab_root.location).inverted()   # matrix_world is not computed yet here
+for o in list(bpy.data.objects):
+    if o.parent is None and o is not cab_root and (o.type in ('MESH', 'FONT') or o.name.startswith('drawer_')):
+        o.parent = cab_root; o.matrix_parent_inverse = inv
+
 # ---------- lights: warm key, lavender rim (nebula side), cool fill, softbox for the lid ----------
 def area(name, loc, target, energy, col, size):
     ld = bpy.data.lights.new(name, 'AREA'); ld.energy = energy; ld.color = hexcol(col)[:3]; ld.size = size
@@ -266,10 +276,37 @@ ink = bpy.data.linestyles['ink']; ink.color = hexcol('#121419')[:3]; ink.thickne
 # What each pass shows: 'on' = rendered, 'cut' = holdout (lights/shadows/reflections stay, pixels go transparent),
 # 'off' = left out entirely.
 PASS_SETUP = {
+    'clip':    {'BODY': 'on', 'BODY_TEXT': 'on', 'FRONT': 'on', 'FRONT_TEXT': 'on', 'FOLDERS': 'off'},
     'back':    {'BODY': 'on', 'BODY_TEXT': 'on', 'FRONT': 'on', 'FRONT_TEXT': 'on', 'FOLDERS': 'off'},
     'front':   {'BODY': 'cut', 'BODY_TEXT': 'cut', 'FRONT': 'on', 'FRONT_TEXT': 'on', 'FOLDERS': 'off'},
     'preview': {'BODY': 'on', 'BODY_TEXT': 'on', 'FRONT': 'on', 'FRONT_TEXT': 'on', 'FOLDERS': 'on'},
 }
+# ---------- the opening clip (keys on every frame, so the easing is exactly these functions) ----------
+FPS, F_ZOOM, F_PULL0, F_END = 30, 30, 22, 48
+def ease_out_cubic(x): return 1 - (1 - x) ** 3
+def ease_out_back(x, k=1.15): return 1 + (k + 1) * (x - 1) ** 3 + k * (x - 1) ** 2   # a small settle past the stop
+def clamp01(x): return max(0.0, min(1.0, x))
+view_dir = (cam_loc - target).normalized()
+top_rest = top_root.location.copy()
+def pose(f):
+    z = ease_out_cubic(clamp01(f / F_ZOOM))
+    cam.location = target + view_dir * dist * (1 + 4.2 * (1 - z))            # starts ~5x as far away
+    fade = 1 - z                                                             # tilt and bob die out as it arrives
+    tt = f / FPS
+    cab_root.rotation_euler = (math.radians(7) * fade, math.radians(-4) * fade * math.cos(tt * 4.1),
+                               math.radians(-26) * fade)
+    cab_root.location = (0, D / 2, H / 2 + 0.05 * fade * math.sin(tt * 5.0))
+    pz = ease_out_back(clamp01((f - F_PULL0) / (F_END - F_PULL0))) if f > F_PULL0 else 0.0
+    top_root.location = (top_rest.x, -PULL * pz, top_rest.z)
+def key_clip():
+    scene.render.fps = FPS; scene.frame_start, scene.frame_end = 0, F_END
+    for f in range(0, F_END + 1):
+        pose(f)
+        cam.keyframe_insert('location', frame=f)
+        cab_root.keyframe_insert('rotation_euler', frame=f); cab_root.keyframe_insert('location', frame=f)
+        top_root.keyframe_insert('location', frame=f)
+    scene.frame_set(F_END)
+
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, 'cabinet.blend'))
 for name in PASSES:
     setup = PASS_SETUP[name]
@@ -278,6 +315,18 @@ for name in PASSES:
         lc.exclude = mode == 'off'
         if mode != 'off': lc.holdout = mode == 'cut'
         if k in LINESETS: LINESETS[k].show_render = mode == 'on'
+    if name == 'clip':
+        key_clip()
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, 'cabinet_clip.blend'), copy=True)
+        os.makedirs(os.path.join(OUT_DIR, 'clip'), exist_ok=True)
+        only = os.environ.get('CLIP_FRAMES')
+        for f in ([int(x) for x in only.split(',')] if only else range(0, F_END + 1)):
+            scene.frame_set(f)
+            r.filepath = os.path.join(OUT_DIR, 'clip', f'{f:04d}.png')
+            bpy.ops.render.render(write_still=True)
+            print('RENDERED', r.filepath)
+        scene.frame_set(F_END)
+        continue
     r.filepath = os.path.join(OUT_DIR, name + '.png')
     bpy.ops.render.render(write_still=True)
     print('RENDERED', r.filepath)
