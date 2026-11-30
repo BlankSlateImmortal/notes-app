@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**2 of 29 steps done (7%).** 0.4 + 0.5 done. Phase 0 board built (0.1–0.3): https://claude.ai/artifact/EMvUEBtpGjjGM8H8CRZ3FZ (sources: ~/.cache/vaults-work/cabinet-board). Picks received 2026-11-29: look = **mix of B steel + C illustrated paper**; pointer = **D loupe** (finger dropped); opening changed (see tweak log). Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. **Next: Opus** for the revised board (0.1–0.3), then Sonnet 1.1 + 1.4.
+**2 of 29 steps done (7%).** 0.4 + 0.5 done. Phase 0 board built (0.1–0.3): https://claude.ai/artifact/EMvUEBtpGjjGM8H8CRZ3FZ (sources: ~/.cache/vaults-work/cabinet-board). Picks received 2026-11-29: look = **mix of B steel + C illustrated paper**; pointer = **D loupe** (finger dropped); opening changed (see tweak log). Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. Revised board published (Opus, 2026-11-29): new top row "Revised from your picks" (look=mixed, pointer=loupe, opening=space) + storyboard redone. **Waiting for the user's OK** on the revised board, then Sonnet 1.1 + 1.4.
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -171,3 +171,4 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 - 2026-11-29: Phase 0 board published (looks, pointers in motion, storyboard with sound cues); awaiting picks.
 - 2026-11-29: user's picks: look = mix of B (steel) and C (illustrated paper); pointer = D (loupe), so 2.1 becomes the loupe following the pointer and magnifying the tab under it. Opening changed: start with the cabinet **completely closed, floating in space**, camera **zooms in**, then the drawer **pulls out** and folders can be selected (replaces "cabinet opens → finger appears"). 0.3 storyboard and 0.1 mixed look need a revised board (Opus) before 1.2/1.3. 0.4 and 0.5 stay Sonnet (user chose to switch).
 - 2026-11-29: 0.4 sub-vaults = inner folders behind parent; 0.5 = silent first opening, sound on (quiet), mute on home.
+- 2026-11-29: revised board published: `mixed` look (steel body, ink outlines, hard shadows, per-vault folder colours) in a starfield; `opening=space` (closed cabinet bobbing small and tilted → 1 s camera zoom → drawer pulls out → folders rise → loupe). Opening is ~2.3 s (over the 1.5 s target; tap skips; can tighten to ~1.8 s).
