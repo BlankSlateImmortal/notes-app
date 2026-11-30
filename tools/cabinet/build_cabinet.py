@@ -3,11 +3,13 @@
 # pulled out, lit for brushed steel, ink outlines via Freestyle, transparent background.
 #
 # Run:  blender -b --factory-startup --python tools/cabinet/build_cabinet.py -- <out_dir> [samples] [passes]
-# passes (comma list, default back,front,preview): back, front, preview, clip
+# passes (comma list, default back,front,preview): back, front, preview, clip, layout (just layout.json)
 #   back.png    the whole cabinet with an EMPTY drawer: the live HTML folders sit on top of it
 #   front.png   only what covers the folders (open drawer's front panel, label, handle, near side wall),
 #               everything else cut out (holdout), so it lines up pixel for pixel with back.png
 #   preview.png everything plus placeholder folders, to check the layering by eye
+#   layout.json the camera as a 3x4 matrix (pixel = P . [x y z 1]) plus the drawer/folder dimensions, written on
+#               every run, so the page can project live folders onto the render (js/cabinet/rendered.js)
 #   clip/0000-0048.png  the opening (30 fps): closed cabinet far off, tilted and bobbing -> camera zooms in ->
 #               top drawer slides out. Empty drawer; the last frame is the pose of back.png. CLIP_FRAMES=0,24,48
 #               in the environment renders only those frames (quick check).
@@ -307,8 +309,29 @@ def key_clip():
         top_root.keyframe_insert('location', frame=f)
     scene.frame_set(F_END)
 
+def write_layout():
+    import json
+    bpy.context.view_layer.update()
+    Mw = cam.matrix_world.inverted()          # world -> camera (camera looks down -Z)
+    W_PX, H_PX = r.resolution_x, r.resolution_y
+    fx = cd.lens / cd.sensor_width * W_PX     # sensor_fit AUTO on a landscape frame fits the width
+    cx, cy = W_PX / 2, H_PX / 2
+    row = lambda i: [Mw[i][j] for j in range(4)]
+    wr = [-v for v in row(2)]
+    P = [[cx * wr[j] + fx * row(0)[j] for j in range(4)],
+         [cy * wr[j] - fx * row(1)[j] for j in range(4)], wr]
+    # Folder geometry in cabinet space (x across, y depth: negative = toward the camera, z up). The top drawer is
+    # pulled out PULL, and folder i of n stands at y = -PULL + dd * (0.74 - i * 0.68 / (n - 1)).
+    layout = {'size': [W_PX, H_PX], 'P': P, 'pull': PULL, 'dd': dd,
+              'folder': {'w': fw, 'h': fh, 'top': ftop, 'tab': 0.06, 'tabw': 0.3},
+              'depth': {'near': 0.06, 'far': 0.74}}
+    with open(os.path.join(OUT_DIR, 'layout.json'), 'w') as fh_:
+        json.dump(layout, fh_, indent=1)
+
+write_layout()
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, 'cabinet.blend'))
 for name in PASSES:
+    if name == 'layout': continue
     setup = PASS_SETUP[name]
     for k, mode in setup.items():
         lc = vl.layer_collection.children[k]

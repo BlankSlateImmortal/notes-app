@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**12 of 34 steps done (35%).** Phase 0, Phase 1, 1B.1 (render layers), 1B.3 (opening clip) and 2.1 (loupe) done. Next: the **Sonnet** batch starting with 1B.2 (folder slots + hooking the clip and layers into the page), 1B.4; then **Opus** 2.2 (folder physics, needs 1B.2's slots), 3.1, 4.1, 5.1.
+**14 of 34 steps done (41%).** Phase 0, Phase 1, Phase 1B except 1B.4 (the rendered cabinet is live on the home: layers, folders on the render, opening clip, CSS fallback) and 2.1 (loupe) done. Next: **Sonnet** 1B.4 (phone camera variant + sizes), then **Opus** 2.2 (folder physics), 3.1, 4.1, 5.1; then the Sonnet batch.
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -119,13 +119,13 @@ Source: `tools/cabinet/build_cabinet.py` (to move into the repo from ~/.cache/va
 
 - [x] `Opus` **1B.1 Layers:** render the open cabinet as two transparent layers from the fixed camera: **back** (body, drawer interior,
   lower drawer) and **front** (the open drawer's front panel and near side wall). HTML folders sit between them.
-- [ ] `Sonnet` **1B.2 Folder slots:** the script exports each slot's four screen corners (and the tab strip) as JSON; the page maps each
+- [x] `Sonnet` **1B.2 Folder slots:** the script exports each slot's four screen corners (and the tab strip) as JSON; the page maps each
   HTML folder onto its slot with a `matrix3d` homography, so the live folders line up exactly with the render. Hover lift = move along the slot's up vector.
 - [x] `Opus` **1B.3 Opening clip:** render the space approach + drawer pull as an image sequence / short video (WebM + fallback), ending
   on the exact frame of the still layers; the folders rise in HTML after the last frame. Tap to skip jumps to the still.
 - [ ] `Sonnet` **1B.4 Sizes + offline:** 1× / 2× WebP layers for phone and desktop, a phone camera variant if the desktop angle crowds
   the tabs, all files in `sw.js` SHELL; budget ≤ 600 KB for the home's renders.
-- [ ] `Haiku` **1B.5** Keep the CSS cabinet as the fallback when images fail to load (and for reduced motion, already the plain drawer).
+- [x] `Haiku` **1B.5** Keep the CSS cabinet as the fallback when images fail to load (and for reduced motion, already the plain drawer).
 
 ## Phase 2 — The finger and the folders
 
@@ -199,3 +199,4 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 - 2026-11-30: Blender pass 2 (thicker ink, folders hold exact colours, closer framing, overlapping panels fixed) → user: **go with Blender**. Added Phase 1B (layers, folder slots via homography, opening clip, sizes/offline, CSS fallback). Renders in ~/.cache/vaults-work/blender (cab-test2.png, compare2.png).
 - 2026-11-30: 1B.1 done (Opus). The script sorts objects into BODY / FRONT / FOLDERS collections and renders `back.png` (whole cabinet, empty drawer), `front.png` (drawer front, label, handle, near (+x) side wall and its rail; the rest is holdout, so light and shadows match) and `preview.png` (with placeholder folders). Checked: the front layer's pixels all sit on the back layer; test slabs between them read correctly. For 1B.2: clip each HTML folder at the drawer floor (nothing in the front layer hides the part below the drawer). The empty drawer shows a softbox highlight on its floor; the folders cover most of it. Masters in ~/.cache/vaults-work/blender/layers (WebP for the site comes in 1B.4).
 - 2026-11-30: 1B.3 done (Opus). `clip` pass in build_cabinet.py (49 frames, 30 fps, 1.6 s): closed cabinet far off, tilted 26° and bobbing → 1 s ease-out zoom while it straightens → top drawer slides out (from frame 22) with a small settle. Render layers and clip at the SAME sample count (32) so the last frame equals back.png exactly (checked: difference 0). `tools/cabinet/encode_clip.sh <dir> [width]` → opening.webm (VP9 + alpha: 178 KB at 1200 px, 67 KB at 600 px) and opening.webp (Safari fallback: 832 KB / 421 KB, too heavy for the 600 KB budget; 1B.4 should use the 600 px WebP or keep the CSS opening on Safari). Page hookup (play clip, swap to back.png on the last frame, tap to skip) left to 1B.2 so the layers, folders and clip go in together (Sonnet: reuses the existing opening's skip logic in scene.js). Fix along the way: parenting to a fresh empty needs `Matrix.Translation(loc)` as the parent inverse, since matrix_world isn't computed yet.
+- 2026-11-30: 1B.2 + 1B.5 done (Sonnet). Instead of per-slot corner JSON, `assets/cabinet/layout.json` holds the render camera as a 3x4 projection matrix + drawer/folder dimensions; `js/cabinet/rendered.js` builds each folder's `matrix3d` from it for ANY number of folders (depth = -pull + dd*(0.74 - i*0.68/(n-1)), same spacing rule as the old CSS cabinet), so new vaults just get a slot. Hover lift = the folder's inner `.cabr-lift` moves up its own slot (60 element px). Stack: back.webp < folders < front.webp, loupe above. First visit plays opening.webm (fetched to a blob URL because the service worker can't answer Range requests); clip end → still layers appear under the video → folders rise (55 ms stagger) → loupe. Safari skips the clip (VP9 alpha not decoded) and fades in; any asset failing → the CSS cabinet (scene.js) mounts instead (tested by hiding front.webp). Loupe extracted to `js/cabinet/loupe.js`, shared by both. Home layers total 247 KB (back 42, front 26, clip 178), so the 600 KB budget is met; sw.js v9 caches them. Checked headless: mid-clip, settled, phone width on a repeat visit (no clip), fallback. Open for 1B.4/Opus: phone tabs are small at 390 px (loupe reads them; a closer phone camera render would help), hover lift and click not yet tried with a real pointer, `render` of the opening only has the empty drawer (folders rise in HTML).

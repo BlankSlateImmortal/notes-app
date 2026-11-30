@@ -49,11 +49,17 @@ export async function render(root) {
   const drawer = space ? $('#d-cab', root) : $('#d-drawer', root);
   let cabinet = null;
   if (space) {
-    const { mountCabinet } = await import('../cabinet/scene.js');
-    cabinet = mountCabinet(drawer, {
+    const cabOpts = {
       onNewVault: () => { form.hidden = false; $('#d-name', root).focus(); },
       onSettled: () => document.body.classList.add('cab-ready'),
-    });
+    };
+    // The Blender-rendered cabinet; if its images can't load, the CSS 3D one (plan 1B.5).
+    const { mountRenderedCabinet } = await import('../cabinet/rendered.js');
+    cabinet = await mountRenderedCabinet(drawer, cabOpts);
+    if (!cabinet) {
+      const { mountCabinet } = await import('../cabinet/scene.js');
+      cabinet = mountCabinet(drawer, cabOpts);
+    }
   }
 
   async function renderDrawer() {
