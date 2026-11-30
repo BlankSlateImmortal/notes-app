@@ -70,6 +70,10 @@ export function mountCabinet(el, opts = {}) {
         </div>
       </div>
     </div>
+    <div class="cab-loupe" aria-hidden="true">
+      <span class="cab-loupe-handle"></span>
+      <span class="cab-loupe-glass"><span class="cab-loupe-text"><b></b><span></span></span></span>
+    </div>
     <button class="cab-skip" type="button">Skip</button>
   </div>`;
 
@@ -109,6 +113,7 @@ export function mountCabinet(el, opts = {}) {
     sessionStorage.setItem(SESSION_KEY, '1');
     if (instant) requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-anim')));
     opts.onSettled?.();
+    setTimeout(showLoupe, instant ? 50 : 200);
   }
 
   const skip = () => { if (!settled) settle(true); };
@@ -123,7 +128,53 @@ export function mountCabinet(el, opts = {}) {
   } else {
     stage.classList.add('is-settled');
     queueMicrotask(() => opts.onSettled?.());
+    setTimeout(() => showLoupe(), 120);
   }
+
+  // ---- 2.1 the loupe: rests on a folder tab and glides to the one you point at, magnifying it ----
+  const loupe = el.querySelector('.cab-loupe');
+  const lText = loupe.querySelector('.cab-loupe-text');
+  let target = null;
+  let pos = null;
+  let raf = 0;
+  let still = 0;
+  function aimAt(folder) {
+    if (!folder || target === folder) return;
+    target = folder;
+    const st = folder.style;
+    lText.querySelector('b').textContent = folder.querySelector('.cab-tab b')?.textContent || '';
+    loupe.style.setProperty('--len', Math.max(4, lText.querySelector('b').textContent.length));
+    lText.querySelector('span').textContent = folder.querySelector('.cab-tab > span')?.textContent || '';
+    loupe.style.setProperty('--lface', st.getPropertyValue('--face') || '#1b2030');
+    loupe.style.setProperty('--link', st.getPropertyValue('--fink') || '#e9edf2');
+    still = 0;
+    if (!raf) raf = requestAnimationFrame(follow);
+  }
+  // Follow the tab every frame while it moves (it lifts on hover), easing toward it.
+  function follow() {
+    raf = 0;
+    if (!target || !target.isConnected) return;
+    const s0 = stage.getBoundingClientRect();
+    const r = target.querySelector('.cab-tab').getBoundingClientRect();
+    const goal = { x: r.left + r.width / 2 - s0.left, y: r.top + r.height / 2 - s0.top };
+    if (!pos || reduce) pos = { ...goal };
+    else { pos.x += (goal.x - pos.x) * 0.2; pos.y += (goal.y - pos.y) * 0.2; }
+    loupe.style.transform = `translate(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px)`;
+    const d = Math.abs(goal.x - pos.x) + Math.abs(goal.y - pos.y);
+    still = d < 0.3 ? still + 1 : 0;
+    if (still < 30) raf = requestAnimationFrame(follow);
+  }
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const pick = (e) => { const f = e.target.closest?.('.cab-folder'); if (f && settled) aimAt(f); };
+  list.addEventListener('pointerover', pick);
+  list.addEventListener('focusin', pick);
+  const restOnFront = () => {
+    const all = list.querySelectorAll('.cab-folder:not(.cab-folder--new)');
+    if (all.length) { target = null; aimAt(all[all.length - 1]); }
+  };
+  const onResize = () => { if (target) { pos = null; still = 0; if (!raf) raf = requestAnimationFrame(follow); } };
+  window.addEventListener('resize', onResize);
+  const showLoupe = () => { stage.classList.add('has-loupe'); restOnFront(); };
 
   list.addEventListener('click', (e) => {
     if (e.target.closest('[data-act="newvault"]')) { e.preventDefault(); opts.onNewVault?.(); }
@@ -139,9 +190,12 @@ export function mountCabinet(el, opts = {}) {
         </button>`;
       // Space folders evenly through the front of the drawer, back to front.
       stage.style.setProperty('--n', n);
+      if (stage.classList.contains('has-loupe')) restOnFront();
     },
     destroy() {
       timers.forEach(clearTimeout);
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
       ro.disconnect();
       document.removeEventListener('keydown', onKey);
     },

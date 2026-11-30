@@ -210,3 +210,36 @@ body[data-home="space"]:not(.cab-ready) .d-inside { opacity: 0; transform: trans
 @media (prefers-reduced-motion: reduce) {
   .cab-stage *, .cab-stage { transition: none !important; animation: none !important; }
 }
+
+/* ---- 2.1 the loupe (steel ring, ink outline, hard shadow; magnifies the tab it rests on) ---- */
+.cab-loupe {
+  --r: clamp(38px, calc(var(--cw) * 0.12), 56px);
+  position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 5; pointer-events: none;
+  opacity: 0; transition: opacity .4s ease;
+}
+.has-loupe .cab-loupe { opacity: 1; }
+.cab-loupe-glass {
+  position: absolute; left: calc(var(--r) * -1); top: calc(var(--r) * -1.15); width: calc(var(--r) * 2); height: calc(var(--r) * 2);
+  box-sizing: border-box; border-radius: 50%; overflow: hidden;
+  border: clamp(5px, calc(var(--r) * 0.13), 7px) solid #d3d9df;
+  box-shadow: 0 0 0 2.5px #121419, inset 0 0 0 2.5px #121419, 6px 7px 0 rgba(18, 20, 25, .85), 0 0 28px rgba(124, 131, 201, .25);
+  background: var(--lface, #1b2030);
+  display: flex; align-items: center; justify-content: center;
+}
+.cab-loupe-glass::after { /* glass glint */
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .7), rgba(255, 255, 255, .12) 34%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(circle at 70% 82%, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 40%);
+}
+.cab-loupe-text {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--link, #e9edf2);
+  font: 700 min(clamp(13px, calc(var(--r) * 0.36), 20px), calc(var(--r) * 2.5 / var(--len, 6))) 'Space Mono', monospace; white-space: nowrap; line-height: 1.05;
+  transform: scale(1.05);
+}
+.cab-loupe-text span { font-weight: 400; font-size: .62em; opacity: .8; }
+.cab-loupe-handle {
+  position: absolute; left: calc(var(--r) * 0.62); top: calc(var(--r) * 0.5);
+  width: calc(var(--r) * 1.1); height: calc(var(--r) * 0.26); border-radius: 999px; transform-origin: 0 50%; transform: rotate(48deg);
+  background: linear-gradient(180deg, #4a525b, #121419); box-shadow: 0 0 0 2px #121419, 4px 5px 0 rgba(18, 20, 25, .7);
+}
+@media (hover: none) { .cab-loupe { --r: clamp(32px, calc(var(--cw) * 0.13), 44px); } }

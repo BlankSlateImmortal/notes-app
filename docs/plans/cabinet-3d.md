@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**9 of 29 steps done (31%).** Phase 0 (board approved, 2.3 s opening OK) and Phase 1 (3D cabinet + space opening) done. Next: **Opus** 2.1 (loupe), 2.2 (folder physics), 3.1, 4.1, 5.1; then the Sonnet batch.
+**10 of 29 steps done (34%).** Phase 0, Phase 1 and 2.1 (loupe) done. User offered a cabinet reference image to raise the look (restyle 1.2 from it when it arrives). Next: **Opus** 2.2 (folder physics), 3.1, 4.1, 5.1; then the Sonnet batch.
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -112,7 +112,7 @@ Switching: `/model` in Claude Code. The model on a step tells the user before st
 
 ## Phase 2 — The finger and the folders
 
-- [ ] `Opus` **2.1** The finger rests by the folders and **follows the pointer** along the tabs (mouse hover), easing between folders.
+- [x] `Opus` **2.1** The finger rests by the folders and **follows the pointer** along the tabs (mouse hover), easing between folders.
 - [ ] `Opus` **2.2** **Folder physics:** the hovered folder rises/leans, its neighbours part and settle back with a spring; fast sweeps ripple
   through the stack.
 - [ ] `Sonnet` **2.3** **Phone:** drag along the folders to move the finger; tap to pull one out; a light flick scrolls a long stack.
@@ -175,3 +175,4 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 - 2026-11-29: user OK'd the revised board; 2.3 s opening length is fine. Feedback: "looks a bit flat". For 1.2 (Opus): give the cabinet real volume (visible side and top faces, rim light, cast shadow, depth-of-field on the stars, folders with thickness); if CSS 3D can't get there, switch the cabinet to three.js as the plan's trade-off allows.
 - 2026-11-29: 1.1 + 1.4 done on Sonnet. Sub-vaults nest as `children` of their parent folder in the model. `use3D()` is false under reduced motion, without CSS 3D, or when the `animations` setting is off; no settings UI for it yet (comes with the mute button, 5.2). Home still shows the plain drawer until 1.2 exists. sw.js v5.
 - 2026-11-29: 1.2 + 1.3 done (Opus). `js/cabinet/scene.js` + `css/cabinet.css`: a real CSS 3D box (top, sides, recess, lower drawer) with the top drawer pulled out and folders standing in it, camera looking down from the right so it isn't flat; starfield + nebula; dark page chrome in space mode (`body[data-home=space]`). Opening: closed cabinet bobbing far away → 1 s zoom → drawer slides out → folders rise → header/recent fade in; once per session (sessionStorage), tap/key or Skip button jumps to the end. **Plain CSS transitions instead of GSAP** (no extra file to keep offline; revisit only if 2.2's springs need it). Sub-vaults are listed as chips under the cabinet until 3.1. Gotcha: Chrome mis-sorts folder tabs behind the cabinet's top panel at steep angles, so the drawer sits low enough that tabs stay below the top (scene.js size()). Known: a brief light flash before the dark home on first load (theme is set after the async animations check).
+- 2026-11-29: 2.1 done (Opus): the loupe (2D overlay in the stage) rests on the front folder's tab after the opening, glides to whichever tab is hovered or focused (eased, follows the tab while it lifts), shows the name magnified in that vault's colours; text shrinks to fit long names. User: "cool but could be better", offered a reference image of a cabinet — restyle the cabinet from it when it arrives.
