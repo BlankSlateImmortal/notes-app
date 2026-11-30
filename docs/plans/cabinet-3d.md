@@ -1,0 +1,173 @@
+# The Cabinet: a 3D, animated home for Vaults — action plan
+
+Replaces the flat drawer home (`js/views/drawer.js`, `css/drawer.css`) with a 3D file cabinet you open, browse with a finger and
+pull folders out of. Everything else on the home (search, quick note, new vault, recent notes) stays.
+
+> **`docs/` is public**, like the whole repo. No grades or private notes in examples here.
+
+## Status (2026-11-29)
+
+**2 of 29 steps done (7%).** 0.4 + 0.5 done. Phase 0 board built (0.1–0.3): https://claude.ai/artifact/EMvUEBtpGjjGM8H8CRZ3FZ (sources: ~/.cache/vaults-work/cabinet-board). Picks received 2026-11-29: look = **mix of B steel + C illustrated paper**; pointer = **D loupe** (finger dropped); opening changed (see tweak log). Next: **0.1/0.3 revision on Opus** (mixed look + loupe + new space opening on the board, then user OKs), 0.4–0.5 done on Sonnet. **Next: Opus** for the revised board (0.1–0.3), then Sonnet 1.1 + 1.4.
+
+## Purpose (from the user, 2026-11-29)
+
+- Going from the home to a vault (Business, YouTube, Writing…) should feel **immersive**, not just push a tab up.
+- **A real file cabinet, in 3D.** When the app first opens, the cabinet **opens** in an animation.
+- **A finger** rests alongside the files and **traces along whichever folder you hover**. The folders look 3D: they **move and push
+  on each other** as the finger passes.
+- **Click a folder** and it's **pulled up**, showing a **snippet / demo** of what's inside or what the vault looks like.
+- **Click the snippet** and the folder is **picked up, zoomed into and opened** as the vault.
+- Later in that preview: **theme presets per vault** (e.g. light and dark mode).
+- **Links like Epitaph** get fewer options there (no theme presets), because Epitaph is its own site.
+- **Sound effects** if possible. (They are: see Phase 5.)
+
+## Quality bar (user, 2026-11-29)
+
+- **Premium feel.** As polished as the Epitaph site's animations (the inventory, skill trees and stats): smooth eased motion, layered
+  depth, small details that reward a second look, nothing that feels like a template.
+- **Don't copy Epitaph's look.** Use it as the bar for polish only. Vaults gets its own visual language; borrowing specific Epitaph
+  pieces is a separate, later conversation.
+- **Honesty over ambition:** if an element can't be made to look premium (see the finger, 0.2), say so and swap it, rather than ship
+  something that looks cheap.
+
+## Rules this plan follows
+
+- **Mockups first.** The user picks from concrete visual options before a big restyle (as with every vault room so far).
+- **Fast to use every day.** The opening animation is short (target ≈ 1.5 s), can be **skipped with a tap**, plays **once per
+  session** (not on every return to the home), and is off when the device asks for **reduced motion**.
+- **Works on the phone.** Phones have no hover: the finger follows a **drag** along the folders instead, and a tap picks one.
+- **Works offline,** like the rest of the app: any library (GSAP) is kept in the repo and cached by `sw.js`, never loaded from a CDN only.
+- **Keyboard and screen readers:** folders are real links/buttons in order; arrow keys move the finger; Enter pulls a folder out.
+- **The app's patterns:** plain ES modules, no build step; data from `store.js`; each vault keeps its own theme; bump `sw.js` VERSION
+  and add new files to its SHELL list.
+- **Vaults that can't hold notes** (`holdsNotes()` false: Epitaph, School, Gradebook) still get folders; their snippet shows what they are
+  (Epitaph: a link card; School: a dashboard peek, read locally only; Gradebook: course count).
+
+## Recommended approach (to confirm in 0.2)
+
+**CSS 3D transforms + GSAP**, not a WebGL scene (three.js):
+- The snippets are **real HTML** (a mini version of each vault's room, with its fonts and colours) on the folder's face, so the text is
+  sharp and each vault's look is reused instead of redrawn as textures.
+- Much lighter on a phone battery than a WebGL scene, and it keeps working if WebGL is unavailable.
+- GSAP handles the timelines (cabinet opening, pick-up, zoom) and springy "folders push on each other" motion.
+- Trade-off: no real lighting or soft shadows; depth comes from perspective, layered shadows and shading. If the mockups show that
+  isn't enough, 0.2 can switch to three.js for the cabinet only.
+
+## Which model
+
+Every step is tagged with the model that gives the best result for the least spend. API prices per million tokens (input / output),
+checked 2026-11-29; a plan's usage limits scale roughly the same way:
+
+| Model | Price | Use it for |
+|---|---|---|
+| **Haiku 5.5** | $0.10 / $0.50 (about 40× cheaper than Opus) | Mechanical edits with no judgment: cache lists, version bumps, docs, re-running tests |
+| **Sonnet 5.5** | $2 / $10 (half of Opus) | Plumbing and logic: data, routing, settings, keyboard/touch wiring, tests, reusing a motion Opus already designed |
+| **Opus 5.5** | $4 / $20 | Anything where taste decides the result: mockups, the 3D scene, motion feel, sound design, the final feel pass |
+| **Fable 5.2** | $8 / $40 (2× Opus) | Not planned. Escalate one step to it only if Opus can't reach the quality bar after one honest round (most likely 1.2 or 4.1) |
+
+Tally: Opus 12 steps, Sonnet 14, Haiku 3, Fable 0.
+
+**Run order (fewest model switches):** do the steps in batches by model instead of strictly by number, as long as a step's inputs exist:
+1. Opus: 0.1, 0.2, 0.3 (one mockup board, one round of feedback)
+2. Sonnet: 0.4, 0.5, 1.1, 1.4
+3. Opus: 1.2, 1.3, 2.1, 2.2, 3.1, 4.1, 5.1
+4. Sonnet: 2.3, 2.4, 3.2, 3.3, 4.2, 4.3, 5.2, 7.3
+5. Haiku: 5.3, 7.1, 7.4
+6. Opus: 7.2 (feel pass), then 6.3 when the theme presets come up; Sonnet: 6.1, 6.2
+
+Switching: `/model` in Claude Code. The model on a step tells the user before starting if the current model doesn't match
+(Sonnet/Haiku ask to switch up for an Opus step; Opus asks before spending itself on a Sonnet or Haiku step).
+
+## Phase 0 — Design (Opus; needs the user's yes)
+
+- [ ] `Opus` **0.1 Mockup board** (claude.ai artifact canvas, like the first Vaults mockups): **3 cabinet looks**, e.g. (a) warm wooden card
+  catalogue, matching the current drawer, (b) grey steel office cabinet, (c) a stylised paper/illustrated cabinet. Each shows the
+  folders with the vault names and numbers.
+- [ ] `Opus` **0.2 The pointer: finger or a substitute**, on the same board, shown moving, not as stills. Honest take (Claude, 2026-11-29):
+  a **stylised** finger (clean silhouette or line-art, shaded to match the cabinet) can look premium; a **realistic** hand drawn in
+  code tends to look stiff or uncanny, and is the part most likely to cheapen the scene. So the board shows the stylised finger next
+  to substitutes that fit a cabinet and are easier to make beautiful:
+  - a **brass index tab / pointer** that slides along the folder tops and taps the chosen one;
+  - a **reading-lamp light beam** sweeping across the tabs, lighting the folder under it;
+  - a **glass loupe** that magnifies the tab it passes over.
+  Pick by how it looks in motion. If a realistic finger is still wanted, the route is a pre-rendered hand (e.g. modelled and rendered
+  in Blender as a short image sequence), tested before committing to it.
+  Plus the **tech decision** (CSS 3D + GSAP vs three.js), confirmed against the mockups.
+- [ ] `Opus` **0.3 Motion storyboard:** frames + timings for: cabinet opens → finger appears → hover trace → folder pulled up → snippet →
+  picked up → zoom into the vault → and back again when leaving the vault.
+- [x] `Sonnet` **0.4 Sub-vaults:** **Decided: inner folders behind their parent** (pull out Writing → Music / TV / Movies inside; School → Gradebook). where Music / TV shows / Movies (under Writing) and Gradebook (under School) go: behind their parent folder as
+  inner folders, or as their own folders with a divider tab. User picks.
+- [x] `Sonnet` **0.5 Sound plan:** **Decided: silent first opening** (sound starts after the first tap), **sound on, quiet** by default, mute button on the home. Sounds: drawer slide, paper riffle under the loupe, folder lift, whoosh into the vault (plus a soft approach hum for the space zoom, optional). the list of sounds (drawer slide, paper riffle, folder lift, whoosh into the vault), on/off default, and
+  where the mute button lives. **Browser rule:** sound can't play until the user taps once, so the very first opening is either silent
+  or starts with a "tap to open" cabinet. User picks.
+
+## Phase 1 — The cabinet
+
+- [ ] `Sonnet` **1.1** Cabinet module (`js/cabinet/`): builds one folder per vault from `listVaults()` (order, names, numbers, note counts),
+  re-renders on the `vaults` event. New vaults get a folder automatically.
+- [ ] `Opus` **1.2** The 3D cabinet scene in the chosen look: perspective, drawer, folder stack with depth, tabs readable at phone size.
+- [ ] `Opus` **1.3** The **opening animation**: once per session, tap to skip, skipped under reduced motion. Search, quick note, new vault and
+  recent notes appear around the cabinet once it's open.
+- [ ] `Sonnet` **1.4** A **plain fallback** (today's drawer) when the 3D can't run or the user turns animations off, with the same features.
+
+## Phase 2 — The finger and the folders
+
+- [ ] `Opus` **2.1** The finger rests by the folders and **follows the pointer** along the tabs (mouse hover), easing between folders.
+- [ ] `Opus` **2.2** **Folder physics:** the hovered folder rises/leans, its neighbours part and settle back with a spring; fast sweeps ripple
+  through the stack.
+- [ ] `Sonnet` **2.3** **Phone:** drag along the folders to move the finger; tap to pull one out; a light flick scrolls a long stack.
+- [ ] `Sonnet` **2.4** **Keyboard:** arrow keys move the finger, Enter/Space pulls the folder out, Escape puts it back; focus order matches.
+
+## Phase 3 — Pull-up snippet
+
+- [ ] `Opus` **3.1** Clicking a folder **pulls it up** out of the stack and shows its **snippet**: a small live preview in that vault's own look
+  (its colours, type and a few of the latest note titles; Business shows verdicts, YouTube the pipeline, Music the session…).
+- [ ] `Sonnet` **3.2** **Special folders:** Epitaph = a link card ("opens your Epitaph site ↗"), no theme options; School = a quick GPA/courses peek
+  read from this device; Gradebook = course count and "type grades in".
+- [ ] `Sonnet` **3.3** Put back: tap outside, Escape, or the back button closes the snippet and the folder drops back into place.
+
+## Phase 4 — Into the vault
+
+- [ ] `Opus` **4.1** Clicking the snippet: the folder is **picked up**, **zooms toward you** and **opens** into the vault's room (a FLIP-style
+  transition so the folder becomes the room's background colour, then the room fades in).
+- [ ] `Sonnet` **4.2** The **reverse** when going back to the home: the room shrinks into its folder and it drops back into the cabinet
+  (no repeat of the opening animation).
+- [ ] `Sonnet` **4.3** Direct links (e.g. `#/v/writing/<note>`, the back button, opening from a recent note) skip straight to the room without
+  the animation, so nothing ever waits on it.
+
+## Phase 5 — Sound
+
+- [ ] `Opus` **5.1** **Sound kit:** short, soft sounds made for this (generated in the browser with Web Audio, or small free-licensed files kept
+  in the repo): drawer slide, paper riffle as the finger passes folders, folder lift, whoosh/open. Quiet by default.
+- [ ] `Sonnet` **5.2** **Mute button** on the home and a setting; remembered on the device. Respects the browser's "tap first" rule (0.5).
+- [ ] `Haiku` **5.3** Sounds cached for offline; nothing plays when the tab is hidden.
+
+## Phase 6 — Theme presets per vault (later)
+
+- [ ] `Sonnet` **6.1** In the snippet: a **theme preset picker** per vault (start with Light / Dark; each vault's dark version designed to keep
+  its personality). Not shown for Epitaph.
+- [ ] `Sonnet` **6.2** Store the choice per vault on the device; the room and its snippet both follow it; `theme-color` follows too.
+- [ ] `Opus` **6.3** Design the dark (and any extra) presets for each existing room (mockups first).
+
+## Phase 7 — Finish
+
+- [ ] `Haiku` **7.1** Offline: GSAP and any sound files in the repo, `sw.js` SHELL + VERSION bump; works with no connection after one online visit.
+- [ ] `Opus` **7.2** Feel pass on a real phone and the computer: timings, smoothness (60 fps target), battery; trim anything that drags.
+- [ ] `Sonnet` **7.3** Headless tests: every vault opens from the cabinet, the plain fallback works, reduced motion skips animation, direct links
+  skip it, keyboard path works, the other rooms are unchanged.
+- [ ] `Haiku` **7.4** Docs: a short section in the README on the cabinet, sounds and how to turn animations off.
+
+## Resume protocol
+
+On "go" or "G": read this file, `git log` since the last ticked step and any tweak-log lines; say what changed since the plan
+was written and whether it affects later steps; check the model matches the next step (see Which model); then continue. After each step:
+tick it, update **Status** (% done, current step, what's left) and add a tweak-log line if the user changed something along the way.
+
+## Tweak log
+
+- 2026-11-29: plan drafted from the user's description.
+- 2026-11-29: added the Quality bar (premium, as polished as Epitaph's inventory/skill-tree/stats animations, without copying them) and the finger-or-substitute choice in 0.2.
+- 2026-11-29: every step tagged with a model (Haiku / Sonnet / Opus; Fable only as an escalation), prices table and a run order that batches steps by model.
+- 2026-11-29: Phase 0 board published (looks, pointers in motion, storyboard with sound cues); awaiting picks.
+- 2026-11-29: user's picks: look = mix of B (steel) and C (illustrated paper); pointer = D (loupe), so 2.1 becomes the loupe following the pointer and magnifying the tab under it. Opening changed: start with the cabinet **completely closed, floating in space**, camera **zooms in**, then the drawer **pulls out** and folders can be selected (replaces "cabinet opens → finger appears"). 0.3 storyboard and 0.1 mixed look need a revised board (Opus) before 1.2/1.3. 0.4 and 0.5 stay Sonnet (user chose to switch).
+- 2026-11-29: 0.4 sub-vaults = inner folders behind parent; 0.5 = silent first opening, sound on (quiet), mute on home.
