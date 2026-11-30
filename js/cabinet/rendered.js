@@ -168,6 +168,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
       <img class="cabr-layer cabr-front" src="${front.src}" alt="" draggable="false">
     </div>
     ${LOUPE_HTML}
+    <div class="cabr-dim" aria-hidden="true"></div>
     <button class="cab-skip" type="button">Skip</button>
   </div>`;
 
@@ -175,6 +176,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
   const frame = el.querySelector('.cabr-frame');
   const list = el.querySelector('.cab-folders');
   const clip = el.querySelector('.cabr-clip');
+  const dimLayer = el.querySelector('.cabr-dim');
   const timers = [];
   let settled = false;
   let alive = true;
@@ -298,6 +300,19 @@ export async function mountRenderedCabinet(el, opts = {}) {
   };
   stage.addEventListener('pointerup', endTouch);
   stage.addEventListener('pointercancel', endTouch);
+  // 7.2: load the fonts the snippets use, one per idle slot, starting at mount, so the first pull doesn't stall on them (it
+  // used to freeze ~230 ms as its fonts arrived). document.fonts.load fetches and decodes without laying anything out.
+  const SNIPPET_FONTS = ["400 21px 'Pixelify Sans'", "700 18px 'Silkscreen'", "400 14px 'Silkscreen'", "500 21px 'Barlow'",
+    "700 22px 'Barlow Condensed'", "400 19px 'IBM Plex Mono'", "700 16px 'Space Mono'", "800 22px 'Inter Tight'", "500 19px 'Geist'", "700 18px 'Geist'"];
+  function warmSnippets() {
+    if (!document.fonts?.load) return;
+    const queue = [...SNIPPET_FONTS];
+    const next = () => {
+      if (!alive || !queue.length) return;
+      document.fonts.load(queue.shift()).catch(() => {}).finally(() => (window.requestIdleCallback ? requestIdleCallback(next, { timeout: 1500 }) : setTimeout(next, 50)));
+    };
+    next();
+  }
   /* ---------- 3.1 pull a folder up and show its snippet ---------- */
   // 3.3: pulling a folder takes a history entry, so the back button puts it back (and the entry is removed again whenever it
   // is put back some other way, or when the vault opens, so Back from the room still lands on the plain home).
@@ -430,7 +445,8 @@ export async function mountRenderedCabinet(el, opts = {}) {
         { opacity: 0, offset: 0.5 },
         { transform: `translate(0px, 0px) scale(${g.W / EL.w}, ${g.Hv / g.faceH})`, opacity: 0 },
       ]),
-      stage: dir([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.14)', filter: 'brightness(.55)' }]),
+      stage: dir([{ transform: 'none' }, { transform: 'scale(1.14)' }]),
+      dim: dir([{ opacity: 0 }, { opacity: 0.45 }]),
     };
   };
   function makeLayer(f, g) {
@@ -456,6 +472,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     ov.firstElementChild.animate(kf.snip, opts);
     stage.style.transformOrigin = `${g.cx}% ${g.cy}%`;
     stage.animate(kf.stage, opts);
+    dimLayer.animate(kf.dim, opts); // 7.2: an opacity layer, not filter: brightness(), so nothing repaints each frame
     await grow.finished.catch(() => {});
 
     // Into the room: wait until it has rendered (or 1.5 s at most), then lift the layer away.
@@ -495,6 +512,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     ov.firstElementChild.animate(kf.snip, opts);
     stage.style.transformOrigin = `${g.cx}% ${g.cy}%`;
     stage.animate(kf.stage, opts);
+    dimLayer.animate(kf.dim, opts);
     veil.remove();
     await shrink.finished.catch(() => {});
     putBack(); // the folder drops back into the stack on its spring
@@ -564,6 +582,8 @@ export async function mountRenderedCabinet(el, opts = {}) {
     finish();
   };
   stage.addEventListener('pointerdown', skip);
+  // 7.2: start loading the snippet fonts now, while the opening plays (or before anything is pointed at), not mid-hover.
+  warmSnippets();
   const onKey = (e) => { if (!settled && e.key !== 'Tab') skip(); };
   document.addEventListener('keydown', onKey);
 
