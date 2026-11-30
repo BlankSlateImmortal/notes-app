@@ -23,6 +23,25 @@ accepts the loopback IP as a redirect address.
 | Business | grey grid paper, mono | entries with notes, Money/Want/Time verdict, plan checklist, links, map view |
 | Music | dark recording session | songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer |
 
+## The cabinet home
+
+The home is a 3D filing cabinet (`js/cabinet/`). Click a folder to pull it up and see a
+preview of the vault; click the preview to zoom into the vault; Escape or Back puts it
+back. Arrow keys, Space and Enter work too, and a finger can drag along the tabs on a phone.
+
+- **Sound:** the "♪ Sound" button on the home mutes and unmutes the sounds. Sounds are made
+  in the browser (`js/cabinet/sound.js`), so there are no files to download, they never
+  play before your first tap, and they stop while the tab is hidden.
+- **Turning animations off:** the cabinet is replaced by the plain drawer when your device
+  asks for reduced motion (the system "reduce motion" setting), when the browser has no CSS
+  3D, or when the `animations` setting is off. That setting has no button yet; to set it
+  from the browser's developer console, run
+  `(await import('/js/store.js')).setSetting('animations', false)` and reload.
+- **Offline:** the cabinet images, clips and scripts are in `sw.js`'s `SHELL`, so the home
+  works with no connection after one online visit.
+- **Tests:** `node tools/cabinet/test.mjs` runs the headless checks (needs `chromium` and
+  Node 22 or later). Add `keyboard` or another word after it to run only matching checks.
+
 ## Where things are stored
 
 Everything is kept on the device in IndexedDB (notes, images, audio,
