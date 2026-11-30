@@ -10,7 +10,7 @@ the way UNF calculates them.
 
 ## Status (2026-11-30)
 
-**0 of 13 steps done (0%).** Plan written, nothing built. Next: **Sonnet** 0.1. Parked (the user will return to these): the month-by-month
+**1 of 13 steps done (8%).** 0.1 done (the format spec is `docs/plans/school-views-spec.md`). Next: **Sonnet** 1.1 (data module), then 1.2 (GPA engine), 1.3 (the folder). Parked (the user will return to these): the month-by-month
 whiteboard board, linking this to the Gradebook, the missing Summer 2026 courses, the planned terms to Fall 2027, the expanded
 Degree Works print.
 
@@ -56,9 +56,10 @@ Stored as one object under `unf`:
 
 ## Phase 0 — Capture the formats
 
-- [ ] `Sonnet` **0.1 Field list:** from the five references, write down (here, with no personal values) each page's exact fields, column order,
+- [x] `Sonnet` **0.1 Field list:** from the five references, write down (here, with no personal values) each page's exact fields, column order,
   labels, badge text, ring and legend wording, and the visual measurements that matter (colours, row stripes, circle size, card width).
   Use that as the spec for Phase 3. Ask the user only for anything a screenshot doesn't show (hover states, the What-If tab).
+  **Done:** see `school-views-spec.md`.
 
 ## Phase 1 — Data and the UNF engine
 
@@ -123,3 +124,4 @@ update **Status** (% done, current step, what's left) and add a tweak-log line i
 
 - 2026-11-30: plan written from the user's five references and answers (hand entry, folder inside School, exact formats, both GPAs,
   prospective until finals post). Parked: month board, Gradebook link, Summer 2026 courses, planned terms, expanded Degree Works print.
+- 2026-11-30: 0.1 done. Wrote `docs/plans/school-views-spec.md` (View Grades table, Degree Evaluation header/tabs/panel/audit blocks/icons/legend, Schedule grid; colours sampled from the screenshots, no personal values). Findings that change the build: (1) the schedule reference lists a day's cards in registration order, NOT by time (a 6 PM class sits above a 4:30 PM one), so the default is entry order with an optional sort; (2) the newer Degree Works screenshot has a different header (Student ID/Name/Program fields, Academic and What-If tabs, Format select) than the older PDF, so the newer one is the spec; (3) the older print collapses each requirement's course rows, still needed from the user; (4) View Grades orders newest term first, courses within a term in listed order. Still not shown: the What-If tab, hover states, phone layouts.
