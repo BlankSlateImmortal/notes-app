@@ -12,6 +12,8 @@ export const TUNE = {
   k: { lift: 260, lean: 180, shift: 220 }, // stiffness
   c: { lift: 23, lean: 12.5, shift: 21 }, // damping (lean is the bounciest: ζ ≈ 0.47)
   sweep: { minSpeed: 7, maxKick: 1.5, reach: 3, delay: 45 }, // folders/s, rad/s, folders, ms per folder
+  // 3.1 pull-up: the folder rises out of the drawer, comes toward the viewer and tips back to face the camera.
+  pull: { lift: 0.5, lean: 16 * DEG, shift: -0.34, k: 150, c: 19 },
 };
 const EPS = { x: 0.0002, v: 0.002 };
 
@@ -19,6 +21,7 @@ export function createStack(apply) {
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let S = [];
   let hover = null;
+  let pulled = null;
   let raf = 0;
   let last = 0;
   let lastHoverAt = 0;
@@ -26,6 +29,7 @@ export function createStack(apply) {
 
   const fresh = () => ({ lift: 0, lean: 0, shift: 0, vLift: 0, vLean: 0, vShift: 0 });
   function target(i) {
+    if (pulled != null) return i === pulled ? [TUNE.pull.lift, TUNE.pull.lean, TUNE.pull.shiftFor ? TUNE.pull.shiftFor(i) : TUNE.pull.shift] : [0, 0, 0];
     if (hover == null) return [0, 0, 0];
     const d = i - hover; // folders are indexed back (0) to front (n-1)
     if (d === 0) return [TUNE.lift, TUNE.hoverLean, 0];
@@ -48,6 +52,14 @@ export function createStack(apply) {
       const [gl, ga, gs] = target(i);
       if (reduce) {
         Object.assign(s, { lift: gl, lean: ga, shift: gs, vLift: 0, vLean: 0, vShift: 0 });
+      } else if (i === pulled || s.pulling) {
+        // The pull (and the drop back) is one slower, softer spring on all three, so the folder travels as one piece.
+        const { k, c } = TUNE.pull;
+        let m = spring(s, 'lift', 'vLift', gl, k, c, dt);
+        m = spring(s, 'lean', 'vLean', ga, k, c, dt) | m;
+        m = spring(s, 'shift', 'vShift', gs, k, c, dt) | m;
+        if (!m && i !== pulled) s.pulling = false;
+        moving = m | moving;
       } else {
         moving = spring(s, 'lift', 'vLift', gl, TUNE.k.lift, TUNE.c.lift, dt) | moving;
         moving = spring(s, 'lean', 'vLean', ga, TUNE.k.lean, TUNE.c.lean, dt) | moving;
@@ -95,6 +107,15 @@ export function createStack(apply) {
       start();
     },
     get hover() { return hover; },
+    /** Pull folder i up out of the stack (3.1), or null to drop it back. Pointing is ignored while one is pulled. */
+    setPulled(i) {
+      if (i === pulled) return;
+      if (pulled != null && S[pulled]) S[pulled].pulling = true; // drops back on the pull spring
+      pulled = i;
+      if (i != null) { hover = null; if (S[i]) S[i].pulling = true; }
+      start();
+    },
+    get pulled() { return pulled; },
     state: (i) => S[i],
     destroy() { cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers.clear(); },
   };

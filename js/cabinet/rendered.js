@@ -10,7 +10,8 @@
 // fails, and the caller falls back to the CSS cabinet (scene.js). Same API as mountCabinet().
 import { esc } from '../ui.js';
 import { LOUPE_HTML, mountLoupe } from './loupe.js';
-import { createStack } from './physics.js';
+import { createStack, TUNE } from './physics.js';
+import { snippetHTML } from './snippet.js';
 
 const DIR = new URL('../../assets/cabinet/', import.meta.url);
 const S = 700; // folder element pixels per cabinet unit (the cabinet is 1 unit wide)
@@ -55,22 +56,30 @@ const clipWorks = () => {
 
 /**
  * The 3x3 homography [a, b, c] (columns) taking folder element pixel (u, v) to render pixel, for a folder at world depth `y`,
- * tipped `lean` radians about its bottom edge (+ = top away from the camera) and lifted `lift` units along its own up vector:
- *   world = O + u * (1/S, 0, 0) - v * U / S,  U = (0, sin lean, cos lean),  O = (-w/2, y, zBottom) + U * (top + tab + lift - zBottom)
+ * tipped `lean` radians about its bottom edge (+ = top away from the camera), lifted `lift` units along its own up vector and
+ * turned `yaw` radians about the vertical through its centre (3.1: a pulled folder turns to face the camera):
+ *   X = (cos yaw, sin yaw, 0), N = (-sin yaw, cos yaw, 0), U = N sin(lean) + Z cos(lean)
+ *   world = (0, y, zBottom) - X w/2 + U (top + tab + lift - zBottom) + u X / S - v U / S
  */
-function folderH(layout, y, tabH, lean = 0, lift = 0) {
+function folderH(layout, y, tabH, lean = 0, lift = 0, yaw = 0) {
   const P = layout.P;
   const f = layout.folder;
-  const col = (j) => [P[0][j], P[1][j], P[2][j]];
-  const [c0, c1, c2, c3] = [col(0), col(1), col(2), col(3)];
   const zBot = f.top - f.h;
-  const sn = Math.sin(lean);
-  const cs = Math.cos(lean);
+  const sl = Math.sin(lean); const cl = Math.cos(lean);
+  const sy = Math.sin(yaw); const cy = Math.cos(yaw);
+  const X = [cy, sy, 0];
+  const U = [-sy * sl, cy * sl, cl];
   const hgt = f.top + tabH + lift - zBot;
-  const a = c0.map((v) => v / S);
-  const b = c1.map((v, r) => -(v * sn + c2[r] * cs) / S);
-  const c = c0.map((v, r) => v * (-f.w / 2) + c1[r] * (y + sn * hgt) + c2[r] * (zBot + cs * hgt) + c3[r]);
-  return [a, b, c];
+  const O = [0, 1, 2].map((k) => [0, y, zBot][k] - X[k] * f.w / 2 + U[k] * hgt);
+  const proj = (v, w) => [0, 1, 2].map((r) => P[r][0] * v[0] + P[r][1] * v[1] + P[r][2] * v[2] + P[r][3] * w);
+  return [proj(X, 0).map((v) => v / S), proj(U, 0).map((v) => -v / S), proj(O, 1)];
+}
+// Where the render camera looks from (layout.P's last row is its forward axis): the azimuth and elevation a pulled folder
+// turns toward so it faces the viewer.
+function cameraAngles(layout) {
+  const [dx, dy, dz] = layout.P[2];
+  const h = Math.hypot(dx, dy);
+  return { yaw: Math.atan2(-dx, dy), elev: Math.atan2(-dz, h) };
 }
 const toMatrix3d = ([a, b, c]) => {
   const k = c[2];
@@ -95,8 +104,8 @@ function inQuad(q, x, y) {
 const quadOf = (H, u0, v0, u1, v1) => [mapPt(H, u0, v0), mapPt(H, u1, v0), mapPt(H, u1, v1), mapPt(H, u0, v1)];
 
 /** Matrix (as a CSS matrix3d string) that lays a folder element onto the slot at world depth `y`. */
-export function slotMatrix(layout, y, tabH, lean = 0, lift = 0) {
-  return toMatrix3d(folderH(layout, y, tabH, lean, lift));
+export function slotMatrix(layout, y, tabH, lean = 0, lift = 0, yaw = 0) {
+  return toMatrix3d(folderH(layout, y, tabH, lean, lift, yaw));
 }
 
 function folderHTML(f, i, n, layout) {
@@ -187,12 +196,24 @@ export async function mountRenderedCabinet(el, opts = {}) {
   const F = layout.folder;
   const EL = { w: F.w * S, h: (F.h + F.tab) * S, tab: F.tab * S, tabw: F.tabw * S };
   let els = [];
+  let data = []; // the folder objects behind els (the "+ New vault" button has none)
+  let pulled = null; // index of the folder pulled up with its snippet showing (3.1)
   let rest = []; // per folder: resting tab and face outlines in frame pixels, for hit testing
   const depth = (i) => depthOf(layout, i, els.length);
   const tabLeft = (el) => Math.min(parseFloat(el.style.getPropertyValue('--tabx')) * EL.w, EL.w - EL.tabw);
+  const cam = cameraAngles(layout);
+  TUNE.pull.lean = 0.6 * cam.elev;
+  // Every pulled folder ends at the same depth, just in front of the frontmost one, so deep folders come all the way forward.
+  TUNE.pull.shiftFor = (i) => depth(els.length - 1) - 0.045 - depth(i);
+  // A pulled folder turns to face the camera as it clears the drawer (none while still inside, all of it at full lift).
+  const yawOf = (i, s) => ((i === pulled || s.pulling) ? 0.85 * cam.yaw * Math.max(0, Math.min(1, s.lift / TUNE.pull.lift)) ** 2 : 0);
   const physics = createStack((i, s) => {
     const el = els[i];
-    if (el) el.style.transform = slotMatrix(layout, depth(i) + s.shift, F.tab, s.lean, s.lift);
+    if (!el) return;
+    el.style.transform = slotMatrix(layout, depth(i) + s.shift, F.tab, s.lean, s.lift, yawOf(i, s));
+    // Once a pulled folder has risen clear of the drawer it is drawn above the drawer front (and goes back under on the way down).
+    const above = (i === pulled || !!s.pulling) && s.lift > 0.28;
+    if (above !== el.classList.contains('is-above')) el.classList.toggle('is-above', above);
   });
   // The drawer front, label, handle and near wall (front.webp) cover the folders: pointing there points at nothing.
   let frontAlpha = null;
@@ -243,10 +264,40 @@ export async function mountRenderedCabinet(el, opts = {}) {
     const s = (stage.clientWidth || 1) / CROP.w;
     return [(e.clientX - r.left) / s + CROP.x, (e.clientY - r.top) / s + CROP.y];
   };
+  // Is (x, y) on the pulled folder as it stands now?
+  function onPulled(x, y) {
+    if (pulled == null || !els[pulled]) return false;
+    const s = physics.state(pulled);
+    return inQuad(quadOf(folderH(layout, depth(pulled) + s.shift, F.tab, s.lean, s.lift, yawOf(pulled, s)), 0, 0, EL.w, EL.h), x, y);
+  }
   const onMove = (e) => {
     if (!settled || e.pointerType === 'touch') return; // touch drag is plan step 2.3
+    if (pulled != null) { stage.classList.toggle('is-pointing', onPulled(...toFrame(e))); return; }
     point(hitTest(...toFrame(e)));
   };
+  /* ---------- 3.1 pull a folder up and show its snippet ---------- */
+  function pull(i) {
+    const f = data[i];
+    const el = els[i];
+    if (!f || !el) return;
+    const face = el.querySelector('.cab-face');
+    face.querySelector('.cab-snip')?.remove();
+    face.insertAdjacentHTML('beforeend', `<span class="cab-snip">${snippetHTML(f)}</span>`);
+    pulled = i;
+    physics.setPulled(i);
+    stage.classList.add('is-pulled');
+    stage.classList.remove('is-pointing');
+    el.classList.add('is-pulled');
+  }
+  function putBack() {
+    if (pulled == null) return;
+    els[pulled]?.classList.remove('is-pulled');
+    pulled = null;
+    physics.setPulled(null);
+    stage.classList.remove('is-pulled');
+  }
+  const onEsc = (e) => { if (e.key === 'Escape' && pulled != null) { e.preventDefault(); putBack(); } };
+  document.addEventListener('keydown', onEsc);
   stage.addEventListener('pointermove', onMove);
   stage.addEventListener('pointerleave', () => { if (settled) point(null); });
   list.addEventListener('focusin', (e) => {
@@ -254,18 +305,28 @@ export async function mountRenderedCabinet(el, opts = {}) {
     if (i >= 0 && settled) point(i);
   });
   list.addEventListener('focusout', () => { if (!stage.matches(':hover')) point(null); });
-  // A click goes to the folder that is pointed at, even when a leaning neighbour is the element under the pointer.
+  // Clicks (and Enter on a focused folder): a folder in the stack is pulled up instead of opened; the pulled folder opens its
+  // vault; a click anywhere else puts it back. A pointer click goes to the folder that is pointed at, even when a leaning
+  // neighbour is the element under the pointer. "+ New vault" acts at once.
   stage.addEventListener('click', (e) => {
-    if (!settled || e.detail === 0) return; // keyboard activation goes to the focused folder as usual
-    const h = physics.hover;
-    if (h == null || !els[h]) return;
-    if (e.target.closest('.cab-folder') === els[h]) return;
-    if (e.target.closest('.cab-skip')) return;
-    e.preventDefault();
-    e.stopPropagation();
-    els[h].click();
+    if (!settled || e.target.closest('.cab-skip')) return;
+    const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    const tf = e.target.closest('.cab-folder');
+    const ti = tf ? els.indexOf(tf) : -1;
+    if (pulled != null) {
+      if (ti === pulled) return; // the anchor opens the vault
+      if (e.detail > 0 && onPulled(...toFrame(e))) { stop(); els[pulled].click(); return; }
+      stop();
+      putBack();
+      return;
+    }
+    const i = e.detail === 0 ? ti : (physics.hover ?? ti);
+    if (i == null || i < 0 || !els[i]) return;
+    if (!data[i]) { if (ti !== i) { stop(); els[i].click(); } return; } // "+ New vault"
+    stop();
+    pull(i);
   }, true);
-  stage.__cabinet = { point, hitTest, physics }; // for the headless checks (tools: point(i) shows folder i pointed at)
+  stage.__cabinet = { point, hitTest, physics, pull, putBack }; // for the headless checks (tools: point(i) shows folder i pointed at)
 
   // After the clip (or at once when there is none): the still layers are up and the folders rise out of the drawer.
   function open(instant) {
@@ -331,7 +392,9 @@ export async function mountRenderedCabinet(el, opts = {}) {
             <span class="cab-face"></span>
           </span>
         </button>`;
+      if (pulled != null) { pulled = null; physics.setPulled(null); stage.classList.remove('is-pulled'); }
       els = [...list.querySelectorAll('.cab-folder')];
+      data = folders.slice();
       measure();
       physics.resize(els.length);
       if (stage.classList.contains('has-loupe')) loupe.rest();
@@ -339,6 +402,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     destroy() {
       alive = false;
       physics.destroy();
+      document.removeEventListener('keydown', onEsc);
       timers.forEach(clearTimeout);
       loupe.destroy();
       ro.disconnect();
