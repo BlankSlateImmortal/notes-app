@@ -318,6 +318,27 @@ scenario('unf edit: schedule and prospective grades', async () => {
   noErrors('schedule and prospective');
 });
 
+scenario('unf view grades: the table, the GPA box, search and sort', async () => {
+  await fresh('#/v/unf/edit');
+  await waitFor(`!!document.querySelector('#ue-add')`, 5000);
+  await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf(); d.header.name='Test Student'; d.header.studentId='N00000000';
+    const mk=(name,status,list)=>{ const t=u.newTerm(name,status); for (const [s,n,title,cr,f] of list){ const c=u.newCourse(name); Object.assign(c,{subject:s,number:n,title,credits:cr,final:f,campus:'MC',crn:'11111'}); t.courses.push(c);} d.terms.push(t); };
+    mk('Fall 2020','completed',[['AAA','1000','Alpha',4,'A-'],['BBB','1000','Beta',3,'B'],['CCC','1000','Gamma',3,'W']]);
+    mk('Spring 2021','completed',[['DDD','2000','Delta',3,'F'],['EEE','2000','Epsilon',3,'C+']]);
+    await u.saveUnf(d); })()`);
+  await open(`${BASE}#/v/unf/grades`); await waitFor(`!!document.querySelector('.ug-table')`, 5000);
+  check('columns are in the UNF order', await evalJs(`[...document.querySelectorAll('.ug-table thead th')].map(t=>t.textContent.trim()).join('|') === 'Subject|Course Title|Campus|Midterm Grade|Final Grade|Attempted Hours|Earned Hours|GPA Hours|Quality Points|CRN|Term'`));
+  check('newest term first, entry order inside a term', await evalJs(`[...document.querySelectorAll('#ug-body .ugc-subject')].map(t=>t.textContent).join('|') === 'DDD 2000, 0|EEE 2000, 0|AAA 1000, 0|BBB 1000, 0|CCC 1000, 0'`));
+  check('hours print with 3 decimals, quality points with 2 (A- on 4 credits)', await evalJs(`(()=>{ const r=[...document.querySelectorAll('#ug-body tr')][2]; return r.querySelector('.ugc-attempted').textContent==='4.000' && r.querySelector('.ugc-qualityPoints').textContent==='14.80'; })()`));
+  check('the final grade sits in a circle', await evalJs(`document.querySelectorAll('#ug-body .ug-grade').length === 5 && getComputedStyle(document.querySelector('.ug-grade')).borderRadius.includes('%') || getComputedStyle(document.querySelector('.ug-grade')).borderRadius === '50%'`));
+  check('GPA Summary: institutional and overall are 2.36 (14.8 + 9.0 + 0 + 6.9 over 13 hours), transfer 0.00', await evalJs(`[...document.querySelectorAll('.ug-gv')].map(t=>t.textContent).join('|') === '-|2.36|0.00|2.36'`));
+  await evalJs(`(()=>{ const q=document.querySelector('#ug-q'); q.value='alpha'; q.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+  check('search by title narrows the rows', await evalJs(`document.querySelectorAll('#ug-body tr').length === 1`));
+  await evalJs(`(()=>{ const q=document.querySelector('#ug-q'); q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); const s=document.querySelector('#ug-term'); s.value='Spring 2021'; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+  check('the term filter shows only that term', await evalJs(`document.querySelectorAll('#ug-body tr').length === 2`));
+  noErrors('view grades');
+});
+
 scenario('rooms: every room still renders on its own', async () => {
   await fresh();
   const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', gradebook: 'gradebook', unf: 'unf' };

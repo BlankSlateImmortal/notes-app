@@ -10,7 +10,7 @@ the way UNF calculates them.
 
 ## Status (2026-11-30)
 
-**8 of 13 steps done (62%).** Phases 0, 1 and 2 done (spec, data, GPA math, the folder, and all four editors: terms and courses, Degree Works, schedule, prospective grades). Next: **Sonnet** Phase 3, the exact views: 3.1 View Grades, 3.2 Degree Evaluation, 3.3 Schedule; then **Opus** 3.4 (fidelity pass) and **Haiku** 4.1. Not pushed yet. Parked (the user will return to these): the month-by-month
+**9 of 13 steps done (69%).** Phases 0, 1 and 2 done; 3.1 View Grades done. Next: **Sonnet** 3.2 (Degree Evaluation), 3.3 (Schedule); then **Opus** 3.4 (fidelity pass) and **Haiku** 4.1. Not pushed yet. Parked (the user will return to these): the month-by-month
 whiteboard board, linking this to the Gradebook, the missing Summer 2026 courses, the planned terms to Fall 2027, the expanded
 Degree Works print.
 
@@ -82,7 +82,7 @@ Stored as one object under `unf`:
 
 ## Phase 3 — The exact views
 
-- [ ] `Sonnet` **3.1 View Grades:** the UNF table (columns as in the reference, circled final grades, GPA Summary box with All Terms /
+- [x] `Sonnet` **3.1 View Grades:** the UNF table (columns as in the reference, circled final grades, GPA Summary box with All Terms /
   Institutional / Transfer / Overall, term and level filters, search).
 - [ ] `Sonnet` **3.2 Degree Evaluation:** Student View: the header block, Academic / What-If tabs, Degree progress rings, section blocks with
   badges and rows, "Credits NOT required for total hours", "Insufficient", the legend.
@@ -135,3 +135,4 @@ update **Status** (% done, current step, what's left) and add a tweak-log line i
   - **2.3 schedule editor** (`js/views/unf-edit-sch.js`, `#/v/unf/edit:schedule`): one card per class (code, title, day pills Mon–Fri, start/end time pickers, building + room or "Online (Distance Learning)"), optional "fill from a course you entered" for in-progress courses, ↑ ↓ to reorder (the week grid keeps this order, as UNF's does), delete; shows live how the card will read (`3:00 PM – 4:15 PM`, `15 / 1203`). Times stored as `HH:MM`; `fmtTime`/`timeRange` in unf.js.
   - **2.4 prospective grades** (`js/views/unf-edit-months.js`, `#/v/unf/edit:months`): for each in-progress term a board like the whiteboard: a row per course, a column per month (Spring Jan–Apr, Summer May–Aug, Fall Aug–Dec by default, stored in `term.months`, add/remove months), a letter picker in each cell, and under the columns the term GPA and the overall GPA each month would give (from `prospective()`), labelled as prospective. Nothing is written to a grade. **Make official** asks for the posted final grade (default: the last prospective letter), sets `course.final` (the prospective letters stay as history), shows the course as done with its circled grade, and offers to mark the term completed once every course has one. `defaultMonths`/`monthLabel`/`nextMonth` in unf-terms.js.
   - Tests: 96 headless checks pass (new: board columns and rows, B+C in January = 2.43 term GPA and 2.60 overall including an official B term, letters carry forward, nothing becomes official, Make official, a class saved with MW 15:00–16:15 building 15 room 1203) and 16 node tests.
+- 2026-11-30: 3.1 done. `js/views/unf-grades.js` (`#/v/unf/grades`): the UNF portal look-alike per the spec: navy "UNF | Student" bar with the name, the "View Grades" crumb, "Student Grades - Name (ID)", the All Terms and Undergraduate filters (the term filter works), the GPA Summary box (All Terms `-`, Institutional, Transfer, Overall: typed official values win, else calculated; transfer defaults 0.00), "Course Work" with the search box (ALT+Y focuses it), and the 11-column table (sortable headers with arrows, striped rows, circled final grades, 3-decimal hours, 2-decimal quality points, blue titles and CRNs, subject `ABC 1234, 0`, newest term first, entry order inside a term). Full width on the page; on a phone the table scrolls sideways. Checked against the user's real transcript, entered locally only: 21 rows, Institutional and Overall 3.02, per-row numbers as in the screenshot. Tests: 104 headless checks pass.

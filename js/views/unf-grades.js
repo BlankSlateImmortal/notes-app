@@ -1,0 +1,110 @@
+// UNF "View Grades" look-alike (School plan 3.1). Format: docs/plans/school-views-spec.md section 1. Read-only: the data is typed in under Edit.
+import { allCourses, subjectCell, termsNewestFirst } from '../unf.js';
+import { courseNumbers, cumulative, normGrade } from '../unf-gpa.js';
+import { esc, $, $$ } from '../ui.js';
+
+const COLS = [
+  ['subject', 'Subject'], ['title', 'Course Title'], ['campus', 'Campus'], ['midterm', 'Midterm Grade'], ['final', 'Final Grade'],
+  ['attempted', 'Attempted Hours'], ['earned', 'Earned Hours'], ['gpaHours', 'GPA Hours'], ['qualityPoints', 'Quality Points'], ['crn', 'CRN'], ['term', 'Term'],
+];
+const f3 = (n) => (n == null ? '' : Number(n).toFixed(3));
+const f2 = (n) => (n == null ? '' : Number(n).toFixed(2));
+const gp = (n) => (n == null ? '-' : Number(n).toFixed(2));
+const SORT = '<svg class="ug-sort" width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M4 0l3.5 4.5h-7zM4 12L.5 7.5h7z" fill="#8a8f96"/></svg>';
+
+export function renderGrades(el, { data }) {
+  const header = data.header;
+  const cum = cumulative(data);
+  const shown = (v, calc) => (v != null && v !== '' ? Number(v) : calc);
+  const institutional = shown(data.officialGpa.institutional, cum.gpa);
+  const transfer = shown(data.officialGpa.transfer, 0);
+  const overall = shown(data.officialGpa.overall, cum.gpa);
+
+  // newest term first, courses in the order they were entered (as View Grades lists them)
+  const rows = allCourses(data).map((c) => ({ c, n: courseNumbers(c), term: c.term }));
+  const terms = termsNewestFirst(data.terms).map((t) => t.name);
+  let termFilter = '';
+  let query = '';
+  let sortKey = null;
+  let sortDir = 1;
+
+  const cell = (r, k) => {
+    const { c, n } = r;
+    switch (k) {
+      case 'subject': return subjectCell(c);
+      case 'title': return `<a class="ug-link">${esc(c.title)}</a>`;
+      case 'campus': return esc(c.campus);
+      case 'midterm': return esc(c.midterm);
+      case 'final': return normGrade(c.final) ? `<span class="ug-grade">${esc(normGrade(c.final))}</span>` : '';
+      case 'attempted': return f3(n.attempted ?? (c.termStatus === 'inprogress' ? Number(c.credits) || null : null));
+      case 'earned': return f3(n.earned);
+      case 'gpaHours': return f3(n.gpaHours);
+      case 'qualityPoints': return f2(n.qualityPoints);
+      case 'crn': return c.crn ? `<a class="ug-link">${esc(c.crn)}</a>` : '';
+      case 'term': return esc(r.term);
+      default: return '';
+    }
+  };
+  const sortVal = (r, k) => {
+    const { c, n } = r;
+    const v = { subject: subjectCell(c), title: c.title, campus: c.campus, midterm: c.midterm, final: c.final, attempted: n.attempted, earned: n.earned, gpaHours: n.gpaHours, qualityPoints: n.qualityPoints, crn: c.crn, term: c.term }[k];
+    return v == null ? '' : v;
+  };
+
+  function visible() {
+    let list = rows.filter((r) => (!termFilter || r.term === termFilter));
+    const q = query.trim().toLowerCase();
+    if (q) list = list.filter((r) => `${r.c.title} ${r.c.subject} ${r.c.number} ${subjectCell(r.c)}`.toLowerCase().includes(q));
+    if (sortKey) list = [...list].sort((a, b) => { const x = sortVal(a, sortKey); const y = sortVal(b, sortKey); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * sortDir; });
+    return list;
+  }
+  const bodyHTML = () => visible().map((r) => `<tr>${COLS.map(([k]) => `<td class="ugc-${k}">${cell(r, k)}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${COLS.length}" class="ug-none">No courses${rows.length ? ' match' : ' yet. Add them under Edit'}.</td></tr>`;
+
+  el.innerHTML = `
+  <div class="ug">
+    <div class="ug-topbar"><span class="ug-logo"><b>UNF</b><i></i><span>Student</span></span><span class="ug-user"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/></svg>${esc(header.name)}</span></div>
+    <div class="ug-crumb"><a>View Grades</a></div>
+    <div class="ug-page">
+      <h1 class="ug-title">Student Grades - ${esc(header.name)}${header.studentId ? ` (${esc(header.studentId)})` : ''}</h1>
+      <div class="ug-filters">
+        <label class="ug-dd"><select id="ug-term" aria-label="Term filter"><option value="">All Terms</option>${terms.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>
+        <select class="ug-level" aria-label="Level"><option>Undergraduate</option></select>
+      </div>
+      <section class="ug-gpa" aria-label="GPA Summary">
+        <div class="ug-gpa-h"><b>GPA Summary</b><a>View Details</a></div>
+        <div class="ug-gpa-row">
+          <div><span class="ug-gv">-</span><small>All Terms</small></div>
+          <div><span class="ug-gv">${gp(institutional)}</span><small>Institutional</small></div>
+          <div><span class="ug-gv">${gp(transfer)}</span><small>Transfer</small></div>
+          <div><span class="ug-gv">${gp(overall)}</span><small>Overall</small></div>
+        </div>
+      </section>
+      <div class="ug-work">
+        <h2>Course Work</h2>
+        <label class="ug-search"><input id="ug-q" type="search" placeholder="Search by Course Title or Subject Code (ALT+Y)" aria-label="Search by Course Title or Subject Code"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#333" stroke-width="2"/><path d="m20 20-4-4" stroke="#333" stroke-width="2"/></svg></label>
+      </div>
+      <div class="ug-scroll"><table class="ug-table">
+        <thead><tr>${COLS.map(([k, l]) => `<th class="ugc-${k}" data-sort="${k}" tabindex="0" role="columnheader" aria-sort="none">${esc(l)}${SORT}</th>`).join('')}</tr></thead>
+        <tbody id="ug-body">${bodyHTML()}</tbody>
+      </table></div>
+    </div>
+  </div>`;
+
+  const body = $('#ug-body', el);
+  const redraw = () => { body.innerHTML = bodyHTML(); };
+  $('#ug-term', el).addEventListener('change', (e) => { termFilter = e.target.value; redraw(); });
+  $('#ug-q', el).addEventListener('input', (e) => { query = e.target.value; redraw(); });
+  const sort = (th) => {
+    const k = th.dataset.sort;
+    sortDir = sortKey === k ? -sortDir : 1;
+    sortKey = k;
+    $$('th[data-sort]', el).forEach((x) => x.setAttribute('aria-sort', x === th ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'));
+    redraw();
+  };
+  el.addEventListener('click', (e) => { const th = e.target.closest('th[data-sort]'); if (th) sort(th); });
+  el.addEventListener('keydown', (e) => { const th = e.target.closest?.('th[data-sort]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sort(th); } });
+  document.addEventListener('keydown', onAltY);
+  function onAltY(e) { if (e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); $('#ug-q', el)?.focus(); } }
+  return () => document.removeEventListener('keydown', onAltY);
+}

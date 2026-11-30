@@ -7,9 +7,10 @@ import { renderEdit, editNav } from './unf-edit.js';
 import { renderDegree, renderRequirement } from './unf-edit-dw.js';
 import { renderScheduleEdit } from './unf-edit-sch.js';
 import { renderMonths } from './unf-edit-months.js';
+import { renderGrades } from './unf-grades.js';
 
 const TABS = [['', 'Degree Evaluation'], ['grades', 'View Grades'], ['schedule', 'Schedule'], ['edit', 'Edit']];
-const SOON = { '': ['Degree Evaluation', '3.2'], grades: ['View Grades', '3.1'], schedule: ['Schedule', '3.3'] };
+const SOON = { '': ['Degree Evaluation', '3.2'], schedule: ['Schedule', '3.3'] };
 
 export async function render(root, { vault, noteId }) {
   const base = `#/v/${encodeURIComponent(vault.id)}`;
@@ -17,6 +18,7 @@ export async function render(root, { vault, noteId }) {
   const page = key.startsWith('edit') ? 'edit' : (TABS.some(([k]) => k === key) ? key : '');
   const data = await loadUnf();
   const save = debounce(() => saveUnf(data), 400);
+  let pageCleanup = null;
 
   root.innerHTML = `
   <div class="unf">
@@ -48,10 +50,13 @@ export async function render(root, { vault, noteId }) {
     else if (sub === 'schedule') renderScheduleEdit(box, args);
     else if (sub === 'months') renderMonths(box, args);
     else renderEdit(box, { ...args, termId: sub || null });
+  } else if (page === 'grades') {
+    main.classList.add('unf-body--wide');
+    pageCleanup = renderGrades(main, { data }) || null;
   } else {
     const courses = data.terms.reduce((n, t) => n + t.courses.length, 0);
     const [title, step] = SOON[page];
     main.innerHTML = `<div class="unf-soon"><b>${esc(title)}</b> is built in plan step ${esc(step)}. You can already type your terms and courses in under <a href="${base}/edit">Edit</a> (${data.terms.length} term${data.terms.length === 1 ? '' : 's'}, ${courses} course${courses === 1 ? '' : 's'} so far).</div>`;
   }
-  return () => save.flush();
+  return () => { pageCleanup?.(); return save.flush(); };
 }

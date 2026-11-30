@@ -87,3 +87,46 @@ body[data-theme="unf"] {
 .ue-table .is-done { background: #f6f8f7; }
 .ue-final { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid #151618; border-radius: 50%; font-weight: 600; }
 .ue-small { min-height: 44px; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+
+/* ---- View Grades look-alike (js/views/unf-grades.js). Measurements: docs/plans/school-views-spec.md ---- */
+.unf-body--wide { max-width: none; padding: 0 0 40px; }
+.ug { font-family: 'Segoe UI', 'Noto Sans', 'Geist', system-ui, sans-serif; color: #111; }
+.ug-topbar { display: flex; justify-content: space-between; align-items: center; height: 32px; padding: 0 12px; background: #0a233f; color: #fff; }
+.ug-logo { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.ug-logo b { font-size: 20px; letter-spacing: -.02em; }
+.ug-logo i { width: 1px; height: 18px; background: #fff; opacity: .7; }
+.ug-user { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.ug-crumb { background: #fff; border-bottom: 1px solid #dcdfe0; padding: 0 18px; height: 32px; display: flex; align-items: center; }
+.ug-crumb a, .ug-link { color: #3194d4; font-size: 15px; text-decoration: none; }
+.ug-link { font-size: 11px; }
+.ug-page { padding: 14px 6px 40px; background: #f6f8f7; }
+.ug-title { margin: 0 0 14px 12px; font-size: 16px; font-weight: 700; }
+.ug-filters { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 18px 12px; }
+.ug-dd select, .ug-level { height: 30px; border: 1px solid #c4c5c5; border-radius: 3px; background: #fff; font: 700 12px 'Segoe UI', 'Noto Sans', system-ui, sans-serif; padding: 0 8px; min-width: 100px; color: #111; }
+.ug-dd select { border-color: transparent; background: transparent; }
+.ug-gpa { width: 200px; margin: 0 0 24px 12px; border: 1px solid #c4c5c5; background: #f6f8f7; }
+.ug-gpa-h { display: flex; gap: 10px; align-items: baseline; padding: 8px 10px 6px; }
+.ug-gpa-h b { font-size: 12px; } .ug-gpa-h a { color: #3194d4; font-size: 10px; }
+.ug-gpa-row { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 0 8px; }
+.ug-gpa-row > div { display: flex; flex-direction: column; align-items: center; gap: 2px; border-left: 1px solid #c4c5c5; }
+.ug-gpa-row > div:first-child { border-left: 0; }
+.ug-gv { color: #3194d4; font-size: 13px; }
+.ug-gpa-row small { font-size: 9px; color: #5f6368; }
+.ug-work { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 0 6px 6px 6px; }
+.ug-work h2 { margin: 0; font-size: 14px; font-weight: 500; }
+.ug-search { position: relative; display: block; }
+.ug-search input { width: 340px; max-width: 100%; height: 22px; box-sizing: border-box; border: 1px solid #c4c5c5; padding: 0 22px 0 6px; font-size: 10px; background: #fff; color: #111; }
+.ug-search svg { position: absolute; right: 4px; top: 4px; }
+.ug-scroll { overflow-x: auto; background: #fff; }
+.ug-table { width: 100%; min-width: 1200px; border-collapse: collapse; table-layout: fixed; background: #fff; }
+.ug-table th { height: 32px; padding: 0 20px 0 8px; text-align: left; font: 400 11px 'Segoe UI', 'Noto Sans', system-ui, sans-serif; color: #111; cursor: pointer; white-space: nowrap; border-bottom: 1px solid #e3e5e6; position: relative; }
+.ug-table th .ug-sort { position: absolute; right: 6px; top: 10px; }
+.ug-table td { height: 31px; padding: 0 8px; font-size: 11px; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ug-table tbody tr:nth-child(even) { background: #eeeeef; }
+.ug-table .ugc-subject { width: 12%; } .ug-table .ugc-title { width: 14%; } .ug-table .ugc-campus { width: 7%; } .ug-table .ugc-midterm { width: 9%; }
+.ug-table .ugc-final { width: 11%; } .ug-table .ugc-attempted, .ug-table .ugc-earned { width: 8%; } .ug-table .ugc-gpaHours { width: 8%; }
+.ug-table .ugc-qualityPoints { width: 9%; } .ug-table .ugc-crn { width: 8%; } .ug-table .ugc-term { width: 7%; }
+.ug-grade { display: inline-grid; place-items: center; width: 38px; height: 38px; margin: -4px 0; border: 1px solid #151618; border-radius: 50%; background: #fff; font-size: 11px; }
+.ug-table tbody tr { height: 31px; }
+.ug-table td.ugc-final { overflow: visible; }
+.ug-none { text-align: center; color: #5f6368; padding: 22px !important; }
