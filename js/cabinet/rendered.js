@@ -12,6 +12,7 @@ import { esc, THEME_COLOR, ZOOMED_KEY } from '../ui.js';
 import { LOUPE_HTML, mountLoupe } from './loupe.js';
 import { createStack, TUNE } from './physics.js';
 import { snippetHTML } from './snippet.js';
+import { sound } from './sound.js';
 
 const DIR = new URL('../../assets/cabinet/', import.meta.url);
 const S = 700; // folder element pixels per cabinet unit (the cabinet is 1 unit wide)
@@ -255,6 +256,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     return null;
   }
   function point(i) {
+    if (i != null && i !== physics.hover) sound.tick(); // 5.1: paper riffle under the loupe
     physics.setHover(i);
     stage.classList.toggle('is-pointing', i != null);
     if (i != null) loupe.aim(els[i]);
@@ -322,6 +324,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     el.focus({ preventScroll: true }); // keyboard: Enter now opens it, Escape puts it back
     pulled = i;
     physics.setPulled(i);
+    sound.lift();
     stage.classList.add('is-pulled');
     stage.classList.remove('is-pointing');
     el.classList.add('is-pulled');
@@ -333,6 +336,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     els[i]?.classList.remove('is-pulled');
     pulled = null;
     physics.setPulled(null);
+    sound.drop();
     stage.classList.remove('is-pulled');
     return i;
   }
@@ -448,6 +452,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     const kf = zoomKeyframes(g);
     const opts = { duration: ZOOM.ms, easing: ZOOM.ease, fill: 'forwards' };
     const grow = ov.animate(kf.layer, opts);
+    sound.whoosh();
     ov.firstElementChild.animate(kf.snip, opts);
     stage.style.transformOrigin = `${g.cx}% ${g.cy}%`;
     stage.animate(kf.stage, opts);
@@ -485,6 +490,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     document.body.appendChild(ov);
     const kf = zoomKeyframes(g);
     const opts = { duration: ZOOM.ms - 100, easing: ZOOM.ease, fill: 'forwards', direction: 'reverse' };
+    sound.whoosh(true);
     const shrink = ov.animate(kf.layer, opts); // the new layer starts as the room (a seamless match for the veil), then shrinks
     ov.firstElementChild.animate(kf.snip, opts);
     stage.style.transformOrigin = `${g.cx}% ${g.cy}%`;
@@ -565,6 +571,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     // If the clip never starts (autoplay blocked, decode failure), skip straight to the open cabinet.
     timers.push(setTimeout(() => { if (clip.paused || clip.currentTime === 0) open(true); }, 2500));
     clip.addEventListener('ended', () => open(false));
+    timers.push(setTimeout(() => sound.drawer(), 1000)); // the drawer starts sliding 1 s in (silent unless sound is already unlocked)
     clip.addEventListener('error', () => open(true));
     clip.play().catch(() => open(true));
   } else if (first) {
