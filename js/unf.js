@@ -2,7 +2,7 @@
 // typed in by hand. One object kept in IndexedDB 'meta' under 'unf', on this device only and NEVER written to the outbox, because
 // this site is public. The calculations (GPA, progress rings) live in js/unf-gpa.js; this file is the shape and the storage.
 import { getSetting, setSetting, uid } from './store.js';
-import { termStart } from './gradebook.js';
+import { termKey as pureTermKey, termStartOf } from './unf-terms.js';
 
 const KEY = 'unf';
 
@@ -90,8 +90,9 @@ export async function saveUnf(data) {
   await setSetting(KEY, data);
 }
 
-/** "Fall 2026" -> a sortable start date (reuses the Gradebook's term parser). Terms with no parsable name sort last. */
-export const termKey = (name) => termStart(name) || '0000-00-00';
+/** "Fall 2026" -> a sortable start date. Unparsable names sort as the oldest. */
+export const termKey = pureTermKey;
+export { termStartOf };
 
 /** Newest term first, as View Grades lists them. Stable for equal keys. */
 export const termsNewestFirst = (terms) => terms.map((t, i) => [t, i]).sort((a, b) => termKey(b[0].name).localeCompare(termKey(a[0].name)) || a[1] - b[1]).map(([t]) => t);

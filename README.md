@@ -44,6 +44,7 @@ the lid makes a quick note, and the SOUND plate above the drawer switches sound 
   `(await import('/js/store.js')).setSetting('animations', false)` and reload.
 - **Offline:** the cabinet images, clips and scripts are in `sw.js`'s `SHELL`, so the home
   works with no connection after one online visit.
+- **GPA tests:** `node --test tests/unf-gpa.test.mjs` checks the School GPA math (made-up data).
 - **Tests:** `node tools/cabinet/test.mjs` runs the headless checks (needs `chromium` and
   Node 22 or later). Add `keyboard` or another word after it to run only matching checks.
 

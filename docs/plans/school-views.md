@@ -10,7 +10,7 @@ the way UNF calculates them.
 
 ## Status (2026-11-30)
 
-**2 of 13 steps done (15%).** 0.1 done (the format spec is `docs/plans/school-views-spec.md`), 1.1 done (`js/unf.js`). Next: **Sonnet** 1.2 (GPA engine), then 1.3 (the folder). Parked (the user will return to these): the month-by-month
+**3 of 13 steps done (23%).** 0.1 done (the format spec is `docs/plans/school-views-spec.md`), 1.1 done (`js/unf.js`), 1.2 done (`js/unf-gpa.js`). Next: **Sonnet** 1.3 (the folder), then Phase 2 (the edit screens). Parked (the user will return to these): the month-by-month
 whiteboard board, linking this to the Gradebook, the missing Summer 2026 courses, the planned terms to Fall 2027, the expanded
 Degree Works print.
 
@@ -64,7 +64,7 @@ Stored as one object under `unf`:
 ## Phase 1 — Data and the UNF engine
 
 - [x] `Sonnet` **1.1 Data module:** `js/unf.js` with the model above, load/save to `meta` `unf` (never the outbox), empty defaults.
-- [ ] `Sonnet` **1.2 GPA engine:** UNF scale, GPA hours, quality points, term GPA, cumulative GPA, "if final" prospective GPA by month,
+- [x] `Sonnet` **1.2 GPA engine:** UNF scale, GPA hours, quality points, term GPA, cumulative GPA, "if final" prospective GPA by month,
   Degree Works ring values (credits earned ÷ 120, requirements met ÷ total). Plain node test file with made-up data covering W/NG/P,
   an F, a repeat and a 4-credit course.
 - [ ] `Sonnet` **1.3 The folder:** a vault `unf` (num 05.2, parent `school`, theme `unf`, no notes) with the "added later" migration, a
@@ -108,6 +108,7 @@ little room for taste. Switch with `/model` before 3.4, and back for anything af
 
 - Repeat rule: when a course is retaken, does UNF replace the first grade or average both? The engine will do what the user confirms.
 - Courses taken in Summer 2026 are missing from View Grades; the user is looking into why. Add them when they know.
+- Rounding: UNF may truncate instead of rounding (one value the user wrote down, 2.74, is 2.7452 exactly; the engine rounds to 2.75). Typed official GPAs always win on screen, so this only matters for calculated ones. Ask the user which UNF does.
 - Planned terms (Spring 2027 on): the user will list them later.
 - Degree Works print with every section expanded, so each requirement's course rows can be filled in exactly.
 - Whiteboard month board: the clean look or the marker-on-white look; where it sits (inside this folder or next to it); whether it feeds
@@ -126,3 +127,4 @@ update **Status** (% done, current step, what's left) and add a tweak-log line i
   prospective until finals post). Parked: month board, Gradebook link, Summer 2026 courses, planned terms, expanded Degree Works print.
 - 2026-11-30: 0.1 done. Wrote `docs/plans/school-views-spec.md` (View Grades table, Degree Evaluation header/tabs/panel/audit blocks/icons/legend, Schedule grid; colours sampled from the screenshots, no personal values). Findings that change the build: (1) the schedule reference lists a day's cards in registration order, NOT by time (a 6 PM class sits above a 4:30 PM one), so the default is entry order with an optional sort; (2) the newer Degree Works screenshot has a different header (Student ID/Name/Program fields, Academic and What-If tabs, Format select) than the older PDF, so the newer one is the spec; (3) the older print collapses each requirement's course rows, still needed from the user; (4) View Grades orders newest term first, courses within a term in listed order. Still not shown: the What-If tab, hover states, phone layouts.
 - 2026-11-30: 1.1 done. `js/unf.js`: `emptyUnf()` (header in Degree Works print order, typed-over ring and official GPA values, `degreeCreditsTotal` 120, terms, requirements, schedule), factories `newTerm/newCourse/newRequirement/newRow/newMeeting`, `normalizeUnf` (fills anything missing), `loadUnf/saveUnf` over `meta` key `unf` (checked: the outbox count stayed 0 after a save), `termsNewestFirst`, `allCourses`, `subjectCell` (`ABC 1234, 0`), `codeNoSpace` (`ABC1234`). Course attempted/earned/GPA hours/quality points are `null` = calculate from the grade, a number = typed over to match UNF. In-progress letters live in `course.prospective['YYYY-MM']`.
+- 2026-11-30: 1.2 done. `js/unf-gpa.js` (pure, no storage) + `js/unf-terms.js` (term keys): UNF scale, `courseNumbers` (attempted/earned/GPA hours/quality points, typed-over values win), `termSummary`, `cumulative` (optionally through a term), `cumulativeByTerm`, `prospective(data, 'YYYY-MM')` (in-progress letters carried forward month to month; never written back; courses with no letter listed in `missing`), `creditsPercent`, `requirementsPercent`, and `supersededIds` for retakes with a policy switch: `'all'` (every attempt counts, the default) or `'replace'` (only the latest counts), because UNF's rule is still unconfirmed. `tests/unf-gpa.test.mjs` (`node --test tests/unf-gpa.test.mjs`, made-up data): 9 tests pass. Checked against the real transcript with a throwaway script kept outside the repo (~/.cache/vaults-work/unf-real-check.mjs): 55 GPA hours, 166.10 quality points, 3.02, and every term's quality points match View Grades. Cumulative by term: 2.88, 3.04, 2.75 (2.7452), 2.89, 3.02.
