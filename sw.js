@@ -1,0 +1,67 @@
+// Service worker: keeps a copy of the app so it opens with no connection.
+// App files: served from the cache at once, refreshed in the background
+// (changes show on the next open). Fonts: cached the first time they load.
+const VERSION = 'v1';
+const APP_CACHE = `app-${VERSION}`;
+const FONT_CACHE = 'fonts-v1';
+
+const SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './css/base.css',
+  './css/drawer.css',
+  './css/writing.css',
+  './css/youtube.css',
+  './css/business.css',
+  './css/music.css',
+  './js/app.js',
+  './js/db.js',
+  './js/store.js',
+  './js/ui.js',
+  './js/editor.js',
+  './js/recorder.js',
+  './js/spotify.js',
+  './js/views/drawer.js',
+  './js/views/writing.js',
+  './js/views/youtube.js',
+  './js/views/business.js',
+  './js/views/music.js',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(APP_CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== APP_CACHE && k !== FONT_CACHE) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+async function staleWhileRevalidate(cacheName, request, fallbackUrl) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request, { ignoreSearch: true })
+    || (fallbackUrl && await cache.match(fallbackUrl));
+  const fresh = fetch(request).then((res) => {
+    if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone());
+    return res;
+  }).catch(() => null);
+  return cached || (await fresh) || new Response('Offline', { status: 503 });
+}
+
+self.addEventListener('fetch', (e) => {
+  const { request } = e;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin === self.location.origin) {
+    e.respondWith(staleWhileRevalidate(APP_CACHE, request, request.mode === 'navigate' ? './index.html' : null));
+  } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(staleWhileRevalidate(FONT_CACHE, request));
+  }
+  // Everything else (GitHub, Spotify) goes straight to the network.
+});

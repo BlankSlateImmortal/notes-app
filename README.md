@@ -1,0 +1,50 @@
+# Vaults (working name)
+
+A personal notes app. Notes live in vaults, and each vault has its own room
+(look and tools). It works offline and installs like an app (PWA).
+
+No build step: plain HTML, CSS and JavaScript modules. GitHub Pages can serve
+the folder as it is.
+
+## Run it locally
+
+    python3 -m http.server 8765 --bind 127.0.0.1
+
+Open http://127.0.0.1:8765/. Use `127.0.0.1`, not `localhost`: Spotify only
+accepts the loopback IP as a redirect address.
+
+## The rooms
+
+| Vault | Look | Tools |
+|---|---|---|
+| Drawer (home) | card-catalog drawer, a folder tab per vault | search every vault, quick note, new vault, recent notes |
+| Writing (+ TV shows, Movies, new vaults) | 1-bit pixel windows | rich text, images, voice memos, send to another vault |
+| YouTube | peach + cream retro windows | idea → script → film → edit → posted pipeline, thumbnail, voice memo, progress, upload countdown |
+| Business | grey grid paper, mono | entries with notes, Money/Want/Time verdict, plan checklist, links, map view |
+| Music | dark recording session | songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer |
+
+## Where things are stored
+
+Everything is kept on the device in IndexedDB (notes, images, audio,
+settings). Every change is also written to an `outbox` store, ready for
+GitHub sync, which is not built yet. Until then, notes exist only in the
+browser they were written in.
+
+`sw.js` caches the app and fonts so it opens with no connection. When you
+change a file, add it to `SHELL` in `sw.js` if it is new, and bump `VERSION`
+so installed copies pick up the change.
+
+## Spotify
+
+Music → playlist → SET UP SPOTIFY. Make a free app at
+developer.spotify.com, add the address shown as a Redirect URI, and paste the
+Client ID. Offline bounces wait in a queue and send when you reconnect.
+
+## Files
+
+- `js/app.js`: address → room, theme, service worker, Spotify return
+- `js/store.js` / `js/db.js`: vaults, notes, attachments, settings, outbox
+- `js/editor.js`: shared rich-text editor (autosave, images, cleaning pasted HTML)
+- `js/recorder.js`: voice memos
+- `js/spotify.js`: PKCE sign-in, playlist bounce, offline queue
+- `js/views/*.js` + `css/*.css`: one per room
