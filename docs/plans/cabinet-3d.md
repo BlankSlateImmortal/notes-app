@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-11-29)
 
-**10 of 29 steps done (34%).** Phase 0, Phase 1 and 2.1 (loupe) done. Cabinet restyled from the user's reference photos (2026-11-30). Next: **Opus** 2.2 (folder physics), 3.1, 4.1, 5.1; then the Sonnet batch.
+**10 of 29 steps done (34%).** Phase 0, Phase 1 and 2.1 (loupe) done. Cabinet restyled from the user's reference photos (2026-11-30). Next: **Phase 1B** (Blender-rendered cabinet, Opus 1B.1 first), then **Opus** 2.2 (folder physics), 3.1, 4.1, 5.1; then the Sonnet batch.
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -110,6 +110,22 @@ Switching: `/model` in Claude Code. The model on a step tells the user before st
   recent notes appear around the cabinet once it's open.
 - [x] `Sonnet` **1.4** A **plain fallback** (today's drawer) when the 3D can't run or the user turns animations off, with the same features.
 
+## Phase 1B — Blender-rendered cabinet (user's choice, 2026-11-30)
+
+The cabinet body, drawers and the opening become Blender renders; the folders, loupe and everything clickable stay live HTML.
+Source: `tools/cabinet/build_cabinet.py` (to move into the repo from ~/.cache/vaults-work/blender), rendered headless with
+`blender -b --factory-startup --python tools/cabinet/build_cabinet.py -- <out.png> <samples>`.
+
+- [ ] `Opus` **1B.1 Layers:** render the open cabinet as two transparent layers from the fixed camera: **back** (body, drawer interior,
+  lower drawer) and **front** (the open drawer's front panel and near side wall). HTML folders sit between them.
+- [ ] `Sonnet` **1B.2 Folder slots:** the script exports each slot's four screen corners (and the tab strip) as JSON; the page maps each
+  HTML folder onto its slot with a `matrix3d` homography, so the live folders line up exactly with the render. Hover lift = move along the slot's up vector.
+- [ ] `Opus` **1B.3 Opening clip:** render the space approach + drawer pull as an image sequence / short video (WebM + fallback), ending
+  on the exact frame of the still layers; the folders rise in HTML after the last frame. Tap to skip jumps to the still.
+- [ ] `Sonnet` **1B.4 Sizes + offline:** 1× / 2× WebP layers for phone and desktop, a phone camera variant if the desktop angle crowds
+  the tabs, all files in `sw.js` SHELL; budget ≤ 600 KB for the home's renders.
+- [ ] `Haiku` **1B.5** Keep the CSS cabinet as the fallback when images fail to load (and for reduced motion, already the plain drawer).
+
 ## Phase 2 — The finger and the folders
 
 - [x] `Opus` **2.1** The finger rests by the folders and **follows the pointer** along the tabs (mouse hover), easing between folders.
@@ -179,3 +195,4 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 - 2026-11-30: cabinet restyled from the user's reference photos (~/Downloads/notes-ref/cabinet/cab1.jpg, cab2.jpg: classic steel filing cabinets). User: keep it **2 drawers tall, not 4**. Borrowed: deep body (depth 1.2× width), drawer fronts standing proud with dark seams and visible thickness, rectangular chrome label frame + slim bar handle on standoffs, lid lip, dark plinth, slide rails on the open drawer. Kept the ink outlines (steel + illustrated mix).
 - 2026-11-30: user asked about Fable/Blender; chose option 1 (Blender-rendered cabinet + live HTML folders). Test render made headless (Blender 5.2, Cycles, Freestyle ink): script + render in ~/.cache/vaults-work/blender/ (build_cabinet.py, cab-test.png/.blend, compare.png). Awaiting the user's verdict vs the CSS version.
 
+- 2026-11-30: Blender pass 2 (thicker ink, folders hold exact colours, closer framing, overlapping panels fixed) → user: **go with Blender**. Added Phase 1B (layers, folder slots via homography, opening clip, sizes/offline, CSS fallback). Renders in ~/.cache/vaults-work/blender (cab-test2.png, compare2.png).
