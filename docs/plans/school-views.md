@@ -1,0 +1,125 @@
+# School: exact UNF views — action plan
+
+Adds a folder inside School (next to Gradebook) that reproduces three UNF pages **exactly** — the Degree Works "Degree Evaluation"
+(Student View), the "View Grades" table and the class schedule — so the user can compare it with the real sites side by side and copy
+numbers across without getting lost. Everything is typed in by hand (an edit side, like the Gradebook), and the numbers are calculated
+the way UNF calculates them.
+
+> **`docs/` is public**, like the whole repo. No grades, names, student numbers or course lists in this file, in tests or in examples.
+> The user's references live in `~/Downloads/notes-ref/SChool/` and never go into the repo.
+
+## Status (2026-11-30)
+
+**0 of 13 steps done (0%).** Plan written, nothing built. Next: **Sonnet** 0.1. Parked (the user will return to these): the month-by-month
+whiteboard board, linking this to the Gradebook, the missing Summer 2026 courses, the planned terms to Fall 2027, the expanded
+Degree Works print.
+
+## What the user asked for (2026-11-30)
+
+- The site should look **exactly** like (1) Ellucian Degree Works and (2) UNF "View Grades", plus (3) a schedule view in the existing
+  blue-card layout. "The more exact they look the better", so copying data across is easy.
+- Built as **a folder within School**; School itself (https://blankslateimmortal.github.io/notes-app/#/v/school) stays as it is for now.
+- **An edit portion like the Gradebook**: the user inputs everything by hand. (No paste/import; the user chose hand entry.)
+- GPA: show **both** term and cumulative, calculated correctly. Month-by-month numbers are **prospective** (what the GPA would be if the
+  current letters were final). They are not official until finals post and the user updates View Grades and Degree Works.
+- Degree Works requirement rows show how many are needed and the credits each course provides.
+- Whiteboard layout (Jan/Feb/Mar columns, GPA row, term timeline) comes later; so do the Gradebook link and the planned courses.
+
+## Rules that decide the design
+
+1. **Exact formats.** Same field names, order, labels, badges (NOT MET / MET), progress rings, circled final grades, column set and
+   blue schedule cards as the references. When in doubt, copy the reference; don't redesign.
+2. **Private by construction.** Data lives in IndexedDB `meta` key `unf` on the device, like the Gradebook. It is never written to the
+   `outbox`, so it can never reach the public repo through GitHub sync. Tests use made-up data. The fixed catalog text of the
+   Degree Works sections (titles, rules, "credits required") may ship in the app; anything personal does not.
+3. **UNF's own math, not the app's.** UNF scale: A 4.0, A- 3.7, B+ 3.3, B 3.0, B- 2.7, C+ 2.3, C 2.0, C- 1.7, D+ 1.3, D 1.0, D- 0.7, F 0.
+   (The Gradebook's `SCALE` uses 3.67/3.33; leave it alone, UNF gets its own table.) W, NG, NC, P and S stay out of GPA hours; F counts.
+   Quality points = grade points × GPA hours. GPA = quality points ÷ GPA hours. A repeated course follows UNF's repeat rule once the user
+   confirms it (open question: replace the old grade or average).
+4. **Official vs prospective** is always visible: prospective numbers carry a "prospective" label and never overwrite an official grade.
+   A course goes official only when the user enters its final grade.
+5. **Checked against real numbers.** The engine must reproduce what UNF shows for the user's own data (checked locally from a file kept
+   outside the repo, never committed), and a made-up dataset covers the same rules in the repo's tests.
+
+## Data model (step 1.1)
+
+Stored as one object under `unf`:
+
+- `header`: the Degree Works top block (student ID, name, program, level, classification, major, degree, college, combined GPA, advisor,
+  academic standing, cohort, cohort term, graduation deadline, matriculation term, athlete, honors, international), plus the two ring values.
+- `terms[]`: `{ name, status: 'completed' | 'inprogress' | 'planned', courses[] }`.
+- course: `{ subject, number, title, campus, credits, midterm, final, attempted, earned, gpaHours, crn, repeat, prospective: { 'YYYY-MM': letter } }`.
+  Attempted, earned, GPA hours and quality points are calculated from the grade by default and can be typed over to match UNF exactly.
+- `requirements[]`: Degree Works sections `{ title, status, creditsRequired, creditsApplied, catalogTerm, gpa, note, rows[] }`, each row
+  `{ label, state: 'met' | 'notmet' | 'inprogress', course? }`, plus the "Credits NOT required for total hours" and "Insufficient" lists.
+- `schedule[]`: `{ code, title, days[], start, end, building, room, online }`.
+
+## Phase 0 — Capture the formats
+
+- [ ] `Sonnet` **0.1 Field list:** from the five references, write down (here, with no personal values) each page's exact fields, column order,
+  labels, badge text, ring and legend wording, and the visual measurements that matter (colours, row stripes, circle size, card width).
+  Use that as the spec for Phase 3. Ask the user only for anything a screenshot doesn't show (hover states, the What-If tab).
+
+## Phase 1 — Data and the UNF engine
+
+- [ ] `Sonnet` **1.1 Data module:** `js/unf.js` with the model above, load/save to `meta` `unf` (never the outbox), empty defaults.
+- [ ] `Sonnet` **1.2 GPA engine:** UNF scale, GPA hours, quality points, term GPA, cumulative GPA, "if final" prospective GPA by month,
+  Degree Works ring values (credits earned ÷ 120, requirements met ÷ total). Plain node test file with made-up data covering W/NG/P,
+  an F, a repeat and a 4-credit course.
+- [ ] `Sonnet` **1.3 The folder:** a vault `unf` (num 05.2, parent `school`, theme `unf`, no notes) with the "added later" migration, a
+  cabinet card line, the route in `app.js` and its colour; School's own dashboard unchanged.
+
+## Phase 2 — The edit side (like the Gradebook)
+
+- [ ] `Sonnet` **2.1 Terms and courses:** add/edit terms and course rows (code, title, campus, credits, midterm, final, CRN, repeat), mark a term
+  completed / in progress / planned. Saves as you type, "Saved on this device".
+- [ ] `Sonnet` **2.2 Degree Works editor:** header fields, requirement sections and their rows. A row can point at a transcript course, and then
+  its ✓ / ○ and the section's credits applied follow that course by default.
+- [ ] `Sonnet` **2.3 Schedule editor:** meetings with days, times, building/room or "Distance Learning / Online".
+- [ ] `Sonnet` **2.4 Prospective grades:** per in-progress course, a letter for each month of the term; an "Official" action that moves a final
+  grade into the course and ends its prospective months.
+
+## Phase 3 — The exact views
+
+- [ ] `Sonnet` **3.1 View Grades:** the UNF table (columns as in the reference, circled final grades, GPA Summary box with All Terms /
+  Institutional / Transfer / Overall, term and level filters, search).
+- [ ] `Sonnet` **3.2 Degree Evaluation:** Student View: the header block, Academic / What-If tabs, Degree progress rings, section blocks with
+  badges and rows, "Credits NOT required for total hours", "Insufficient", the legend.
+- [ ] `Sonnet` **3.3 Schedule:** Mon–Fri header, blue cards with code, title, time and 📍 building / room (or Online).
+- [ ] `Opus` **3.4 Fidelity pass:** put each view next to its reference screenshot at the same width and fix every difference that matters.
+
+## Phase 4 — Close
+
+- [ ] `Haiku` **4.1** Cache list and version bump in `sw.js`, a short README section, tick this plan.
+
+## Which model
+
+| Model | Steps |
+|---|---|
+| Haiku 5.5 | 4.1 |
+| Sonnet 5.5 | 0.1, 1.1, 1.2, 1.3, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3 |
+| Opus 5.5 | 3.4 (matching a reference by eye is a judgment call) |
+
+Tally: Sonnet 11, Opus 1, Haiku 1. Doing the Sonnet steps on Opus would cost about twice as much with no gain: the references leave
+little room for taste. Switch with `/model` before 3.4, and back for anything after.
+
+## Open questions (the user will come back to these)
+
+- Repeat rule: when a course is retaken, does UNF replace the first grade or average both? The engine will do what the user confirms.
+- Courses taken in Summer 2026 are missing from View Grades; the user is looking into why. Add them when they know.
+- Planned terms (Spring 2027 on): the user will list them later.
+- Degree Works print with every section expanded, so each requirement's course rows can be filled in exactly.
+- Whiteboard month board: the clean look or the marker-on-white look; where it sits (inside this folder or next to it); whether it feeds
+  from the Gradebook's assignments or from typed letters.
+- The What-If tab in the reference could host the prospective GPA. Not decided.
+
+## Resume protocol
+
+On "go" or "G": read this file, `git log` since the last ticked step and any tweak-log lines; say what changed since the plan was written
+and whether it affects later steps; check the model matches the next step (see Which model); then continue. After each step: tick it,
+update **Status** (% done, current step, what's left) and add a tweak-log line if the user changed something along the way.
+
+## Tweak log
+
+- 2026-11-30: plan written from the user's five references and answers (hand entry, folder inside School, exact formats, both GPAs,
+  prospective until finals post). Parked: month board, Gradebook link, Summer 2026 courses, planned terms, expanded Degree Works print.
