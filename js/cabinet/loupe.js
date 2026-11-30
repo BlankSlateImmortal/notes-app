@@ -7,8 +7,12 @@ export const LOUPE_HTML = `
       <span class="cab-loupe-glass"><span class="cab-loupe-text"><b></b><span></span></span></span>
     </div>`;
 
-/** `isSettled()` says whether folders may be pointed at yet. Returns { show(), rest(), destroy() }. */
-export function mountLoupe(stage, list, isSettled) {
+/**
+ * `isSettled()` says whether folders may be pointed at yet. With `manual`, the caller decides which folder is pointed at and
+ * calls aim(folder) (the rendered cabinet does, from its physics hit test); otherwise the loupe follows pointerover itself.
+ * Returns { show(), rest(), aim(folder), destroy() }.
+ */
+export function mountLoupe(stage, list, isSettled, { manual = false } = {}) {
   const loupe = stage.querySelector('.cab-loupe');
   const lText = loupe.querySelector('.cab-loupe-text');
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -44,8 +48,10 @@ export function mountLoupe(stage, list, isSettled) {
     if (still < 30) raf = requestAnimationFrame(follow);
   }
   const pick = (e) => { const f = e.target.closest?.('.cab-folder'); if (f && isSettled()) aimAt(f); };
-  list.addEventListener('pointerover', pick);
-  list.addEventListener('focusin', pick);
+  if (!manual) {
+    list.addEventListener('pointerover', pick);
+    list.addEventListener('focusin', pick);
+  }
   const rest = () => {
     const all = list.querySelectorAll('.cab-folder:not(.cab-folder--new)');
     if (all.length) { target = null; aimAt(all[all.length - 1]); }
@@ -55,6 +61,7 @@ export function mountLoupe(stage, list, isSettled) {
   return {
     show() { stage.classList.add('has-loupe'); rest(); },
     rest,
+    aim: (folder) => { if (isSettled()) aimAt(folder); },
     destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); },
   };
 }

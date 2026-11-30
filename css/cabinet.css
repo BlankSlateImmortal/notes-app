@@ -296,5 +296,6 @@ body[data-home="space"]:not(.cab-ready) .d-inside { opacity: 0; transform: trans
 /* the folders rise out of the drawer once the clip ends, back to front */
 .cabr:not(.is-open) .cabr-lift { opacity: 0; transform: translateY(60px); }
 .cabr:not(.is-settled) .cabr-lift { transition-delay: calc(var(--i) * 55ms); }
-.cabr.is-settled .cab-folder:hover .cabr-lift, .cabr.is-settled .cab-folder:focus-visible .cabr-lift { transform: translateY(-60px); }
+/* 2.2: pointing, lift and lean are springs in js/cabinet/physics.js, written straight into each folder's matrix3d */
+.cabr.is-settled.is-pointing { cursor: pointer; }
 .cabr .cab-folder:focus-visible .cab-tab { box-shadow: 0 0 0 5px #f5e663; }
