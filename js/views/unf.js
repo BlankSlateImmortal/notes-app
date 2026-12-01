@@ -13,13 +13,14 @@ import { renderGrades } from './unf-grades.js';
 import { renderDegree as renderEvaluation } from './unf-degree.js';
 import { renderSchedule } from './unf-schedule.js';
 
-// Each UNF page is its own paper in the School folder (vault.page); Edit lives under the Degree Evaluation paper (#/v/unf/edit).
-const TABS = [['grades', 'View Grades', '#/v/unf-grades'], ['schedule', 'Schedule', '#/v/unf-schedule'], ['', 'Degree Evaluation', '#/v/unf'], ['edit', 'Edit', '#/v/unf/edit']];
+// Each UNF page is its own paper in the School folder (vault.page: 'grades' | 'schedule' | '' Degree Evaluation | 'edit'), so a page
+// shows only itself: no tabs to the others. The edit pages' own links use #/v/unf/edit… (the unf vault still answers them).
+const TABS = [['grades', 'View Grades'], ['schedule', 'Schedule'], ['', 'Degree Evaluation']];
 const SOON = { schedule: ['Schedule', '3.3'] };
 
 export async function render(root, { vault, noteId }) {
   const base = '#/v/unf'; // the edit pages and their links always live under the Degree Evaluation paper
-  const key = noteId || '';
+  const key = noteId || (vault.page === 'edit' ? 'edit' : '');
   const page = key.startsWith('edit') ? 'edit' : (vault.page != null && vault.page !== '' ? vault.page : (TABS.some(([k]) => k === key) ? key : ''));
   const data = await loadUnf();
   let dirty = false;
@@ -34,7 +35,6 @@ export async function render(root, { vault, noteId }) {
       <b>School</b>
       <span class="unf-saved" id="unf-saved" aria-live="polite">${syncOn ? 'syncing…' : 'on this device only'}</span>
     </div>
-    <nav class="unf-tabs" aria-label="UNF pages">${TABS.map(([k, l, h]) => `<a href="${h}"${k === page ? ' class="is-on" aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>
     <main class="unf-body" id="unf-main"></main>
   </div>`;
   const main = root.querySelector('#unf-main');

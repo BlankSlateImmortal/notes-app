@@ -5,7 +5,7 @@ import { peekOf } from './snippet.js';
 import { loadUnf } from '../unf.js';
 import { cumulative, creditsPercent } from '../unf-gpa.js';
 import { requirementsPercent } from '../unf-dw.js';
-import { unfToDashboard } from '../unf-dashboard.js';
+import { unfToDashboard, isDemoCanvas } from '../unf-dashboard.js';
 import { listVaults, allNotes, pendingCount, bus, holdsNotes, getSetting, setSetting } from '../store.js';
 
 const href = (v) => v.external || `#/v/${encodeURIComponent(v.id)}`;
@@ -14,7 +14,7 @@ function describe(v, counts, byVault) {
   const n = counts[v.id] || 0;
   const meta = v.external ? 'opens your Epitaph site ↗'
     : v.theme === 'grades' ? 'courses · GPA · assignments'
-      : v.theme === 'unf' ? ({ grades: 'UNF View Grades', schedule: 'this term, week by week' }[v.page] || 'Degree Works, Student View')
+      : v.theme === 'unf' ? ({ grades: 'UNF View Grades', schedule: 'this term, week by week', edit: 'terms, courses, Degree Works, sync' }[v.page] || 'Degree Works, Student View')
         : `${n} note${n === 1 ? '' : 's'}`;
   return {
     id: v.id, name: v.name, paperName: v.paperName || null, page: v.page ?? null, num: v.num, theme: v.theme || null, href: href(v),
@@ -53,7 +53,7 @@ async function gradePeeks() {
     };
     const active = (D?.courses || []).filter((c) => c.state === 'active');
     const g = gpaOf(D);
-    out.school = D ? { courses: (D.courses || []).length, active: active.length, gpa: g?.gpa ?? null, gpaLabel: g?.label || '', source: imported ? 'Canvas + UNF' : 'UNF record' } : { courses: 0, active: 0, gpa: null };
+    out.school = D ? { courses: (D.courses || []).length, active: active.length, gpa: g?.gpa ?? null, gpaLabel: g?.label || '', source: imported && !isDemoCanvas(imported) ? 'Canvas + UNF' : 'UNF record' } : { courses: 0, active: 0, gpa: null };
     out.unf = {
       terms: u.terms.length, courses: u.terms.reduce((n, t) => n + t.courses.length, 0), gpa: cumulative(u).gpa,
       requirements: requirementsPercent(u), credits: creditsPercent(u), classes: u.schedule.length,

@@ -16,7 +16,14 @@ function latestLetter(c) {
   return ks.length ? normGrade(c.prospective[ks[ks.length - 1]]) : null;
 }
 
-export function unfToDashboard(unf, canvas = null) {
+/**
+ * True for the made-up sample grades (the in-app "Try it with demo data" or canvas_grades.py --demo): both are stamped
+ * 2026-11-29T20:27:08-05:00, or carry demo: true. They must never mix into the real record (a fake C+ in Data Structures).
+ */
+export const isDemoCanvas = (d) => !!d && (d.demo === true || d.generated_at === '2026-11-29T20:27:08-05:00');
+
+export function unfToDashboard(unf, canvasIn = null) {
+  const canvas = isDemoCanvas(canvasIn) ? null : canvasIn;
   if (!unf || !unf.terms.length) return canvas || null;
   const fromCanvas = new Map((canvas?.courses || []).map((c) => [codeKey(c.code || c.name), c]));
   const chrono = [...unf.terms].sort((a, b) => termKey(a.name).localeCompare(termKey(b.name)));

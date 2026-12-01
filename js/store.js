@@ -21,14 +21,15 @@ const DEFAULT_VAULTS = [
   { id: 'unf-grades', name: 'Grades', num: '05.1', order: 9, theme: 'unf', page: 'grades', parent: 'school', noNotes: true },
   { id: 'unf-schedule', name: 'Schedule', num: '05.2', order: 10, theme: 'unf', page: 'schedule', parent: 'school', noNotes: true },
   { id: 'unf', name: 'Degree Evaluation', num: '05.3', order: 11, theme: 'unf', page: '', parent: 'school', noNotes: true },
+  { id: 'unf-edit', name: 'Edit', num: '05.4', order: 12, theme: 'unf', page: 'edit', parent: 'school', noNotes: true },
 ];
 
 // Vaults added after a device was first set up, so existing installs get them too.
-const ADDED_LATER = ['school', 'unf-grades', 'unf-schedule', 'unf'];
+const ADDED_LATER = ['school', 'unf-grades', 'unf-schedule', 'unf', 'unf-edit'];
 // Vaults taken out later. Only the folder card goes: what was typed in them stays in 'meta' on the device.
 const REMOVED_LATER = ['gradebook'];
 // Built-in vaults whose name, place or page changed after devices were set up (2026-12-01: School split into papers).
-const RESHAPED = ['school', 'unf-grades', 'unf-schedule', 'unf'];
+const RESHAPED = ['school', 'unf-grades', 'unf-schedule', 'unf', 'unf-edit'];
 
 /** True for vaults that can't hold notes (an external site, or a dashboard like School). */
 export const holdsNotes = (v) => !v.external && !v.noNotes;
@@ -60,7 +61,7 @@ export async function ensureVaults() {
     const v = DEFAULT_VAULTS.find((x) => x.id === id);
     await db.put('vaults', { ...v, order: order + (++added) });
   }
-  // keep the School papers in the order Canvas, Grades, Schedule, Degree Evaluation, right after School
+  // keep the School papers in the order Canvas, Grades, Schedule, Degree Evaluation, Edit, right after School
   const school = (await db.get('vaults', 'school'));
   if (school) {
     let k = 0;

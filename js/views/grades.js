@@ -5,7 +5,7 @@
 // Pages: #/v/<vault> (home), …/courses, …/assignments, …/months, …/terms, …/course-<id>.
 import { getSetting, setSetting } from '../store.js';
 import { loadUnf } from '../unf.js';
-import { unfToDashboard } from '../unf-dashboard.js';
+import { unfToDashboard, isDemoCanvas } from '../unf-dashboard.js';
 import { pickFile, toast } from '../ui.js';
 
 const DATA_KEY = 'grades-data';
@@ -49,7 +49,8 @@ export async function importGrades() {
 
 export async function render(root, { vault, noteId }) {
   const base = `#/v/${encodeURIComponent(vault.id)}`;
-  const imported = await getSetting(DATA_KEY, null);
+  const stored = await getSetting(DATA_KEY, null);
+  const imported = isDemoCanvas(stored) ? null : stored; // sample data from the old demo button is ignored
   const D = unfToDashboard(await loadUnf(), imported);
   const BOOK = '#/v/unf/edit';
   const TITLE = vault.paperName || vault.name;
@@ -94,7 +95,7 @@ export async function render(root, { vault, noteId }) {
       const res = await fetch('data/grades-demo.json');
       const d = await res.json();
       if (!validGrades(d)) throw new Error('bad demo');
-      await setSetting(DATA_KEY, d);
+      await setSetting(DATA_KEY, { ...d, demo: true });
       toast('Loaded demo grades (fake data). Import your own grades.json to replace them.');
       render(root, { vault, noteId: null });
     } catch (e) { toast('Could not load the demo. It needs a connection the first time.'); }

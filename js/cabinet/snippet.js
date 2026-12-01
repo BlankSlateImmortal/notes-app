@@ -95,6 +95,7 @@ const SPECIAL = {
     const body = {
       grades: [`<b>${gpa}</b><span>${g.gpa != null ? 'GPA · institutional' : 'no grades yet'}</span>`, g.courses ? `${plural(g.courses, 'course')} in ${plural(g.terms || 0, 'term')}` : 'Terms and courses, typed in.'],
       schedule: [`<b>${g.classes || 0}</b><span>${(g.classes || 0) === 1 ? 'class' : 'classes'} this term</span>`, 'Monday to Friday, as UNF shows it.'],
+      edit: [`<b>${g.courses || 0}</b><span>courses typed in</span>`, 'Terms and courses, Degree Works, schedule, prospective grades, sync.'],
     }[f.page] || [`<b>${g.requirements ?? '–'}%</b><span>requirements · ${g.credits ?? '–'}% credits</span>`, `Institutional GPA ${gpa}`];
     return `
     <div class="sn sn--unf">
