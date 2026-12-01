@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v24';
+const VERSION = 'v25';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -74,7 +74,8 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(APP_CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's HTTP cache (GitHub Pages says max-age=600), so a new version never caches old files
+  e.waitUntil(caches.open(APP_CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -88,7 +89,7 @@ async function staleWhileRevalidate(cacheName, request, fallbackUrl) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request, { ignoreSearch: true })
     || (fallbackUrl && await cache.match(fallbackUrl));
-  const fresh = fetch(request).then((res) => {
+  const fresh = fetch(request, cacheName === APP_CACHE ? { cache: 'no-cache' } : undefined).then((res) => {
     if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone());
     return res;
   }).catch(() => null);
