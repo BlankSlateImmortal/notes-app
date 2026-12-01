@@ -67,3 +67,17 @@ test('a full export replaces everything', () => {
   assert.equal(e.header.name, '');
   assert.equal(e.terms.length, 2);
 });
+
+test('a course entered as TBD gets its real code by matchTitle, header and schedule come in', () => {
+  const d = emptyUnf(); importUnf(d, file());
+  importUnf(d, { kind: 'vaults-unf',
+    header: { studentId: 'X1', gradesName: 'Made Up' },
+    terms: [{ name: 'Spring 2021', courses: [{ subject: 'QQQ', number: '4000', title: 'Real title', matchTitle: 'Mystery one', needsConfirm: '' }] }],
+    schedule: [{ code: 'QQQ4000', title: 'Real title', days: ['M'], start: '09:00', end: '10:15' }] });
+  const t = d.terms[1];
+  assert.equal(t.courses.length, 3); // renamed, not added
+  assert.equal(t.courses[1].subject, 'QQQ');
+  assert.equal(t.courses[1].matchTitle, undefined);
+  assert.equal(d.header.studentId, 'X1');
+  assert.equal(d.schedule.length, 1);
+});

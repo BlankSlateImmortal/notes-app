@@ -101,18 +101,19 @@ body[data-theme="unf"] {
 .ug-crumb a { color: #3194d4; font-size: 13px; text-decoration: none; }
 .ug-link { color: #316699; text-decoration: none; }
 .ug-page { padding: 6px 0 0; }
-.ug-title { margin: 0 0 13px 18px; font-size: 14px; font-weight: 700; line-height: 18px; }
+.ug-title { margin: 0 0 12px; padding: 0 18px 9px; border-bottom: 1px solid #e2e4e3; font-size: 14px; font-weight: 700; line-height: 18px; }
 .ug-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 0 0 16px 6px; }
 .ug-dd select, .ug-level { height: 22px; border: 1px solid #8f8f8f; border-radius: 2px; background: #fff; font: 700 11px 'Open Sans', 'Segoe UI', system-ui, sans-serif; padding: 0 4px; color: #111; }
 .ug-dd select { border-color: transparent; background: transparent; min-width: 80px; }
-.ug-gpa { width: 199px; height: 76px; box-sizing: border-box; margin: 0 0 33px 8px; border: 1px solid #c4c5c5; background: #f6f8f7; }
+.ug-gpa { display: inline-block; min-width: 199px; min-height: 76px; box-sizing: border-box; margin: 0 0 33px 8px; padding-bottom: 8px; border: 1px solid #c4c5c5; background: #f6f8f7; }
 .ug-gpa-h { display: flex; gap: 9px; align-items: baseline; padding: 8px 8px 0; }
 .ug-gpa-h b { font-size: 11px; } .ug-gpa-h a { color: #3194d4; font-size: 9px; }
-.ug-gpa-row { display: grid; grid-template-columns: 50px 54px 46px 1fr; padding: 13px 0 0; }
-.ug-gpa-row > div { display: flex; flex-direction: column; align-items: center; gap: 1px; border-left: 1px solid #c4c5c5; }
+.ug-gpa-row { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; padding: 13px 0 0; }
+.ug-gpa-row > div { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 5px; min-width: 38px; border-left: 1px solid #c4c5c5; }
 .ug-gpa-row > div:first-child { border-left: 0; }
 .ug-gv { color: #316699; font-size: 12px; line-height: 14px; }
 .ug-gpa-row small { font-size: 8.5px; color: #555; white-space: nowrap; }
+.ug-gpa-row .ug-gv, .ug-gpa-row > div:nth-child(3) .ug-gv { color: #316699; } /* Transfer prints in the same blue as the others */
 .ug-work { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 0 20px 8px 6px; }
 .ug-work h2 { margin: 0; font-size: 12px; font-weight: 500; }
 .ug-search { position: relative; display: block; flex: none; }
@@ -129,8 +130,11 @@ body[data-theme="unf"] {
 .ug-table .ugc-subject { width: 11.3%; } .ug-table .ugc-title { width: 14.2%; } .ug-table .ugc-campus { width: 8.5%; } .ug-table .ugc-midterm { width: 10%; }
 .ug-table .ugc-final { width: 10.6%; } .ug-table .ugc-attempted, .ug-table .ugc-earned, .ug-table .ugc-gpaHours, .ug-table .ugc-qualityPoints { width: 7.1%; }
 .ug-table .ugc-crn { width: 8.5%; } .ug-table .ugc-term { width: 8.5%; }
-.ug-table td.ugc-final { overflow: visible; padding-left: 7px; }
-.ug-grade { display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -3px 0; box-sizing: border-box; border: 1px solid #ababab; border-radius: 50%; background: #fff; font-size: 10px; color: #111; }
+/* Final Grade: the outline sits inside the cell; it is a little taller than the row, so the row line flattens its top (as UNF's does),
+   and it stretches sideways for NG, B+, A- */
+.ug-table td.ugc-final { position: relative; overflow: hidden; padding-left: 7px; }
+.ug-grade { position: absolute; left: 7px; top: -4px; display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 4px 6px 0; box-sizing: border-box; border: 1px solid #ababab; border-radius: 50%; background: #fff; font-size: 10px; line-height: 1; color: #111; }
+.ug-grade--wide { min-width: 38px; }
 .ug-none { text-align: center; color: #5f6368; padding: 22px !important; }
 @media (max-width: 700px) { .ug-search input { width: calc(100vw - 40px); height: 30px; font-size: 13px; } }
 

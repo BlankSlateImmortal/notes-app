@@ -6,7 +6,7 @@
 //     file is deleted, so things typed by hand (CRNs, campus, the schedule, the header) stay.
 // Requirement rows name their course by catalog code (linkCode "COP 2220"): the row follows the latest attempt with that code,
 // and links itself when the course is added later.
-import { newTerm, newCourse, newRequirement, newRow, normalizeUnf } from './unf.js';
+import { newTerm, newCourse, newRequirement, newRow, newMeeting, normalizeUnf } from './unf.js';
 import { findByCode } from './unf-dw.js';
 
 export const FILE_KIND = 'vaults-unf';
@@ -37,6 +37,11 @@ export function importUnf(data, file) {
   }
   if (file.repeatPolicy) { data.repeatPolicy = file.repeatPolicy; log.push(`Repeated courses: ${file.repeatPolicy === 'replace' ? 'grade forgiveness' : 'every attempt counts'}.`); }
   if (file.degreeCreditsTotal != null) data.degreeCreditsTotal = file.degreeCreditsTotal;
+  if (file.header) {
+    // only the fields present in the file; an empty string in the file clears that field
+    data.header = { ...data.header, ...file.header };
+    log.push(`Header: ${Object.keys(file.header).length} field${Object.keys(file.header).length === 1 ? '' : 's'} updated.`);
+  }
   if (file.clearOverrides) {
     // typed-over percentages and GPAs would hide the calculation; the file asks for the calculated values
     data.rings = { requirements: null, credits: null };
@@ -52,7 +57,9 @@ export function importUnf(data, file) {
     if (ft.months) t.months = ft.months;
     let added = 0; let updated = 0;
     for (const fc of ft.courses || []) {
-      const match = t.courses.find((c) => (isTbd(fc) ? isTbd(c) && norm(c.title) === norm(fc.title) : codeOf(c) === codeOf(fc)));
+      // matchTitle: the course was entered before its code was known (e.g. "TBD"), so find it by its old title and give it the code
+      const match = t.courses.find((c) => (isTbd(fc) ? isTbd(c) && norm(c.title) === norm(fc.title) : codeOf(c) === codeOf(fc)))
+        || (fc.matchTitle ? t.courses.find((c) => norm(c.title) === norm(fc.matchTitle)) : null);
       const c = match || newCourse(t.name);
       pick(c, fc, COURSE_KEYS);
       c.term = t.name;
@@ -71,6 +78,11 @@ export function importUnf(data, file) {
       pick(r, fr, ROW_KEYS);
       if ('linkCode' in fr) r.courseId = null; // follow the code, so a later attempt or a newly added course links itself
     }
+  }
+  if (Array.isArray(file.schedule)) {
+    // the week schedule is "what I am taking now", so a file that has one replaces it
+    data.schedule = file.schedule.map((m) => ({ ...newMeeting(), ...m, days: [...(m.days || [])] }));
+    log.push(`Schedule replaced: ${data.schedule.length} class${data.schedule.length === 1 ? '' : 'es'}.`);
   }
   return log;
 }

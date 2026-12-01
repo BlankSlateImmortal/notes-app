@@ -14,6 +14,8 @@ const SORT = '<svg class="ug-sort" viewBox="0 0 6 9" aria-hidden="true"><path d=
 
 export function renderGrades(el, { data }) {
   const header = data.header;
+  // View Grades prints the name as "First Middle Last Suffix"; Degree Works prints "Last, First (Preferred) Middle"
+  const shownName = header.gradesName || header.name;
   const cum = cumulative(data);
   const shown = (v, calc) => (v != null && v !== '' ? Number(v) : calc);
   const institutional = shown(data.officialGpa.institutional, cum.gpa);
@@ -38,7 +40,7 @@ export function renderGrades(el, { data }) {
       case 'title': return `<a class="ug-link">${esc(c.title)}</a>`;
       case 'campus': return esc(c.campus);
       case 'midterm': return esc(c.midterm);
-      case 'final': return normGrade(c.final) ? `<span class="ug-grade">${esc(normGrade(c.final))}</span>` : '';
+      case 'final': { const g = normGrade(c.final); return g ? `<span class="ug-grade${g.length > 1 ? ' ug-grade--wide' : ''}">${esc(g)}</span>` : ''; }
       case 'attempted': return f3(n.attempted ?? (c.termStatus === 'inprogress' ? Number(c.credits) || null : null));
       case 'earned': return f3(n.earned);
       case 'gpaHours': return f3(n.gpaHours);
@@ -65,10 +67,11 @@ export function renderGrades(el, { data }) {
     const t = data.terms.find((x) => x.name === termFilter);
     const ts = t ? termSummary(data, t) : null;
     const through = cumulative(data, { through: termFilter });
+    // the term's own GPA in the first box, then the GPAs as they stood at the end of that term
     return `<div><span class="ug-gv">${gp(ts?.gpa)}</span><small>${esc(termFilter)}</small></div>
-          <div><span class="ug-gv">${gp(through.gpa)}</span><small>Institutional (through term)</small></div>
-          <div><span class="ug-gv">${ts ? f3(ts.gpaHours) : '-'}</span><small>Term GPA Hours</small></div>
-          <div><span class="ug-gv">${ts ? f2(ts.qualityPoints) : '-'}</span><small>Term Quality Points</small></div>`;
+          <div><span class="ug-gv">${gp(through.gpa)}</span><small>Institutional</small></div>
+          <div><span class="ug-gv">${gp(transfer)}</span><small>Transfer</small></div>
+          <div><span class="ug-gv">${gp(through.gpa)}</span><small>Overall</small></div>`;
   }
 
   function visible() {
@@ -83,10 +86,10 @@ export function renderGrades(el, { data }) {
 
   el.innerHTML = `
   <div class="ug">
-    <div class="ug-topbar"><span class="ug-logo"><b>UNF</b><i></i><span>Student</span></span><span class="ug-user"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/></svg>${esc(header.name)}</span></div>
+    <div class="ug-topbar"><span class="ug-logo"><b>UNF</b><i></i><span>Student</span></span><span class="ug-user"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/></svg>${esc(shownName)}</span></div>
     <div class="ug-crumb"><a>View Grades</a></div>
     <div class="ug-page">
-      <h1 class="ug-title">Student Grades - ${esc(header.name)}${header.studentId ? ` (${esc(header.studentId)})` : ''}</h1>
+      <h1 class="ug-title">Student Grades - ${esc(shownName)}${header.studentId ? ` (${esc(header.studentId)})` : ''}</h1>
       <div class="ug-filters">
         <label class="ug-dd"><select id="ug-term" aria-label="Term filter"><option value="">All Terms</option>${terms.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>
         <select class="ug-level" aria-label="Level"><option>Undergraduate</option></select>

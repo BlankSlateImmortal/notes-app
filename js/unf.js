@@ -25,7 +25,7 @@ export const DAYS = [['M', 'Monday'], ['T', 'Tuesday'], ['W', 'Wednesday'], ['R'
 
 export const emptyUnf = () => ({
   schemaVersion: 1,
-  header: Object.fromEntries(HEADER_FIELDS.map(([k]) => [k, ''])),
+  header: { ...Object.fromEntries(HEADER_FIELDS.map(([k]) => [k, ''])), gradesName: '' }, // gradesName: the name as View Grades prints it
   rings: { requirements: null, credits: null }, // Degree Works' own percentages, shown as typed when set (else calculated)
   officialGpa: { institutional: null, transfer: null, overall: null }, // UNF's numbers, shown as typed when set (else calculated)
   auditDate: '',
