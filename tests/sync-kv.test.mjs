@@ -42,3 +42,68 @@ test('pack and unpack round trip, keys sorted, bad files refused', () => {
   assert.ok(new TextDecoder().decode(bytes).indexOf('"a"') < new TextDecoder().decode(bytes).indexOf('"z"'));
   assert.throws(() => unpackKv(new TextEncoder().encode('[]')), /right format/);
 });
+
+// ---- the run, against a tiny in-memory repo (made-up data) ----
+import { syncKv } from '../js/sync-kv.js';
+import { gitSha } from '../js/sync-model.js';
+import { textToBytes } from '../js/sync-gh.js';
+
+function fakeKvRepo() {
+  const r = { commits: {}, head: null, blobs: new Map(), n: 0 };
+  r.gh = {
+    async head() { return r.head; },
+    async tree(c) { return c ? { treeSha: 't' + c, files: { ...r.commits[c].files } } : { treeSha: null, files: {} }; },
+    async blob(sha) { return r.blobs.get(sha); },
+    async commit(parent, _t, changes) {
+      const files = { ...(parent ? r.commits[parent].files : {}) };
+      for (const [p, bytes] of Object.entries(changes)) { const s = await gitSha(bytes); r.blobs.set(s, bytes); files[p] = s; }
+      const id = 'c' + (++r.n); r.commits[id] = { files, parent }; return id;
+    },
+    async moveBranch(_b, sha) { r.head = sha; return { ok: true }; },
+  };
+  return r;
+}
+function device(name) {
+  const d = { keys: {}, base: {} };
+  d.src = {
+    file: 'epitaph.json',
+    read: async () => structuredClone(d.keys),
+    write: async (k, v, at) => { d.keys[k] = { value: v, at }; },
+    base: async () => structuredClone(d.base),
+    saveBase: async (b) => { d.base = b; },
+  };
+  d.set = (k, v, at) => { d.keys[k] = { value: v, at }; };
+  d.name = name;
+  return d;
+}
+
+test('kv run: two devices converge on one file; a clash keeps the other value as a backup', async () => {
+  const repo = fakeKvRepo();
+  const a = device('a'), b = device('b');
+  a.set('epitaph-character-profiles', { characters: [{ id: 1, name: 'Moinera' }] }, '2026-12-01T10:00:00Z');
+  await syncKv({ gh: repo.gh, branch: 'main', source: a.src, now: () => 'x' });
+  await syncKv({ gh: repo.gh, branch: 'main', source: b.src, now: () => 'x' });
+  assert.equal(b.keys['epitaph-character-profiles'].value.characters[0].name, 'Moinera');
+
+  // both change the same key while apart
+  a.set('epitaph-character-profiles', { characters: [{ id: 1, name: 'Moinera A' }] }, '2026-12-02T10:00:00Z');
+  b.set('epitaph-character-profiles', { characters: [{ id: 1, name: 'Moinera B' }] }, '2026-12-01T12:00:00Z');
+  await syncKv({ gh: repo.gh, branch: 'main', source: a.src, now: () => 'x' });
+  const rb = await syncKv({ gh: repo.gh, branch: 'main', source: b.src, now: () => 'x' });
+  assert.equal(rb.backups.length, 1);
+  assert.equal(rb.backups[0].value.characters[0].name, 'Moinera B');
+  assert.equal(b.keys['epitaph-character-profiles'].value.characters[0].name, 'Moinera A');
+  await syncKv({ gh: repo.gh, branch: 'main', source: a.src, now: () => 'x' });
+  assert.equal(a.keys['epitaph-character-profiles'].value.characters[0].name, 'Moinera A');
+});
+
+test('kv run: a second run with no change makes no commit', async () => {
+  const repo = fakeKvRepo();
+  const a = device('a');
+  a.set('k', 1, '2026-12-01T00:00:00Z');
+  await syncKv({ gh: repo.gh, branch: 'main', source: a.src, now: () => 'x' });
+  const head = repo.head;
+  const r = await syncKv({ gh: repo.gh, branch: 'main', source: a.src, now: () => 'x' });
+  assert.equal(repo.head, head);
+  assert.equal(r.pushed, 0);
+});
