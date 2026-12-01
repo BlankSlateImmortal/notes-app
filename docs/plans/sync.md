@@ -8,7 +8,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Status (2026-12-01)
 
-**8 of 10 steps done (80%).** Next: step 3.2 (Sonnet).
+**9 of 10 steps done (90%).** Only 4.1 (Haiku) is left.
 
 ## What the user asked for
 
@@ -70,7 +70,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 - [x] `Sonnet` **3.1 Backup before pull:** before a pull changes local notes, keep one rolling `sync-backup` (ids + previous
   versions of every note it replaces) so a bad merge can be undone from the panel.
-- [ ] `Sonnet` **3.2 First-device seeding:** connecting a second device that already holds notes: show what will merge and run
+- [x] `Sonnet` **3.2 First-device seeding:** connecting a second device that already holds notes: show what will merge and run
   the full reconcile; same-id notes cannot collide (uuids), so this is union + rule 5.
 - [ ] `Haiku` **4.1 Close:** add the new files to the `sw.js` cache list and bump the version, a README "Sync" section (what syncs,
   what never does), tick this plan, update the Status line.

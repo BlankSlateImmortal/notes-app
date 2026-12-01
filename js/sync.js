@@ -178,6 +178,39 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
   }
 }
 
+/**
+ * What a first sync would do, without writing anything (no seed, no commit, no local change): for the sheet to show before a device
+ * that already holds notes joins a repo that already holds notes. Counts: localNotes / remoteNotes, send, receive, both (edited on
+ * both sides: the older version would be kept as a copy), blobsUp, blobsDown.
+ */
+export async function previewSync({ local, gh } = {}) {
+  local = local || await dbLocal();
+  const cfg = await local.config();
+  if (!isSetUp(cfg)) return null;
+  gh = gh || client(cfg);
+  const info = await gh.repoInfo();
+  if (!info.private) throw new Error('That repo is public. Notes only sync to a private repo; make it private on GitHub first.');
+  const head = await gh.head(info.branch);
+  const { files } = await gh.tree(head);
+  const localNotes = new Map((await local.notes()).filter((n) => !n.deleted).map((n) => [n.id, n]));
+  const remoteIds = Object.keys(files).map(idOfNote).filter(Boolean);
+  const out = { localNotes: localNotes.size, remoteNotes: remoteIds.length, send: 0, receive: 0, both: 0, blobsUp: 0, blobsDown: 0 };
+  for (const id of new Set([...localNotes.keys(), ...remoteIds])) {
+    const l = localNotes.get(id) || null;
+    const remoteSha = files[notePath(id)] || null;
+    if (l && !remoteSha) { out.send++; continue; }
+    if (!l && remoteSha) { out.receive++; continue; }
+    if (l && (await gitSha(packNote(l))) === remoteSha) continue;
+    const remote = unpackNote(await gh.blob(remoteSha));
+    const r = mergeNote({ local: l, remote, localChanged: true, remoteChanged: true });
+    if (r.copy) out.both++; else if (r.take === 'local') out.send++; else if (r.take === 'remote') out.receive++;
+  }
+  const remoteBlobs = new Set(Object.keys(files).map(idOfBlob).filter((id) => id && files[blobPath(id)]));
+  const plan = planBlobs({ local: new Set(await local.blobIds()), remote: remoteBlobs });
+  out.blobsUp = plan.upload.length; out.blobsDown = plan.download.length;
+  return out;
+}
+
 /** The newest backup entry (or null): { runId, at, notes: [previous versions of notes a sync replaced] }. */
 export const latestBackup = (backups) => (backups && backups.length ? backups[0] : null);
 

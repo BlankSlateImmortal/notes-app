@@ -1,7 +1,7 @@
 // Whole-app sync against an in-memory fake of GitHub's Git Data API. Made-up data only: this repo is public.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { syncAll, latestBackup, BACKUPS_KEPT } from '../js/sync.js';
+import { syncAll, latestBackup, BACKUPS_KEPT, previewSync } from '../js/sync.js';
 import { gitSha, notePath, VAULTS_PATH } from '../js/sync-model.js';
 import { GhError, textToBytes } from '../js/sync-gh.js';
 
@@ -272,4 +272,44 @@ test('a note that is only new on this device is not "replaced", so nothing is ba
   await a.sync(repo);
   await b.sync(repo);
   assert.deepEqual(b.bk, []);
+});
+
+test('preview: says what a first sync would do and writes nothing', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.note('shared', { text: 'same everywhere' }, 1);
+  a.note('both', { text: 'laptop', title: 'Song' }, 5);
+  a.note('only-a', { text: 'x' }, 1);
+  a.addBlob('ba', new Uint8Array([1]));
+  await a.sync(repo);
+
+  b.note('shared', { text: 'same everywhere' }, 1);   // identical (same id and body)
+  b.note('both', { text: 'phone', title: 'Song' }, 6); // edited on both sides
+  b.note('only-b', { text: 'y' }, 1);
+  b.addBlob('bb', new Uint8Array([2]));
+  const made = repo.commitsMade;
+  const p = await previewSync({ local: b.api, gh: repo.client() });
+  assert.equal(p.localNotes, 3); assert.equal(p.remoteNotes, 3);
+  assert.equal(p.send, 1);     // only-b
+  assert.equal(p.receive, 1);  // only-a
+  assert.equal(p.both, 1);     // 'both'
+  assert.equal(p.blobsUp, 1); assert.equal(p.blobsDown, 1);
+  assert.equal(repo.commitsMade, made);
+  assert.equal(b.notes.size, 3);
+  assert.equal(b.state, null);
+
+  // and the real run does exactly that
+  const r = await b.sync(repo);
+  assert.equal(r.conflicts, 1);
+  assert.equal(b.notes.size, 5); // shared, both, only-b, only-a, + the copy
+});
+
+test('preview: an empty repo (or one with no notes) has nothing to say, a public repo is refused, not set up is null', async () => {
+  const b = device('b');
+  b.note('n', {}, 1);
+  const p = await previewSync({ local: b.api, gh: fakeRepo().client() });
+  assert.equal(p.remoteNotes, 0); assert.equal(p.send, 1);
+  await assert.rejects(previewSync({ local: b.api, gh: fakeRepo({ priv: false }).client() }), /public/);
+  b.cfg = {};
+  assert.equal(await previewSync({ local: b.api }), null);
 });

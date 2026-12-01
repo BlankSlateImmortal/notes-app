@@ -4,7 +4,8 @@
 import { bus, pendingCount, getSetting, setSetting, saveNote } from './store.js';
 import { getSync, setSync, isSetUp } from './unf-sync.js';
 import { syncNow, syncStatus } from './sync-run.js';
-import { latestBackup } from './sync.js';
+import { latestBackup, previewSync } from './sync.js';
+import * as db from './db.js';
 import { esc } from './ui.js';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : 'never');
@@ -99,6 +100,22 @@ export async function openSyncPanel() {
       const token = val().token.trim();
       if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { msg('Type the repo as owner/name, and paste the token.'); return; }
       await setSync({ repo, token, lastError: '' });
+      // A device that already holds notes joining a repo that already holds notes: show what will combine, before anything is written.
+      const firstTime = !(await getSetting('sync-state', null));
+      if (firstTime && (await db.all('notes')).length) {
+        msg('Looking at what is in the repo…');
+        let p = null;
+        try { p = await previewSync(); } catch (err) { msg(err instanceof TypeError ? 'No connection to GitHub.' : err.message); return; }
+        if (p && p.remoteNotes) {
+          const lines = [
+            `This device has ${plural(p.localNotes, 'note')}; the repo already has ${plural(p.remoteNotes, 'note')}.`,
+            `They will be combined: ${p.send} will be sent, ${p.receive} received${p.both ? `, ${p.both} edited on both sides (the older version is kept as "(other version)")` : ''}.`,
+            p.blobsUp || p.blobsDown ? `Attachments: ${p.blobsUp} sent, ${p.blobsDown} received.` : '',
+            'Nothing is deleted. Go on?',
+          ].filter(Boolean);
+          if (!confirm(lines.join('\n\n'))) { msg('Not synced yet. Press Connect again when you are ready.'); return; }
+        }
+      }
       await run();
     } else if (act === 'now') await run();
     else if (act === 'off') { await setSync({ token: '', sha: null }); await draw(); }
