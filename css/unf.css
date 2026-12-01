@@ -134,7 +134,7 @@ body[data-theme="unf"] {
    (radius 15px), so a one-letter grade is a circle (31px) and NG / B+ / A- stretch into a pill (37-39px) with flat top and bottom.
    It sits 8px in from the cell's left line and touches the row lines; nothing is clipped. */
 .ug-table td.ugc-final { position: relative; padding-left: 8px; }
-.ug-grade { position: absolute; left: 8px; top: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 31px; height: 30px; padding: 1px 7px 0; box-sizing: border-box; border: 1px solid #b4b4b4; border-radius: 15px; background: #fff; font-family: Arial, 'Helvetica Neue', sans-serif; font-size: 10.5px; line-height: 1; color: #111; }
+.ug-grade { position: absolute; left: 8px; top: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 31px; height: 30px; padding: 1px 7px 0; box-sizing: border-box; border: 1px solid #b4b4b4; border-radius: 35% 35% 25% 25% / 12% 12% 35% 35%; /* shape given by the user (flatter top, rounder bottom) */ background: #fff; font-family: Arial, 'Helvetica Neue', sans-serif; font-size: 10.5px; line-height: 1; color: #111; }
 .ug-grade--wide { min-width: 37px; } .ug-grade--NG { min-width: 39px; }
 .ug-none { text-align: center; color: #5f6368; padding: 22px !important; }
 @media (max-width: 700px) { .ug-search input { width: calc(100vw - 40px); height: 30px; font-size: 13px; } }
