@@ -207,3 +207,32 @@ test('vault list travels too', async () => {
   await b.sync(repo);
   assert.ok(b.vaults.has('w'));
 });
+
+test('attachments download after the notes, with progress; one failing file does not fail the run and is fetched next time', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.vaults.set('writing', V('writing', 4));
+  a.note('n1', { text: 'kept' }, 1);
+  a.addBlob('b1', new Uint8Array([1, 1])); a.addBlob('b2', new Uint8Array([2, 2])); a.addBlob('b3', new Uint8Array([3, 3]));
+  await a.sync(repo);
+
+  const gh = repo.client();
+  const origBlob = gh.blob;
+  let failOnce = true;
+  gh.blob = async (sha) => {
+    const bytes = await origBlob(sha);
+    // fail the first attempt of one attachment's data file (the one holding bytes [2, 2])
+    if (failOnce && bytes.length === 2 && bytes[0] === 2) { failOnce = false; throw new GhError('boom', 500); }
+    return bytes;
+  };
+  const progress = [];
+  const r = await syncAll({ local: b.api, gh, onProgress: (p) => progress.push(`${p.done}/${p.total}`), now: () => 'x' });
+  assert.equal(r.status, 'synced');
+  assert.equal(b.notes.get('n1').text, 'kept');     // notes arrived and were committed to state regardless
+  assert.equal(r.blobsDown, 2); assert.equal(r.blobsFailed, 1);
+  assert.equal(b.blobs.size, 2);
+  assert.deepEqual(progress, ['0/3', '1/3', '2/3', '3/3']);
+  const r2 = await syncAll({ local: b.api, gh, now: () => 'x' });
+  assert.equal(r2.blobsDown, 1); assert.equal(r2.blobsFailed, 0);
+  assert.equal(b.blobs.size, 3);
+});

@@ -17,6 +17,7 @@ export function summaryLine(s) {
   if (s.pushed) parts.push(`${plural(s.pushed, 'note')} sent`);
   if (s.blobsDown) parts.push(`${plural(s.blobsDown, 'attachment')} received`);
   if (s.blobsUp) parts.push(`${plural(s.blobsUp, 'attachment')} sent`);
+  if (s.blobsFailed) parts.push(`${plural(s.blobsFailed, 'attachment')} could not be fetched yet (it will try again)`);
   if (s.conflicts) parts.push(`${plural(s.conflicts, 'note')} edited on both sides: the older version was kept as "(other version)"`);
   return parts.length ? parts.join(' · ') : 'Nothing new on either side.';
 }
@@ -24,7 +25,7 @@ export function summaryLine(s) {
 /** The words for the header / tag: { text, tone } with tone off | busy | ok | wait | bad. */
 export function describe(state, pending, cfg) {
   if (!isSetUp(cfg)) return { text: 'Sync: off', tone: 'off' };
-  if (state.status === 'running') return { text: 'Syncing…', tone: 'busy' };
+  if (state.status === 'running') return { text: state.progress && state.progress.total ? `Syncing… ${state.progress.done}/${state.progress.total} attachments` : 'Syncing…', tone: 'busy' };
   if (state.status === 'error') return { text: 'Sync problem', tone: 'bad' };
   if (state.status === 'offline' || (typeof navigator !== 'undefined' && navigator.onLine === false)) return { text: pending ? `Offline · ${pending} waiting` : 'Offline', tone: 'wait' };
   if (pending) return { text: `${plural(pending, 'change')} waiting`, tone: 'wait' };

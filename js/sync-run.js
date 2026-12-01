@@ -10,7 +10,7 @@ export const RETRY_MS = 60000;
 /** The scheduler, with everything outside injectable so it can be tested without a browser. */
 export function createRunner({ run, emit, pending, setTimer = setTimeout, clearTimer = clearTimeout, debounce = DEBOUNCE_MS, retry = RETRY_MS }) {
   let running = false, again = false, timer = null, retryTimer = null;
-  const r = { status: 'idle', summary: null, message: '', at: null };
+  const r = { status: 'idle', summary: null, message: '', at: null, progress: null };
   const set = (patch) => { Object.assign(r, patch); emit({ ...r }); };
 
   async function go() {
@@ -19,12 +19,12 @@ export function createRunner({ run, emit, pending, setTimer = setTimeout, clearT
     clearTimer(timer); timer = null;
     set({ status: 'running', message: '' });
     try {
-      const s = await run();
+      const s = await run((progress) => set({ progress }));
       const status = s.status === 'synced' ? 'idle' : s.status; // 'off' | 'offline' stay as they are
-      set({ status, summary: s, message: '', at: s.status === 'synced' ? new Date().toISOString() : r.at });
+      set({ status, summary: s, message: '', progress: null, at: s.status === 'synced' ? new Date().toISOString() : r.at });
       clearTimer(retryTimer); retryTimer = null;
     } catch (e) {
-      set({ status: 'error', message: e.message });
+      set({ status: 'error', message: e.message, progress: null });
       if (!retryTimer) retryTimer = setTimer(() => { retryTimer = null; go(); }, retry); // a bad token does not hammer GitHub: once a minute
     } finally {
       running = false;
@@ -49,7 +49,7 @@ let runner = null;
 export function autoSync() {
   if (runner) return runner;
   runner = createRunner({
-    run: () => syncAll(),
+    run: (onProgress) => syncAll({ onProgress }),
     emit: (detail) => bus.dispatchEvent(new CustomEvent('sync', { detail })),
     pending: pendingCount,
   });

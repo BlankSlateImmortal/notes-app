@@ -40,24 +40,25 @@ const blobBytes = async (blob) => new Uint8Array(await blob.arrayBuffer());
 const sameNote = async (a, b) => (await gitSha(packNote(a))) === (await gitSha(packNote(b)));
 
 /**
- * One sync run. Returns { status: 'synced' | 'off' | 'offline', pulled, pushed, conflicts, blobsUp, blobsDown }.
+ * One sync run. Returns { status: 'synced' | 'off' | 'offline', pulled, pushed, conflicts, blobsUp, blobsDown, blobsFailed }.
+ * Notes first (and one commit); attachments to download come last, one at a time, with `onProgress({ done, total })`, and a file that
+ * fails to download does not fail the run: it is simply fetched again next time.
  * Throws an Error with a plain message when it cannot sync (repo public, bad token, ...).
  */
-export async function syncAll({ local, gh, online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), now = () => new Date().toISOString(), tries = 3 } = {}) {
+export async function syncAll({ local, gh, onProgress = () => {}, online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), now = () => new Date().toISOString(), tries = 3 } = {}) {
   local = local || await dbLocal();
   const cfg = await local.config();
   if (!isSetUp(cfg)) return { status: 'off' };
   if (!online()) return { status: 'offline' };
   gh = gh || client(cfg);
-  const sum = { status: 'synced', pulled: 0, pushed: 0, conflicts: 0, blobsUp: 0, blobsDown: 0 };
-
+  
   try {
     const info = await gh.repoInfo();
     if (!info.private) throw new Error('That repo is public. Notes only sync to a private repo; make it private on GitHub first.');
     const branch = info.branch;
 
     for (let attempt = 0; attempt < tries; attempt++) {
-      const run = { ...sum, pulled: 0, pushed: 0, conflicts: 0, blobsUp: 0, blobsDown: 0 };
+      const run = { status: 'synced', pulled: 0, pushed: 0, conflicts: 0, blobsUp: 0, blobsDown: 0, blobsFailed: 0 };
       let head = await gh.head(branch);
       if (!head) { await gh.seed(branch); head = await gh.head(branch); }
       const { treeSha, files } = await gh.tree(head);
@@ -118,12 +119,6 @@ export async function syncAll({ local, gh, online = () => (typeof navigator === 
         changes[blobMetaPath(id)] = packBlobMeta(rec);
         run.blobsUp++;
       }
-      for (const id of plan.download) {
-        const meta = await gh.blob(files[blobMetaPath(id)]);
-        const data = await gh.blob(files[blobPath(id)]);
-        await local.putBlob(unpackBlobRecord(meta, data));
-        run.blobsDown++;
-      }
       for (const id of plan.removeRemote) { changes[blobPath(id)] = null; changes[blobMetaPath(id)] = null; }
       for (const id of plan.removeLocal) await local.delBlob(id);
 
@@ -143,7 +138,21 @@ export async function syncAll({ local, gh, online = () => (typeof navigator === 
         lastSyncedAt: now(), lastError: '',
       });
       await local.clearOutbox(maxSeq);
-      if (run.pulled || run.blobsDown || run.conflicts || mv.added.length || plan.removeLocal.length || maxSeq) local.changed?.();
+      if (run.pulled || run.conflicts || mv.added.length || plan.removeLocal.length || maxSeq) local.changed?.();
+
+      /* ---- attachments to receive: after the notes are safe, one at a time ---- */
+      let n = 0;
+      for (const id of plan.download) {
+        onProgress({ done: n, total: plan.download.length });
+        try {
+          const meta = await gh.blob(files[blobMetaPath(id)]);
+          const data = await gh.blob(files[blobPath(id)]);
+          await local.putBlob(unpackBlobRecord(meta, data));
+          run.blobsDown++;
+        } catch { run.blobsFailed++; } // fetched again next run
+        n++;
+      }
+      if (plan.download.length) { onProgress({ done: n, total: plan.download.length }); if (run.blobsDown) local.changed?.(); }
       return run;
     }
     throw new Error('The data repo kept changing; try again in a moment.');
