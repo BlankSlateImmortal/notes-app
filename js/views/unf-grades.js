@@ -87,7 +87,6 @@ export function renderGrades(el, { data }) {
   el.innerHTML = `
   <div class="ug">
     <div class="ug-topbar"><span class="ug-logo"><b>UNF</b><i></i><span>Student</span></span><span class="ug-user"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/></svg>${esc(shownName)}</span></div>
-    <div class="ug-crumb"><a>View Grades</a></div>
     <div class="ug-page">
       <h1 class="ug-title">Student Grades - ${esc(shownName)}${header.studentId ? ` (${esc(header.studentId)})` : ''}</h1>
       <div class="ug-filters">

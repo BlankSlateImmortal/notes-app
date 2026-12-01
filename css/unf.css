@@ -100,7 +100,7 @@ body[data-theme="unf"] {
 .ug-crumb { background: #fff; border-bottom: 1px solid #e2e4e3; padding: 0 18px; height: 33px; display: flex; align-items: center; }
 .ug-crumb a { color: #3194d4; font-size: 13px; text-decoration: none; }
 .ug-link { color: #316699; text-decoration: none; }
-.ug-page { padding: 6px 0 0; }
+.ug-page { padding: 10px 0 0; }
 .ug-title { margin: 0 0 12px; padding: 0 18px 9px; border-bottom: 1px solid #e2e4e3; font-size: 14px; font-weight: 700; line-height: 18px; }
 .ug-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 0 0 16px 6px; }
 .ug-dd select, .ug-level { height: 22px; border: 1px solid #8f8f8f; border-radius: 2px; background: #fff; font: 700 11px 'Open Sans', 'Segoe UI', system-ui, sans-serif; padding: 0 4px; color: #111; }
@@ -206,6 +206,8 @@ body[data-theme="unf"] {
 .us-sort { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: #5f6368; cursor: pointer; }
 .us-sort input { width: 20px; height: 20px; }
 .us-grid { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: 12px; overflow-x: auto; }
+/* laptop: the day headers reach 6px past the columns, which made a scrollbar; let them spill instead (phones keep the scroll) */
+@media (min-width: 800px) { .us-grid { overflow-x: visible; } }
 .us-col { display: flex; flex-direction: column; gap: 10px; min-width: 150px; }
 .us-day { background: #0a2140; color: #fff; text-align: center; font-weight: 700; font-size: 13.5px; line-height: 42px; height: 42px; margin: 0 -6px; }
 .us-card { background: #ddebf8; border-radius: 4px; padding: 14px 8px 14px; text-align: center; min-height: 120px; box-sizing: border-box; color: #0a2140; }
