@@ -8,7 +8,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Status (2026-12-01)
 
-**0 of 10 steps done (0%).** Plan written. Next: step 1.1 (Sonnet).
+**1 of 10 steps done (10%).** Next: step 1.2 (Sonnet).
 
 ## What the user asked for
 
@@ -45,7 +45,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Phase 1 — Engine (no UI)
 
-- [ ] `Sonnet` **1.1 Git Data client:** `js/sync-gh.js`: get/update ref, tree listing, create blob/tree/commit, raw file read, repo
+- [x] `Sonnet` **1.1 Git Data client:** `js/sync-gh.js`: get/update ref, tree listing, create blob/tree/commit, raw file read, repo
   privacy check, friendly errors (reuse `explain`). Plain functions over `fetch`, injectable for tests.
 - [ ] `Sonnet` **1.2 Pack / unpack:** `js/sync-model.js`: turn notes, vaults and blobs into repo files and back; the merge rule from
   rule 5 as a pure function `mergeNote(base, local, remote)`; vault union. Node tests with made-up data: one-sided edits, both-sided
