@@ -26,6 +26,11 @@ typed in by hand and kept on this device only (never sent to GitHub sync, since 
 
 GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/plans/school-views-spec.md`.
 
+- **Sync & files** (Edit → Sync & files): phone + laptop sync through a separate **private** GitHub repo (one file, `unf.json`)
+  with a fine-grained token limited to that repo. Pull on open, push a few seconds after an edit, newest copy wins, and the
+  copy a pull replaced can be put back. Also: the repeated-course rule (grade forgiveness), and import / export of a data file
+  (kept outside this repo). Requirement rows can follow a course code (`linkCode`) or a credit rule (`rule`).
+
 ## The rooms
 
 | Vault | Look | Tools |

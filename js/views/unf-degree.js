@@ -1,7 +1,7 @@
 // Degree Works "Degree Evaluation" look-alike, Student View (School plan 3.2). Format: docs/plans/school-views-spec.md section 2.
 // Read-only: typed in under Edit. Rows that follow a transcript course show its state; click a row to see the course.
 import { creditsPercent, requirementsPercent, cumulative } from './../unf-gpa.js';
-import { rowState, rowCredits, sectionState, sectionCredits, sectionClasses, findCourse } from './../unf-dw.js';
+import { rowState, rowCredits, sectionState, sectionCredits, sectionClasses, courseFor } from './../unf-dw.js';
 import { esc, $, $$ } from '../ui.js';
 
 const ICON = {
@@ -32,13 +32,14 @@ export function renderDegree(el, { data }) {
   const pairs = (list) => list.map(([k, l]) => `<span class="ud-pair"><b>${esc(l)}</b> ${esc(k === 'combinedGpa' ? (h.combinedGpa || (cum.gpa == null ? '' : cum.gpa.toFixed(2))) : h[k])}</span>`).join('');
 
   const courseLine = (r) => {
-    const c = r.courseId ? findCourse(data, r.courseId) : null;
-    if (!c) return '';
+    const c = courseFor(r, data);
+    if (!c) return r.note ? `<div class="ud-course">${esc(r.note)}</div>` : '';
     return `<div class="ud-course">${esc([c.subject, c.number].filter(Boolean).join(' '))} · ${esc(c.title)} · ${esc(c.final || 'in progress')} · ${esc(c.term)} · ${rowCredits(r, data)} credits</div>`;
   };
   const rowHTML = (r) => {
     const st = rowState(r, data);
-    return `<li class="ud-row${r.courseId ? ' has-course' : ''}" ${r.courseId ? 'tabindex="0" role="button" aria-expanded="false"' : ''}>${ICON[st] || ICON.notmet}<span class="ud-label">${esc(r.label)}</span>${courseLine(r)}</li>`;
+    const open = courseFor(r, data) || r.note;
+    return `<li class="ud-row${open ? ' has-course' : ''}" ${open ? 'tabindex="0" role="button" aria-expanded="false"' : ''}>${ICON[st] || ICON.notmet}<span class="ud-label">${esc(r.label)}</span>${courseLine(r)}</li>`;
   };
   const classBlock = (r) => `<div class="ud-class"><dl>
       <dt>Course</dt><dd>${esc(r.code)}</dd><dt>Title</dt><dd>${esc(r.title)}</dd><dt>Grade</dt><dd>${esc(r.grade)}</dd>

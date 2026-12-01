@@ -1,6 +1,6 @@
 // UNF "View Grades" look-alike (School plan 3.1). Format: docs/plans/school-views-spec.md section 1. Read-only: the data is typed in under Edit.
 import { allCourses, subjectCell, termsNewestFirst } from '../unf.js';
-import { courseNumbers, cumulative, normGrade } from '../unf-gpa.js';
+import { courseNumbers, cumulative, termSummary, normGrade, supersededIds, policyOf } from '../unf-gpa.js';
 import { esc, $, $$ } from '../ui.js';
 
 const COLS = [
@@ -21,7 +21,10 @@ export function renderGrades(el, { data }) {
   const overall = shown(data.officialGpa.overall, cum.gpa);
 
   // newest term first, courses in the order they were entered (as View Grades lists them)
-  const rows = allCourses(data).map((c) => ({ c, n: courseNumbers(c), term: c.term }));
+  // a forgiven attempt stays on the list (transcript style) but prints 0 GPA hours and points, as UNF does after the repeat posts
+  const sup = supersededIds(allCourses(data), policyOf(data));
+  const numbers = (c) => { const n = courseNumbers(c); return sup.has(c.id) && n.attempted != null ? { ...n, earned: 0, gpaHours: 0, qualityPoints: 0 } : n; };
+  const rows = allCourses(data).map((c) => ({ c, n: numbers(c), term: c.term }));
   const terms = termsNewestFirst(data.terms).map((t) => t.name);
   let termFilter = '';
   let query = '';
@@ -51,6 +54,23 @@ export function renderGrades(el, { data }) {
     return v == null ? '' : v;
   };
 
+  // GPA Summary: all terms, or the picked term's GPA with the overall GPA through that term (as UNF shows a term's summary)
+  function gpaRow() {
+    if (!termFilter) {
+      return `<div><span class="ug-gv">-</span><small>All Terms</small></div>
+          <div><span class="ug-gv">${gp(institutional)}</span><small>Institutional</small></div>
+          <div><span class="ug-gv">${gp(transfer)}</span><small>Transfer</small></div>
+          <div><span class="ug-gv">${gp(overall)}</span><small>Overall</small></div>`;
+    }
+    const t = data.terms.find((x) => x.name === termFilter);
+    const ts = t ? termSummary(data, t) : null;
+    const through = cumulative(data, { through: termFilter });
+    return `<div><span class="ug-gv">${gp(ts?.gpa)}</span><small>${esc(termFilter)}</small></div>
+          <div><span class="ug-gv">${gp(through.gpa)}</span><small>Institutional (through term)</small></div>
+          <div><span class="ug-gv">${ts ? f3(ts.gpaHours) : '-'}</span><small>Term GPA Hours</small></div>
+          <div><span class="ug-gv">${ts ? f2(ts.qualityPoints) : '-'}</span><small>Term Quality Points</small></div>`;
+  }
+
   function visible() {
     let list = rows.filter((r) => (!termFilter || r.term === termFilter));
     const q = query.trim().toLowerCase();
@@ -73,12 +93,7 @@ export function renderGrades(el, { data }) {
       </div>
       <section class="ug-gpa" aria-label="GPA Summary">
         <div class="ug-gpa-h"><b>GPA Summary</b><a>View Details</a></div>
-        <div class="ug-gpa-row">
-          <div><span class="ug-gv">-</span><small>All Terms</small></div>
-          <div><span class="ug-gv">${gp(institutional)}</span><small>Institutional</small></div>
-          <div><span class="ug-gv">${gp(transfer)}</span><small>Transfer</small></div>
-          <div><span class="ug-gv">${gp(overall)}</span><small>Overall</small></div>
-        </div>
+        <div class="ug-gpa-row" id="ug-gpa-row">${gpaRow()}</div>
       </section>
       <div class="ug-work">
         <h2>Course Work</h2>
@@ -93,7 +108,7 @@ export function renderGrades(el, { data }) {
 
   const body = $('#ug-body', el);
   const redraw = () => { body.innerHTML = bodyHTML(); };
-  $('#ug-term', el).addEventListener('change', (e) => { termFilter = e.target.value; redraw(); });
+  $('#ug-term', el).addEventListener('change', (e) => { termFilter = e.target.value; $('#ug-gpa-row', el).innerHTML = gpaRow(); redraw(); });
   $('#ug-q', el).addEventListener('input', (e) => { query = e.target.value; redraw(); });
   const sort = (th) => {
     const k = th.dataset.sort;

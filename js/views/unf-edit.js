@@ -13,7 +13,7 @@ const numOrNull = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? nul
 
 /** The little menu at the top of every edit page. */
 export function editNav(base, cur) {
-  const items = [['edit', 'Terms & courses'], ['edit:degree', 'Degree Works'], ['edit:schedule', 'Schedule'], ['edit:months', 'Prospective grades']];
+  const items = [['edit', 'Terms & courses'], ['edit:degree', 'Degree Works'], ['edit:schedule', 'Schedule'], ['edit:months', 'Prospective grades'], ['edit:sync', 'Sync & files']];
   return `<nav class="ue-nav" aria-label="Edit pages">${items.map(([k, l]) => `<a href="${base}/${k}"${k === cur ? ' class="is-on" aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
 }
 
@@ -119,7 +119,7 @@ export function renderEdit(el, { data, base, termId, changed }) {
     const box = $('#ue-courses', el);
     box.innerHTML = term.courses.map((c, i) => `
       <fieldset class="ue-course" data-id="${esc(c.id)}">
-        <legend>Course ${i + 1}</legend>
+        <legend>Course ${i + 1}${c.needsConfirm ? ` <span class="ue-pill ue-pill--planned">to confirm: ${esc(c.needsConfirm)}</span>` : ''}</legend>
         <div class="ue-grid">
           <label class="ue-sm">Subject <input data-k="subject" value="${val(c.subject)}" maxlength="5" placeholder="ABC" autocapitalize="characters" autocomplete="off"></label>
           <label class="ue-sm">Number <input data-k="number" value="${val(c.number)}" maxlength="6" placeholder="1234" autocomplete="off"></label>
@@ -132,6 +132,7 @@ export function renderEdit(el, { data, base, termId, changed }) {
           <label class="ue-sm">CRN <input data-k="crn" value="${val(c.crn)}" inputmode="numeric" maxlength="6" autocomplete="off"></label>
           <label class="ue-chk"><input type="checkbox" data-k="repeat"${c.repeat ? ' checked' : ''}> Repeated course</label>
         </div>
+        ${c.needsConfirm ? `<label class="ue-chk"><input type="checkbox" data-k="needsConfirm" data-clear> Confirmed (clears the "to confirm" flag)</label>` : ''}
         <div class="ue-nums" data-nums>${numbersHTML(c)}</div>
         <details class="ue-over"${[c.attempted, c.earned, c.gpaHours, c.qualityPoints].some((v) => v != null) ? ' open' : ''}>
           <summary>Match UNF exactly (type over the numbers)</summary>
@@ -169,7 +170,8 @@ export function renderEdit(el, { data, base, termId, changed }) {
     if (e.type === 'input' && inp.tagName === 'SELECT') return; // selects save on 'change'
     const c = term.courses.find((x) => x.id === box.dataset.id);
     if (!c) return;
-    if (inp.type === 'checkbox') c[k] = inp.checked;
+    if ('clear' in inp.dataset) { if (inp.checked) c[k] = ''; }
+    else if (inp.type === 'checkbox') c[k] = inp.checked;
     else if ('num' in inp.dataset) c[k] = numOrNull(inp.value);
     else c[k] = inp.value;
     c.term = term.name;

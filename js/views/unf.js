@@ -1,7 +1,9 @@
 // UNF folder (inside School): the exact look-alikes of UNF's View Grades, the Degree Works evaluation and the week schedule,
 // typed in by hand (plan: docs/plans/school-views.md). Pages: #/v/unf (Degree Evaluation), #/v/unf/grades, #/v/unf/schedule,
 // #/v/unf/edit and #/v/unf/edit:<termId> (the edit side). This file is the shell and router; each page has its own step.
-import { loadUnf, saveUnf } from '../unf.js';
+import { loadUnf, saveUnf, normalizeUnf } from '../unf.js';
+import { syncUnf, getSync, isSetUp } from '../unf-sync.js';
+import { renderSyncPage } from './unf-edit-sync.js';
 import { esc, debounce } from '../ui.js';
 import { renderEdit, editNav } from './unf-edit.js';
 import { renderDegree, renderRequirement } from './unf-edit-dw.js';
@@ -19,7 +21,9 @@ export async function render(root, { vault, noteId }) {
   const key = noteId || '';
   const page = key.startsWith('edit') ? 'edit' : (TABS.some(([k]) => k === key) ? key : '');
   const data = await loadUnf();
-  const save = debounce(() => saveUnf(data), 400);
+  let dirty = false;
+  const save = debounce(async () => { await saveUnf(data); dirty = false; pushSoon(); }, 400);
+  const syncOn = isSetUp(await getSync());
   let pageCleanup = null;
 
   root.innerHTML = `
@@ -27,7 +31,7 @@ export async function render(root, { vault, noteId }) {
     <div class="unf-bar">
       <a href="#/">← Drawer</a>
       <b>UNF</b>
-      <span class="unf-saved" id="unf-saved" aria-live="polite">on this device only</span>
+      <span class="unf-saved" id="unf-saved" aria-live="polite">${syncOn ? 'syncing…' : 'on this device only'}</span>
     </div>
     <nav class="unf-tabs" aria-label="UNF pages">${TABS.map(([k, l]) => `<a href="${base}${k ? `/${k}` : ''}"${k === page ? ' class="is-on" aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>
     <main class="unf-body" id="unf-main"></main>
@@ -35,15 +39,34 @@ export async function render(root, { vault, noteId }) {
   const main = root.querySelector('#unf-main');
   const savedEl = root.querySelector('#unf-saved');
   const changed = () => {
+    dirty = true;
     savedEl.textContent = 'Saving…';
     save();
-    setTimeout(() => { savedEl.textContent = 'Saved on this device'; }, 500);
+    setTimeout(() => { if (savedEl.textContent === 'Saving…') savedEl.textContent = syncOn ? 'Saved · syncing soon' : 'Saved on this device'; }, 500);
   };
+
+  // Phone + laptop: pull on open, push a few seconds after an edit, and again when the connection comes back (js/unf-sync.js).
+  let syncing = false;
+  async function runSync() {
+    if (dirty || syncing) return;
+    syncing = true;
+    try {
+      const r = await syncUnf(data, (remote) => saveUnf(normalizeUnf(remote), { keepTime: true }));
+      if (r === 'pulled' && !dirty) { savedEl.textContent = 'Updated from your other device'; window.dispatchEvent(new HashChangeEvent('hashchange')); }
+      else if (r === 'pushed' || r === 'same') savedEl.textContent = 'Synced';
+      else if (r === 'offline') savedEl.textContent = 'Offline · syncs when back online';
+    } catch (e) {
+      savedEl.textContent = `Not synced: ${e.message}`;
+    } finally { syncing = false; }
+  }
+  const pushSoon = debounce(runSync, 3000);
+  window.addEventListener('online', runSync);
+  if (syncOn) runSync();
 
   if (page === 'edit') {
     // #/v/unf/edit (terms) · edit:degree · edit:req:<id> · edit:schedule (2.3) · edit:months (2.4) · edit:<termId>
     const [, sub, subId] = key.split(':');
-    const cur = !sub ? 'edit' : (sub === 'degree' || sub === 'req' ? 'edit:degree' : (sub === 'schedule' || sub === 'months' ? `edit:${sub}` : 'edit'));
+    const cur = !sub ? 'edit' : (sub === 'degree' || sub === 'req' ? 'edit:degree' : (['schedule', 'months', 'sync'].includes(sub) ? `edit:${sub}` : 'edit'));
     main.innerHTML = `<div class="ue">${editNav(base, cur)}</div><div id="unf-edit"></div>`;
     const box = main.querySelector('#unf-edit');
     const args = { data, base, changed };
@@ -51,6 +74,7 @@ export async function render(root, { vault, noteId }) {
     else if (sub === 'req') renderRequirement(box, { ...args, secId: subId });
     else if (sub === 'schedule') renderScheduleEdit(box, args);
     else if (sub === 'months') renderMonths(box, args);
+    else if (sub === 'sync') renderSyncPage(box, { ...args, syncNow: runSync });
     else renderEdit(box, { ...args, termId: sub || null });
   } else if (page === 'grades') {
     main.classList.add('unf-body--wide');
@@ -66,5 +90,10 @@ export async function render(root, { vault, noteId }) {
     const [title, step] = SOON[page];
     main.innerHTML = `<div class="unf-soon"><b>${esc(title)}</b> is built in plan step ${esc(step)}. You can already type your terms and courses in under <a href="${base}/edit">Edit</a> (${data.terms.length} term${data.terms.length === 1 ? '' : 's'}, ${courses} course${courses === 1 ? '' : 's'} so far).</div>`;
   }
-  return () => { pageCleanup?.(); return save.flush(); };
+  return async () => {
+    pageCleanup?.();
+    window.removeEventListener('online', runSync);
+    await save.flush();
+    pushSoon.flush(); // send the last edit on the way out (not awaited: leaving should not wait on the network)
+  };
 }

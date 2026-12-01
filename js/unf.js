@@ -30,6 +30,7 @@ export const emptyUnf = () => ({
   officialGpa: { institutional: null, transfer: null, overall: null }, // UNF's numbers, shown as typed when set (else calculated)
   auditDate: '',
   degreeCreditsTotal: 120, // credits the degree needs, for the Credits ring
+  repeatPolicy: 'all', // 'all' = every attempt counts; 'replace' = grade forgiveness (latest attempt counts once it has a grade)
   terms: [], requirements: [], schedule: [], updatedAt: null,
 });
 
@@ -89,9 +90,9 @@ export async function loadUnf() {
   return normalizeUnf(await getSetting(KEY, null));
 }
 
-/** Saved to this device only (never the outbox: the site is public and this holds grades). */
-export async function saveUnf(data) {
-  data.updatedAt = new Date().toISOString();
+/** Saved on this device (never the outbox: the site is public and this holds grades). Sync to a PRIVATE repo: js/unf-sync.js. */
+export async function saveUnf(data, { keepTime = false } = {}) {
+  if (!keepTime || !data.updatedAt) data.updatedAt = new Date().toISOString(); // keepTime: a copy pulled from the other device
   await setSetting(KEY, data);
 }
 
@@ -106,7 +107,7 @@ export const termsNewestFirst = (terms) => terms.map((t, i) => [t, i]).sort((a, 
 export const allCourses = (data) => termsNewestFirst(data.terms).flatMap((t) => t.courses.map((c) => ({ ...c, term: t.name, termStatus: t.status, termId: t.id })));
 
 /** "ABC 1234, 0": the Subject cell of View Grades. */
-export const subjectCell = (c) => `${(c.subject || '').trim()} ${(c.number || '').trim()}, ${c.section || '0'}`.trim();
+export const subjectCell = (c) => `${[(c.subject || '').trim(), (c.number || '').trim()].filter(Boolean).join(' ')}, ${c.section || '0'}`.trim();
 
 /** The code as the schedule prints it: no space (`ABC1234`). */
 export const codeNoSpace = (c) => `${(c.subject || c.code || '').trim()}${(c.number || '').trim()}`.replace(/\s+/g, '');

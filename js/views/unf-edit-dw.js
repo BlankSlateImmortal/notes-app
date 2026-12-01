@@ -1,7 +1,7 @@
 // UNF edit side, Degree Works (School plan 2.2). Pages: #/v/unf/edit:degree (header, rings, official GPAs, the list of sections)
 // and #/v/unf/edit:req:<id> (one section and its rows). A row can point at a transcript course and then follows it (js/unf-dw.js).
 import { HEADER_FIELDS, REQ_STATES, SECTION_STATES, GRADES, newRequirement, newRow, allCourses } from '../unf.js';
-import { MIN_GRADES, rowState, rowCredits, sectionState, sectionCredits, STANDARD_SECTIONS } from '../unf-dw.js';
+import { MIN_GRADES, courseFor, rowState, rowCredits, sectionState, sectionCredits, STANDARD_SECTIONS } from '../unf-dw.js';
 import { creditsPercent, requirementsPercent, cumulative } from '../unf-gpa.js';
 import { esc, $, $$ } from '../ui.js';
 
@@ -114,11 +114,14 @@ export function renderRequirement(el, { data, base, secId, changed }) {
         <button class="ue-btn ue-btn--danger ue-del" type="button" data-rdel>Delete this class</button></fieldset>`;
     }
     const st = rowState(r, data);
-    const linked = !!r.courseId;
+    const linked = !!courseFor(r, data);
     return `<fieldset class="ue-course" data-row="${esc(r.id)}"><legend>Row ${i + 1}</legend>
       <div class="ue-grid">
         <label class="ue-wide">Label <input data-r="label" value="${val(r.label)}" autocomplete="off"></label>
         <label class="ue-wide">Follows this course <select data-r="courseId">${courseOptions(r.courseId)}</select></label>
+        <label class="ue-sm">or by code <input data-r="linkCode" value="${val(r.linkCode)}" placeholder="COP 3813" autocomplete="off" title="Follows the latest attempt with this code, even one added later"></label>
+        ${r.note ? `<label class="ue-wide">Note <input data-r="note" value="${val(r.note)}" autocomplete="off"></label>` : ''}
+        ${r.rule ? `<p class="ue-hint">Credit rule: ${r.rule.kind === 'upper' ? '3000/4000-level' : 'total'} earned credits, needs ${esc(r.rule.credits)}.</p>` : ''}
         ${linked ? `<label class="ue-sm">Needs <select data-r="minGrade">${MIN_GRADES.map(([k, l]) => `<option value="${k}"${(r.minGrade ?? 'C') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
     : `<label class="ue-sm">State <select data-r="state">${REQ_STATES.map(([k, l]) => `<option value="${k}"${r.state === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
            <label class="ue-sm">Credits <input data-r="credits" data-num value="${val(r.credits)}" inputmode="decimal"></label>`}
@@ -185,7 +188,7 @@ export function renderRequirement(el, { data, base, secId, changed }) {
       const k = t.dataset.r;
       row[k] = t.type === 'checkbox' ? t.checked : ('num' in t.dataset ? numOrNull(t.value) : (k === 'courseId' ? (t.value || null) : t.value));
       changed();
-      if (e.type === 'change' && (k === 'courseId')) draw();
+      if (e.type === 'change' && (k === 'courseId' || k === 'linkCode')) draw();
       else { const n = t.closest('[data-row]').querySelector('[data-rnums]'); if (n) n.innerHTML = `<span>Shows <b>${esc(STATE_LABEL[rowState(row, data)])}</b></span><span>credits <b>${rowCredits(row, data)}</b></span>`; }
     }
   };

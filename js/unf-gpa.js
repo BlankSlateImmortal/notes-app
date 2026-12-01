@@ -51,8 +51,10 @@ export function supersededIds(courses, policy = 'all') {
   const by = new Map();
   for (const c of courses) {
     if (!normGrade(c.final)) continue;
-    const key = `${(c.subject || '').trim().toUpperCase()}${(c.number || '').trim().toUpperCase()}`;
-    if (!key) continue;
+    // a course with no number yet (code "to be confirmed") is never a repeat of anything
+    const subj = (c.subject || '').trim().toUpperCase(); const nbr = (c.number || '').trim().toUpperCase();
+    if (!nbr || subj === 'TBD') continue;
+    const key = `${subj}${nbr}`;
     (by.get(key) || by.set(key, []).get(key)).push(c);
   }
   for (const list of by.values()) {
@@ -62,6 +64,13 @@ export function supersededIds(courses, policy = 'all') {
   }
   return out;
 }
+
+/**
+ * The repeat rule saved with the data (data.repeatPolicy), 'all' when unset. With 'replace' the earlier attempt only stops counting
+ * once the repeat has a final grade, and cumulative(…, { through }) only looks at terms up to then, so the history matches the
+ * transcript (the F counts until the retake posts).
+ */
+export const policyOf = (data) => (data && data.repeatPolicy === 'replace' ? 'replace' : 'all');
 
 /** Sum a list of [courseNumbers] into totals and a GPA (null when there are no GPA hours). */
 export function totals(rows) {
@@ -81,18 +90,19 @@ const chrono = (data) => [...data.terms].sort((a, b) => termKey(a.name).localeCo
 /** Numbers for one course given the superseded set (a superseded attempt adds nothing to GPA hours or points). */
 function numbersFor(c, superseded, grade) {
   const n = courseNumbers(c, grade);
-  if (n.attempted != null && superseded.has(c.id)) return { ...n, gpaHours: 0, qualityPoints: 0 };
+  // a forgiven attempt keeps its row but adds no GPA hours, points or degree credit (no double count when both passed)
+  if (n.attempted != null && superseded.has(c.id)) return { ...n, earned: 0, gpaHours: 0, qualityPoints: 0 };
   return n;
 }
 
 /** Official numbers for one term (only courses with a final grade). */
-export function termSummary(data, term, policy = 'all') {
+export function termSummary(data, term, policy = policyOf(data)) {
   const sup = supersededIds(flat(data), policy);
   return totals(term.courses.map((c) => numbersFor(c, sup)));
 }
 
 /** Cumulative totals over every course with a final grade (all terms, or up to and including `throughTermName`). */
-export function cumulative(data, { policy = 'all', through = null } = {}) {
+export function cumulative(data, { policy = policyOf(data), through = null } = {}) {
   const terms = chrono(data);
   const stop = through ? termKey(through) : null;
   const keep = new Set(terms.filter((t) => stop == null || termKey(t.name) <= stop).map((t) => t.id));
@@ -102,7 +112,7 @@ export function cumulative(data, { policy = 'all', through = null } = {}) {
 }
 
 /** [{ term, termGpa, cumulativeGpa, … }] oldest first, one row per term that has any final grade. */
-export function cumulativeByTerm(data, policy = 'all') {
+export function cumulativeByTerm(data, policy = policyOf(data)) {
   return chrono(data).map((t) => {
     const ts = termSummary(data, t, policy);
     if (!ts.attempted && !ts.gpaHours) return null;
@@ -116,7 +126,7 @@ export function cumulativeByTerm(data, policy = 'all') {
  * A course with no letter for that month uses its most recent earlier month; with none at all it is left out and listed in
  * `missing`. Always prospective: never written back as a grade.
  */
-export function prospective(data, month, policy = 'all') {
+export function prospective(data, month, policy = policyOf(data)) {
   const missing = [];
   const letterFor = (c) => {
     const keys = Object.keys(c.prospective || {}).filter((k) => k <= month && normGrade(c.prospective[k])).sort();
@@ -138,16 +148,11 @@ export function prospective(data, month, policy = 'all') {
 export const prospectiveMonths = (data) => [...new Set(flat(data).flatMap((c) => Object.keys(c.prospective || {})))].sort();
 
 /** Credits ring: credits earned ÷ credits the degree needs (0–100, whole number), or null with no total. */
-export function creditsPercent(data, policy = 'all') {
+export function creditsPercent(data, policy = policyOf(data)) {
   const total = num(data.degreeCreditsTotal);
   if (!total) return null;
   return Math.min(100, Math.round((cumulative(data, { policy }).earned / total) * 100));
 }
 
-/** Requirements ring: rows met ÷ all rows across requirement sections, counting "in progress" as met. (0–100) */
-export function requirementsPercent(data) {
-  const rows = data.requirements.filter((r) => r.kind !== 'classes').flatMap((r) => r.rows);
-  if (!rows.length) return null;
-  const met = rows.filter((x) => x.state === 'met' || x.state === 'inprogress').length;
-  return Math.round((met / rows.length) * 100);
-}
+/** Requirements ring: lives in js/unf-dw.js (it needs each row's live state). Re-exported for older imports. */
+export { requirementsPercent } from './unf-dw.js';
