@@ -33,7 +33,6 @@ const SKIN = {
   writing: { face: '#d9dcf0', ink: '#1b1b3a' },
   music: { face: '#2a2c2e', ink: '#f0eee8' },
   grades: { face: '#0b2545', ink: '#ffffff' },
-  gradebook: { face: '#fbfaf5', ink: '#1d2433' },
   unf: { face: '#0a233f', ink: '#ffffff' },
 };
 const skinOf = (f) => SKIN[f.external ? 'external' : f.theme] || SKIN.writing;
@@ -382,7 +381,8 @@ export async function mountRenderedCabinet(el, opts = {}) {
   // A folder that holds other vaults (School → Gradebook, Writing → Music, TV shows, Movies) opens as a file you leaf through
   // (js/cabinet/file.js); its pulled snippet shows its own paper with a ribbon saying so.
   let paperIdx = 0;
-  const papersOf = (i) => (data[i] ? [data[i], ...(data[i].children || [])] : []);
+  // the folder's own paper can carry its own name (School's first paper is Canvas)
+  const papersOf = (i) => (data[i] ? [{ ...data[i], name: data[i].paperName || data[i].name }, ...(data[i].children || [])] : []);
   const paperOf = (i) => papersOf(i)[paperIdx] || data[i];
   function snipHTML(i) {
     const n = papersOf(i).length;

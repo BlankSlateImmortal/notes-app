@@ -69,7 +69,7 @@ const VIEWS = {
     </div>`,
 };
 
-// 3.2 the special folders: Epitaph is a link card, School a quick grades peek, Gradebook a course count.
+// 3.2 the special folders: Epitaph is a link card, Canvas (School) a quick grades peek, the UNF papers their own numbers.
 const SPECIAL = {
   epitaph: (f) => `
     <div class="sn sn--epitaph">
@@ -81,31 +81,27 @@ const SPECIAL = {
     const g = p.grades || {};
     return `
     <div class="sn sn--grades">
-      <div class="sn-bar"><b>${esc(f.name.toUpperCase())}</b><span>ON THIS DEVICE</span></div>
+      <div class="sn-bar"><b>${esc((f.paperName || f.name).toUpperCase())}</b><span>ON THIS DEVICE</span></div>
       <div class="sn-big"><b>${g.gpa != null ? Number(g.gpa).toFixed(2) : '–'}</b><span>${g.gpa != null ? `GPA · ${esc(g.gpaLabel)}` : 'no GPA yet'}</span></div>
-      <p class="sn-what">${g.courses ? `${plural(g.courses, 'course')}${g.active ? ` · ${g.active} this term` : ''}` : 'No courses yet. Type them in under Gradebook.'}</p>
+      <p class="sn-what">${g.courses ? `${plural(g.courses, 'course')}${g.active ? ` · ${g.active} this term` : ''}` : 'No courses yet. Type them in under Grades → Edit.'}</p>
       ${insideLine(f)}
       <div class="sn-status"><span>${g.source ? esc(g.source) : ''}</span>${OPEN}</div>
     </div>`;
   },
+  // the three UNF papers (Grades, Schedule, Degree Evaluation) share the record; each card shows what its page is about
   unf: (f, p) => {
     const g = p.grades || {};
+    const gpa = g.gpa != null ? Number(g.gpa).toFixed(2) : '–';
+    const body = {
+      grades: [`<b>${gpa}</b><span>${g.gpa != null ? 'GPA · institutional' : 'no grades yet'}</span>`, g.courses ? `${plural(g.courses, 'course')} in ${plural(g.terms || 0, 'term')}` : 'Terms and courses, typed in.'],
+      schedule: [`<b>${g.classes || 0}</b><span>${(g.classes || 0) === 1 ? 'class' : 'classes'} this term</span>`, 'Monday to Friday, as UNF shows it.'],
+    }[f.page] || [`<b>${g.requirements ?? '–'}%</b><span>requirements · ${g.credits ?? '–'}% credits</span>`, `Institutional GPA ${gpa}`];
     return `
     <div class="sn sn--unf">
-      <div class="sn-bar"><b>UNF</b><span>${esc(f.num)}</span></div>
-      <div class="sn-big"><b>${g.gpa != null ? Number(g.gpa).toFixed(2) : '–'}</b><span>${g.gpa != null ? 'GPA · overall' : 'no grades yet'}</span></div>
-      <p class="sn-what">${g.courses ? `${plural(g.courses, 'course')} in ${plural(g.terms || 0, 'term')}` : 'Degree evaluation, grades and schedule, typed in.'}</p>
-      <div class="sn-status"><span>on this device only</span>${OPEN}</div>
-    </div>`;
-  },
-  gradebook: (f, p) => {
-    const g = p.grades || {};
-    return `
-    <div class="sn sn--gradebook">
-      <div class="sn-bar"><b>${esc(f.name)}</b><span>${esc(f.num)}</span></div>
-      <div class="sn-big"><b>${g.courses || 0}</b><span>${(g.courses || 0) === 1 ? 'course' : 'courses'}${g.active ? ` · ${g.active} active` : ''}</span></div>
-      <p class="sn-what">Type grades in. They feed the School dashboard.</p>
-      <div class="sn-status"><span>saved on this device</span>${OPEN}</div>
+      <div class="sn-bar"><b>${esc(f.name.toUpperCase())}</b><span>${esc(f.num)}</span></div>
+      <div class="sn-big">${body[0]}</div>
+      <p class="sn-what">${body[1]}</p>
+      <div class="sn-status"><span>on this device · synced</span>${OPEN}</div>
     </div>`;
   },
 };

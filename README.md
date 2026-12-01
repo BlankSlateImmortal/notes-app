@@ -15,7 +15,8 @@ accepts the loopback IP as a redirect address.
 
 ## School (UNF folder)
 
-Inside the School paper of the cabinet, the **UNF** paper holds look-alikes of your UNF pages,
+The School folder holds four papers: **Canvas** (a grades dashboard built from the same record, plus assignments from a
+Canvas import), then **Grades**, **Schedule** and **Degree Evaluation**, look-alikes of your UNF pages,
 typed in by hand and kept on this device only (never sent to GitHub sync, since the repo is public):
 
 - **Degree Evaluation:** the Degree Works Student View, with the requirement blocks.

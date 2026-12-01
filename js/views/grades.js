@@ -1,11 +1,11 @@
-// School vault: the Canvas grades dashboard (ported from ~/grades/template.html).
-// Grades come from the Gradebook vault (typed in by hand), or from a grades.json
-// made by canvas_grades.py, which wins while it's imported. Both are kept only on
-// this device (IndexedDB 'meta'):
-// it never goes to the outbox, GitHub or anywhere else, because this site is public.
+// Canvas: the first paper of the School folder, a grades dashboard (ported from ~/grades/template.html).
+// Courses, terms and GPAs come from the UNF record (js/unf.js), so every number in the School folder agrees; scores and
+// assignments come from a grades.json made by canvas_grades.py when one is imported. Kept on this device (IndexedDB 'meta');
+// never the outbox, because this site is public. (The Gradebook vault it used to read was removed on 2026-12-01.)
 // Pages: #/v/<vault> (home), …/courses, …/assignments, …/months, …/terms, …/course-<id>.
 import { getSetting, setSetting } from '../store.js';
-import { loadBook, toDashboard } from '../gradebook.js';
+import { loadUnf } from '../unf.js';
+import { unfToDashboard } from '../unf-dashboard.js';
 import { pickFile, toast } from '../ui.js';
 
 const DATA_KEY = 'grades-data';
@@ -50,8 +50,9 @@ export async function importGrades() {
 export async function render(root, { vault, noteId }) {
   const base = `#/v/${encodeURIComponent(vault.id)}`;
   const imported = await getSetting(DATA_KEY, null);
-  const D = imported || toDashboard(await loadBook());
-  const BOOK = '#/v/gradebook';
+  const D = unfToDashboard(await loadUnf(), imported);
+  const BOOK = '#/v/unf/edit';
+  const TITLE = vault.paperName || vault.name;
   const layout = (await getSetting(LAYOUT_KEY, null)) || { order: null, hidden: [] };
   const [page, arg] = noteId
     ? (noteId.startsWith('course-') ? ['course', noteId.slice(7)] : [noteId, null])
@@ -65,7 +66,7 @@ export async function render(root, { vault, noteId }) {
       <header class="top">
         <div class="bar">
           <button class="iconbtn" id="g-left" aria-label="Menu"></button>
-          <div class="title" id="g-title">My Grades</div>
+          <div class="title" id="g-title">${esc(TITLE)}</div>
           <button class="iconbtn" id="g-edit" aria-label="Customize tiles" title="Customize tiles"></button>
         </div>
         <label class="search" ${D ? '' : 'hidden'}>
@@ -101,29 +102,29 @@ export async function render(root, { vault, noteId }) {
   async function removeData() {
     menu(false);
     await setSetting(DATA_KEY, null);
-    toast('Canvas grades removed from this device. Showing your Gradebook.');
+    toast('Canvas grades removed from this device. Showing your UNF record.');
     if (location.hash !== base) location.hash = base; else render(root, { vault, noteId: null });
   }
 
   const drawerLinks = () => `
     <a href="#/"><span>${I.vaults}</span>All vaults</a>
-    ${imported ? '' : `<a href="${BOOK}"><span>${I.task}</span>Edit grades in Gradebook</a>`}
+    ${imported ? '' : `<a href="${BOOK}"><span>${I.task}</span>Edit grades (UNF)</a>`}
     <button type="button" data-act="import">${I.upload}${imported ? 'Import new Canvas grades.json' : 'Import Canvas grades.json'}</button>
-    ${imported ? `<button type="button" data-act="remove">${I.trash}Remove Canvas grades (back to Gradebook)</button>` : ''}`;
+    ${imported ? `<button type="button" data-act="remove">${I.trash}Remove Canvas grades</button>` : ''}`;
 
   /* ---------- no data yet ---------- */
   if (!D) {
-    $('#g-title').textContent = vault.name;
+    $('#g-title').textContent = TITLE;
     $('#g-left').innerHTML = I.menu;
     $('#g-left').onclick = () => menu(true);
     $('#g-edit').style.visibility = 'hidden';
-    $('#g-drawer').innerHTML = `<div class="who"><b>${esc(vault.name)}</b><small>No grades imported yet</small></div>${drawerLinks()}`;
+    $('#g-drawer').innerHTML = `<div class="who"><b>${esc(TITLE)}</b><small>No grades imported yet</small></div>${drawerLinks()}`;
     $('#g-view').innerHTML = `
       <div class="hero"><h1>Your grades live here</h1><p>Offline, on this device only</p></div>
       <main class="lift"><section class="tile wide">
         <h3><span>Get started</span></h3>
-        <div class="kv"><span>Type your courses and assignments into the Gradebook vault. This dashboard builds itself from them.</span></div>
-        <a class="btn" href="${BOOK}" style="background:var(--navy);color:#fff;border-color:var(--navy)">Open Gradebook</a>
+        <div class="kv"><span>Type your terms and courses in under Edit (Grades, Schedule and Degree Evaluation share them). This dashboard builds itself from them.</span></div>
+        <a class="btn" href="${BOOK}" style="background:var(--navy);color:#fff;border-color:var(--navy)">Edit terms and courses</a>
         <div class="kv" style="margin-top:14px"><span>Later, with a Canvas token: run <code>canvas_grades.py</code> on your computer and import <code>out/grades.json</code> here instead.</span></div>
         <button class="btn" type="button" data-act="import">Import Canvas grades.json</button>
         <button class="btn" type="button" data-act="demo">Try it with demo data</button>
@@ -223,7 +224,7 @@ export async function render(root, { vault, noteId }) {
     official: { title: 'Official GPA', half: true, render() {
       const t = terms.find((x) => x.gpa_official != null);
       const cum = D.official_cumulative_gpa;
-      if (cum == null && !t) return `<div class="big">–</div><div class="sub">${imported ? 'Add it in config.json' : `<a href="${BOOK}">Add it in Gradebook</a>`}</div>`;
+      if (cum == null && !t) return `<div class="big">–</div><div class="sub">${imported ? 'Add it in config.json' : `<a href="${BOOK}">Add grades under Edit</a>`}</div>`;
       return cum != null ? `<div class="big">${fmtGpa(cum)}</div><div class="sub">Cumulative${t ? ` · ${esc(t.name)} ${fmtGpa(t.gpa_official)}` : ''}</div>`
         : `<div class="big">${fmtGpa(t.gpa_official)}</div><div class="sub">${esc(t.name)}</div>`;
     } },
@@ -319,7 +320,7 @@ export async function render(root, { vault, noteId }) {
       <section class="tile wide" style="margin-top:12px"><h3>GPA by term</h3>${lineChart([...terms].reverse().map((t) => ({ label: t.name.replace(/(\w)\w*\s+(\d{2})(\d{2})/, '$1$3'), v: t.gpa_official ?? t.gpa_est })))}</section>
       <div class="stack">${terms.map((t) => `<section class="tile wide"><h3><span>${esc(t.name)}${t.current ? ' <span class="badge b-now">NOW</span>' : ''}</span></h3>
         <div class="kv"><span>Official GPA</span><b>${fmtGpa(t.gpa_official)}</b></div>
-        <div class="kv"><span>Estimated from Canvas</span><b>${fmtGpa(t.gpa_est)}</b></div>
+        <div class="kv"><span>Prospective (if the term ended now)</span><b>${fmtGpa(t.gpa_est)}</b></div>
         ${t.credits != null ? `<div class="kv"><span>Credits</span><b>${esc(t.credits)}</b></div>` : ''}
         ${t.courses.length ? `<div class="list" style="margin-top:6px">${t.courses.map((id) => byId[String(id)]).filter(Boolean).map(courseRow).join('')}</div>` : ''}</section>`).join('')}</div></main>`;
   }
@@ -339,9 +340,9 @@ export async function render(root, { vault, noteId }) {
 
   function draw() {
     const q = $('#g-q').value.trim();
-    const titles = { home: 'My Grades', courses: 'Courses', assignments: 'To-do', months: 'Monthly GPA', terms: 'Terms', course: (byId[arg] || {}).code || 'Course' };
+    const titles = { home: TITLE, courses: 'Courses', assignments: 'To-do', months: 'Monthly GPA', terms: 'Terms', course: (byId[arg] || {}).code || 'Course' };
     $('#g-view').innerHTML = q ? pageSearch(q) : key === 'course' ? pageCourse(arg) : PAGES[key]();
-    $('#g-title').textContent = q ? 'Search' : titles[key] || 'My Grades';
+    $('#g-title').textContent = q ? 'Search' : titles[key] || TITLE;
     const sub = key === 'course' && !q;
     $('#g-left').innerHTML = sub ? I.back : I.menu;
     $('#g-left').setAttribute('aria-label', sub ? 'Back' : 'Menu');
@@ -353,7 +354,7 @@ export async function render(root, { vault, noteId }) {
     $('#g-drawer').innerHTML = `<div class="who"><b>${esc(D.student)}</b><small>${current.length} course${current.length === 1 ? '' : 's'} · ${snaps.length} snapshots</small></div>
       ${NAV.map(([k, h, l, ic]) => `<a href="${base}${h}" class="${navKey === k ? 'on' : ''}">${ic}${l}</a>`).join('')}
       ${drawerLinks()}
-      <div class="foot">Works offline. On this device only, never synced. ${imported ? `Data from Canvas, saved ${new Date(D.generated_at).toLocaleString()}.<br>Re-run canvas_grades.py and import again to refresh.` : `From your Gradebook, updated ${new Date(D.generated_at).toLocaleString()}.`}</div>`;
+      <div class="foot">Works offline. Saved on this device; your UNF record also syncs to your private repo. ${imported ? `Data from Canvas, saved ${new Date(D.generated_at).toLocaleString()}.<br>Re-run canvas_grades.py and import again to refresh.` : `From your UNF record, updated ${new Date(D.generated_at).toLocaleString()}.`}</div>`;
   }
 
   gr.addEventListener('click', (e) => {

@@ -16,13 +16,19 @@ const DEFAULT_VAULTS = [
   { id: 'music', name: 'Music', num: '04.1', order: 5, theme: 'music', parent: 'writing' },
   { id: 'tv', name: 'TV shows', num: '04.2', order: 6, theme: 'writing', parent: 'writing' },
   { id: 'movies', name: 'Movies', num: '04.3', order: 7, theme: 'writing', parent: 'writing' },
-  { id: 'school', name: 'School', num: '05', order: 8, theme: 'grades', noNotes: true },
-  { id: 'gradebook', name: 'Gradebook', num: '05.1', order: 9, theme: 'gradebook', parent: 'school', noNotes: true },
-  { id: 'unf', name: 'UNF', num: '05.2', order: 10, theme: 'unf', parent: 'school', noNotes: true },
+  // School folder: the folder's own paper is the Canvas dashboard, then the UNF pages, each its own paper (page = which one)
+  { id: 'school', name: 'School', paperName: 'Canvas', num: '05', order: 8, theme: 'grades', noNotes: true },
+  { id: 'unf-grades', name: 'Grades', num: '05.1', order: 9, theme: 'unf', page: 'grades', parent: 'school', noNotes: true },
+  { id: 'unf-schedule', name: 'Schedule', num: '05.2', order: 10, theme: 'unf', page: 'schedule', parent: 'school', noNotes: true },
+  { id: 'unf', name: 'Degree Evaluation', num: '05.3', order: 11, theme: 'unf', page: '', parent: 'school', noNotes: true },
 ];
 
 // Vaults added after a device was first set up, so existing installs get them too.
-const ADDED_LATER = ['school', 'gradebook', 'unf'];
+const ADDED_LATER = ['school', 'unf-grades', 'unf-schedule', 'unf'];
+// Vaults taken out later. Only the folder card goes: what was typed in them stays in 'meta' on the device.
+const REMOVED_LATER = ['gradebook'];
+// Built-in vaults whose name, place or page changed after devices were set up (2026-12-01: School split into papers).
+const RESHAPED = ['school', 'unf-grades', 'unf-schedule', 'unf'];
 
 /** True for vaults that can't hold notes (an external site, or a dashboard like School). */
 export const holdsNotes = (v) => !v.external && !v.noNotes;
@@ -46,12 +52,25 @@ export async function ensureVaults() {
     return;
   }
   const ids = new Set(have.map((v) => v.id));
+  for (const id of REMOVED_LATER) if (ids.has(id)) await db.del('vaults', id);
   const order = Math.max(0, ...have.map((v) => v.order));
   let added = 0;
   for (const id of ADDED_LATER) {
     if (ids.has(id)) continue;
     const v = DEFAULT_VAULTS.find((x) => x.id === id);
     await db.put('vaults', { ...v, order: order + (++added) });
+  }
+  // keep the School papers in the order Canvas, Grades, Schedule, Degree Evaluation, right after School
+  const school = (await db.get('vaults', 'school'));
+  if (school) {
+    let k = 0;
+    for (const id of RESHAPED) {
+      const def = DEFAULT_VAULTS.find((x) => x.id === id);
+      const cur = await db.get('vaults', id);
+      if (!cur) continue;
+      const next = { ...cur, name: def.name, num: def.num, theme: def.theme, parent: def.parent || null, noNotes: true, paperName: def.paperName || null, page: def.page ?? null, order: id === 'school' ? cur.order : school.order + (++k) / 10 };
+      if (JSON.stringify(next) !== JSON.stringify(cur)) await db.put('vaults', next);
+    }
   }
 }
 

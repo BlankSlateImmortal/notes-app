@@ -13,13 +13,14 @@ import { renderGrades } from './unf-grades.js';
 import { renderDegree as renderEvaluation } from './unf-degree.js';
 import { renderSchedule } from './unf-schedule.js';
 
-const TABS = [['', 'Degree Evaluation'], ['grades', 'View Grades'], ['schedule', 'Schedule'], ['edit', 'Edit']];
+// Each UNF page is its own paper in the School folder (vault.page); Edit lives under the Degree Evaluation paper (#/v/unf/edit).
+const TABS = [['grades', 'View Grades', '#/v/unf-grades'], ['schedule', 'Schedule', '#/v/unf-schedule'], ['', 'Degree Evaluation', '#/v/unf'], ['edit', 'Edit', '#/v/unf/edit']];
 const SOON = { schedule: ['Schedule', '3.3'] };
 
 export async function render(root, { vault, noteId }) {
-  const base = `#/v/${encodeURIComponent(vault.id)}`;
+  const base = '#/v/unf'; // the edit pages and their links always live under the Degree Evaluation paper
   const key = noteId || '';
-  const page = key.startsWith('edit') ? 'edit' : (TABS.some(([k]) => k === key) ? key : '');
+  const page = key.startsWith('edit') ? 'edit' : (vault.page != null && vault.page !== '' ? vault.page : (TABS.some(([k]) => k === key) ? key : ''));
   const data = await loadUnf();
   let dirty = false;
   const save = debounce(async () => { await saveUnf(data); dirty = false; pushSoon(); }, 400);
@@ -30,10 +31,10 @@ export async function render(root, { vault, noteId }) {
   <div class="unf">
     <div class="unf-bar">
       <a href="#/">← Drawer</a>
-      <b>UNF</b>
+      <b>School</b>
       <span class="unf-saved" id="unf-saved" aria-live="polite">${syncOn ? 'syncing…' : 'on this device only'}</span>
     </div>
-    <nav class="unf-tabs" aria-label="UNF pages">${TABS.map(([k, l]) => `<a href="${base}${k ? `/${k}` : ''}"${k === page ? ' class="is-on" aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>
+    <nav class="unf-tabs" aria-label="UNF pages">${TABS.map(([k, l, h]) => `<a href="${h}"${k === page ? ' class="is-on" aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>
     <main class="unf-body" id="unf-main"></main>
   </div>`;
   const main = root.querySelector('#unf-main');
