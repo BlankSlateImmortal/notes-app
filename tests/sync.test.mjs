@@ -1,0 +1,209 @@
+// Whole-app sync against an in-memory fake of GitHub's Git Data API. Made-up data only: this repo is public.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { syncAll } from '../js/sync.js';
+import { gitSha, notePath, VAULTS_PATH } from '../js/sync-model.js';
+import { GhError, textToBytes } from '../js/sync-gh.js';
+
+/* ---- fake GitHub ---- */
+function fakeRepo({ priv = true, empty = true } = {}) {
+  const r = { priv, commits: {}, head: null, blobs: new Map(), n: 0, commitsMade: 0, beforeMove: null, seeded: false };
+  if (!empty) { r.commits.c0 = { files: {} }; r.head = 'c0'; }
+  r.client = () => ({
+    async repoInfo() { return { private: r.priv, branch: 'main', empty: !r.head }; },
+    async head() { return r.head; },
+    async seed() { r.commits.c0 = { files: { 'README.md': await gitSha(textToBytes('x')) } }; r.head = 'c0'; r.seeded = true; },
+    async tree(c) { return c ? { treeSha: 't-' + c, files: { ...r.commits[c].files } } : { treeSha: null, files: {} }; },
+    async blob(sha) { const b = r.blobs.get(sha); if (!b) throw new GhError('missing blob ' + sha, 404); return b; },
+    async commit(parent, treeSha, changes) {
+      const files = { ...(parent ? r.commits[parent].files : {}) };
+      for (const [p, bytes] of Object.entries(changes)) {
+        if (bytes === null) delete files[p];
+        else { const sha = await gitSha(bytes); r.blobs.set(sha, bytes); files[p] = sha; }
+      }
+      const id = `c${++r.n}`; r.commits[id] = { files, parent }; r.commitsMade++;
+      return id;
+    },
+    async moveBranch(branch, sha) {
+      if (r.beforeMove) { const f = r.beforeMove; r.beforeMove = null; await f(); }
+      if (r.commits[sha].parent !== r.head) return { conflict: true };
+      r.head = sha; return { ok: true };
+    },
+  });
+  return r;
+}
+
+/* ---- fake device (the local adapter) ---- */
+function device(name, repo = 'me/data') {
+  const d = { name, notes: new Map(), vaults: new Map(), blobs: new Map(), outbox: [], seq: 0, state: null, cfg: { repo, token: 't' }, changedCalls: 0 };
+  d.api = {
+    config: async () => d.cfg,
+    getState: async () => d.state, setState: async (v) => { d.state = v; },
+    notes: async () => [...d.notes.values()].map((n) => structuredClone(n)),
+    putNote: async (n) => { d.notes.set(n.id, structuredClone(n)); },
+    vaults: async () => [...d.vaults.values()], putVault: async (v) => { d.vaults.set(v.id, v); },
+    blobIds: async () => [...d.blobs.keys()],
+    getBlob: async (id) => d.blobs.get(id), putBlob: async (rec) => { d.blobs.set(rec.id, rec); }, delBlob: async (id) => { d.blobs.delete(id); },
+    outbox: async () => [...d.outbox],
+    clearOutbox: async (max) => { d.outbox = d.outbox.filter((r) => r.seq > max); },
+    changed: () => { d.changedCalls++; },
+  };
+  d.note = (id, o = {}, t = Date.now()) => {
+    const n = { id, vaultId: 'writing', title: id, html: '', text: '', meta: {}, createdAt: t, updatedAt: t, ...o };
+    d.notes.set(id, n); d.outbox.push({ seq: ++d.seq, op: 'note', id }); return n;
+  };
+  d.edit = (id, patch, t) => { const n = d.notes.get(id); Object.assign(n, patch, { updatedAt: t }); d.outbox.push({ seq: ++d.seq, op: 'note', id }); };
+  d.addBlob = (id, bytes, noteId = 'n1') => { d.blobs.set(id, { id, noteId, kind: 'audio', name: 'memo_01', type: 'audio/webm', blob: new Blob([bytes], { type: 'audio/webm' }), duration: 2, createdAt: 1 }); d.outbox.push({ seq: ++d.seq, op: 'blob', id }); };
+  d.delBlobNow = (id) => { d.blobs.delete(id); d.outbox.push({ seq: ++d.seq, op: 'blob-delete', id }); };
+  d.sync = (repo, opts = {}) => syncAll({ local: d.api, gh: repo.client(), now: () => '2026-12-01T00:00:00Z', ...opts });
+  return d;
+}
+
+const V = (id, order) => ({ id, name: id, num: String(order), order, theme: 'writing' });
+
+test('not set up -> off; offline -> offline; public repo -> refused (nothing sent)', async () => {
+  const repo = fakeRepo({ priv: false });
+  const a = device('a');
+  a.cfg = {};
+  assert.equal((await a.sync(repo)).status, 'off');
+  a.cfg = { repo: 'me/data', token: 't' };
+  assert.equal((await a.sync(repo, { online: () => false })).status, 'offline');
+  a.note('n1');
+  await assert.rejects(a.sync(repo), /public/);
+  assert.equal(repo.commitsMade, 0);
+  assert.equal(repo.seeded, false);
+  assert.match(a.state.lastError, /public/);
+});
+
+test('first device fills an empty repo; second device receives notes, vault and attachment', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.vaults.set('writing', V('writing', 4)); a.vaults.set('mine', V('mine', 9));
+  a.note('n1', { text: 'hello', vaultId: 'mine' }, 10);
+  a.note('n2', { text: 'second' }, 11);
+  a.addBlob('b1', new Uint8Array([9, 8, 7]));
+  const ra = await a.sync(repo);
+  assert.equal(ra.status, 'synced');
+  assert.equal(ra.pushed, 2); assert.equal(ra.blobsUp, 1);
+  assert.equal(repo.seeded, true);
+  assert.deepEqual(a.outbox, []);
+
+  b.vaults.set('writing', V('writing', 4));
+  const rb = await b.sync(repo);
+  assert.equal(rb.pulled, 2); assert.equal(rb.blobsDown, 1);
+  assert.equal(b.notes.get('n1').text, 'hello');
+  assert.ok(b.vaults.has('mine'));
+  assert.deepEqual([...new Uint8Array(await b.blobs.get('b1').blob.arrayBuffer())], [9, 8, 7]);
+  assert.equal(b.blobs.get('b1').type, 'audio/webm');
+});
+
+test('a run with nothing new makes no commit', async () => {
+  const repo = fakeRepo();
+  const a = device('a');
+  a.vaults.set('writing', V('writing', 4));
+  a.note('n1');
+  await a.sync(repo);
+  const made = repo.commitsMade;
+  const r = await a.sync(repo);
+  assert.equal(repo.commitsMade, made);
+  assert.deepEqual([r.pulled, r.pushed, r.conflicts], [0, 0, 0]);
+});
+
+test('edits on different notes while apart both survive', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.note('n1', { text: 'one' }, 1); a.note('n2', { text: 'two' }, 1);
+  await a.sync(repo); await b.sync(repo);
+  a.edit('n1', { text: 'one (laptop)' }, 100);
+  b.edit('n2', { text: 'two (phone)' }, 101);
+  await a.sync(repo); await b.sync(repo); await a.sync(repo);
+  for (const d of [a, b]) {
+    assert.equal(d.notes.get('n1').text, 'one (laptop)');
+    assert.equal(d.notes.get('n2').text, 'two (phone)');
+    assert.equal(d.notes.size, 2);
+  }
+});
+
+test('same note edited on both: newer wins, older kept as a copy, both devices converge, no extra copies on re-sync', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.note('n1', { text: 'start', title: 'Song' }, 1);
+  await a.sync(repo); await b.sync(repo);
+  a.edit('n1', { text: 'laptop version' }, 200);
+  b.edit('n1', { text: 'phone version' }, 300);
+  await a.sync(repo);
+  const rb = await b.sync(repo);
+  assert.equal(rb.conflicts, 1);
+  await a.sync(repo); await b.sync(repo); await a.sync(repo);
+  for (const d of [a, b]) {
+    assert.equal(d.notes.get('n1').text, 'phone version');
+    const copies = [...d.notes.values()].filter((n) => n.id !== 'n1');
+    assert.equal(copies.length, 1);
+    assert.equal(copies[0].text, 'laptop version');
+    assert.equal(copies[0].title, 'Song (other version)');
+  }
+});
+
+test('a delete syncs as a tombstone', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.note('n1', {}, 1);
+  await a.sync(repo); await b.sync(repo);
+  b.edit('n1', { deleted: true }, 50);
+  await b.sync(repo); await a.sync(repo);
+  assert.equal(a.notes.get('n1').deleted, true);
+});
+
+test('deleting an attachment on one device removes it on the other', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.addBlob('b1', new Uint8Array([1])); a.addBlob('b2', new Uint8Array([2]));
+  await a.sync(repo); await b.sync(repo);
+  assert.equal(b.blobs.size, 2);
+  b.delBlobNow('b1');
+  await b.sync(repo);
+  assert.ok(!Object.keys(repo.commits[repo.head].files).some((p) => p.startsWith('blobs/b1')));
+  await a.sync(repo);
+  assert.deepEqual([...a.blobs.keys()], ['b2']);
+});
+
+test('the branch moving mid-run (another device pushed) is retried, not lost', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.note('n1', { text: 'a' }, 1);
+  await a.sync(repo); await b.sync(repo);
+  a.edit('n1', { text: 'a2' }, 10);
+  b.note('n9', { text: 'new on b' }, 11);
+  repo.beforeMove = async () => { await b.sync(repo); }; // b pushes while a is between commit and move
+  const r = await a.sync(repo);
+  assert.equal(r.status, 'synced');
+  await b.sync(repo);
+  for (const d of [a, b]) {
+    assert.equal(d.notes.get('n1').text, 'a2');
+    assert.equal(d.notes.get('n9').text, 'new on b');
+  }
+});
+
+test('outbox rows added during a run stay queued; acknowledged ones are cleared', async () => {
+  const repo = fakeRepo();
+  const a = device('a');
+  a.note('n1');
+  const gh = repo.client();
+  const orig = gh.moveBranch;
+  gh.moveBranch = async (...x) => { a.note('late'); return orig(...x); }; // typed while the run was pushing
+  await syncAll({ local: a.api, gh, now: () => 'x' });
+  assert.deepEqual(a.outbox.map((r) => r.id), ['late']);
+  await a.sync(repo);
+  assert.deepEqual(a.outbox, []);
+  assert.ok(repo.commits[repo.head].files[notePath('late')]);
+});
+
+test('vault list travels too', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.vaults.set('w', V('w', 1));
+  await a.sync(repo);
+  assert.ok(repo.commits[repo.head].files[VAULTS_PATH]);
+  await b.sync(repo);
+  assert.ok(b.vaults.has('w'));
+});

@@ -1,0 +1,157 @@
+// Whole-app sync (docs/plans/sync.md): bring this device and the private data repo level, note by note.
+//   pull the repo's tree -> merge each note / vault / attachment -> write local changes -> ONE commit with what is new here -> move the branch
+// If the branch moved meanwhile (another device pushed), the run starts over. Nothing is ever dropped: when both sides changed a
+// note, the older version is kept as a new "(other version)" note.
+// The engine takes a `gh` client (js/sync-gh.js) and a `local` adapter, so tests run it against an in-memory fake of both.
+import { client, textToBytes } from './sync-gh.js';
+import {
+  VAULTS_PATH, notePath, blobPath, blobMetaPath, idOfNote, idOfBlob, gitSha,
+  packNote, unpackNote, mergeNote, packVaults, unpackVaults, mergeVaults, packBlobMeta, unpackBlobRecord, planBlobs,
+} from './sync-model.js';
+
+const STATE_KEY = 'sync-state';
+const SHARED_CONFIG_KEY = 'unf-sync'; // same repo + token as the School page, so a device is set up once
+
+export const isSetUp = (cfg) => !!(cfg && /^[\w.-]+\/[\w.-]+$/.test(cfg.repo || '') && cfg.token);
+
+/** The real local adapter: IndexedDB through db.js (writes go straight in, NOT through the store, so they don't re-queue). */
+export async function dbLocal() {
+  const db = await import('./db.js');
+  const { bus } = await import('./store.js');
+  return {
+    config: async () => ((await db.get('meta', SHARED_CONFIG_KEY)) || {}).value || {},
+    getState: async () => ((await db.get('meta', STATE_KEY)) || {}).value || null,
+    setState: (value) => db.put('meta', { key: STATE_KEY, value }),
+    notes: () => db.all('notes'),
+    putNote: (n) => db.put('notes', n),
+    vaults: () => db.all('vaults'),
+    putVault: (v) => db.put('vaults', v),
+    blobIds: async () => (await db.all('blobs')).map((b) => b.id),
+    getBlob: (id) => db.get('blobs', id),
+    putBlob: (rec) => db.put('blobs', rec),
+    delBlob: (id) => db.del('blobs', id),
+    outbox: () => db.all('outbox'),
+    clearOutbox: async (maxSeq) => { for (const r of await db.all('outbox')) if (r.seq <= maxSeq) await db.del('outbox', r.seq); },
+    changed: () => { for (const t of ['notes', 'vaults', 'blobs', 'outbox']) bus.dispatchEvent(new CustomEvent(t, { detail: {} })); },
+  };
+}
+
+const blobBytes = async (blob) => new Uint8Array(await blob.arrayBuffer());
+const sameNote = async (a, b) => (await gitSha(packNote(a))) === (await gitSha(packNote(b)));
+
+/**
+ * One sync run. Returns { status: 'synced' | 'off' | 'offline', pulled, pushed, conflicts, blobsUp, blobsDown }.
+ * Throws an Error with a plain message when it cannot sync (repo public, bad token, ...).
+ */
+export async function syncAll({ local, gh, online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), now = () => new Date().toISOString(), tries = 3 } = {}) {
+  local = local || await dbLocal();
+  const cfg = await local.config();
+  if (!isSetUp(cfg)) return { status: 'off' };
+  if (!online()) return { status: 'offline' };
+  gh = gh || client(cfg);
+  const sum = { status: 'synced', pulled: 0, pushed: 0, conflicts: 0, blobsUp: 0, blobsDown: 0 };
+
+  try {
+    const info = await gh.repoInfo();
+    if (!info.private) throw new Error('That repo is public. Notes only sync to a private repo; make it private on GitHub first.');
+    const branch = info.branch;
+
+    for (let attempt = 0; attempt < tries; attempt++) {
+      const run = { ...sum, pulled: 0, pushed: 0, conflicts: 0, blobsUp: 0, blobsDown: 0 };
+      let head = await gh.head(branch);
+      if (!head) { await gh.seed(branch); head = await gh.head(branch); }
+      const { treeSha, files } = await gh.tree(head);
+      const state = (await local.getState()) || { files: {}, blobKnown: [] };
+      const base = state.files || {};
+      const outbox = await local.outbox();
+      const maxSeq = outbox.reduce((m, r) => Math.max(m, r.seq), 0);
+      const deletedLocally = new Set(outbox.filter((r) => r.op === 'blob-delete').map((r) => r.id));
+      const changes = {}; // path -> bytes | null (what this device adds to the repo)
+
+      /* ---- notes ---- */
+      const localNotes = new Map((await local.notes()).map((n) => [n.id, n]));
+      const ids = new Set([...localNotes.keys(), ...Object.keys(files).map(idOfNote).filter(Boolean)]);
+      for (const id of ids) {
+        const path = notePath(id);
+        const l = localNotes.get(id) || null;
+        const remoteSha = files[path] || null;
+        const lBytes = l ? packNote(l) : null;
+        const lSha = l ? await gitSha(lBytes) : null;
+        if (lSha && lSha === remoteSha) continue;
+        const b = base[path] || null;
+        const remote = remoteSha ? unpackNote(await gh.blob(remoteSha)) : null;
+        const r = mergeNote({ local: l, remote, localChanged: !!l && lSha !== b, remoteChanged: !!remote && remoteSha !== b });
+        if (r.copy) {
+          // deterministic id, so a retried run makes the same copy instead of another one
+          const loser = r.take === 'local' ? remote : l;
+          r.copy.id = `${id}-c-${(await gitSha(packNote(loser))).slice(0, 8)}`;
+          run.conflicts++;
+          const cb = packNote(r.copy);
+          if (!(await sameNote(localNotes.get(r.copy.id) || {}, r.copy))) await local.putNote(r.copy);
+          changes[notePath(r.copy.id)] = cb;
+        }
+        if (r.take === 'remote') {
+          // an edit made while this run was going wins the race: leave it for the next run
+          const now2 = (await local.notes()).find((n) => n.id === id) || null;
+          if ((l ? lSha : null) === (now2 ? await gitSha(packNote(now2)) : null)) { await local.putNote(remote); run.pulled++; }
+        } else if (r.take === 'local') {
+          changes[path] = lBytes; run.pushed++;
+        }
+      }
+
+      /* ---- vaults ---- */
+      const localVaults = await local.vaults();
+      const remoteVaultsSha = files[VAULTS_PATH] || null;
+      const remoteVaults = remoteVaultsSha ? unpackVaults(await gh.blob(remoteVaultsSha)) : [];
+      const mv = mergeVaults(localVaults, remoteVaults);
+      for (const v of mv.added) await local.putVault(v);
+      const vBytes = packVaults(mv.vaults);
+      if ((await gitSha(vBytes)) !== remoteVaultsSha) changes[VAULTS_PATH] = vBytes;
+
+      /* ---- attachments ---- */
+      const remoteBlobIds = new Set(Object.keys(files).map(idOfBlob).filter((id) => id && files[blobPath(id)]));
+      const plan = planBlobs({ local: new Set(await local.blobIds()), remote: remoteBlobIds, deletedLocally, known: new Set(state.blobKnown || []) });
+      for (const id of plan.upload) {
+        const rec = await local.getBlob(id);
+        if (!rec) continue;
+        changes[blobPath(id)] = await blobBytes(rec.blob);
+        changes[blobMetaPath(id)] = packBlobMeta(rec);
+        run.blobsUp++;
+      }
+      for (const id of plan.download) {
+        const meta = await gh.blob(files[blobMetaPath(id)]);
+        const data = await gh.blob(files[blobPath(id)]);
+        await local.putBlob(unpackBlobRecord(meta, data));
+        run.blobsDown++;
+      }
+      for (const id of plan.removeRemote) { changes[blobPath(id)] = null; changes[blobMetaPath(id)] = null; }
+      for (const id of plan.removeLocal) await local.delBlob(id);
+
+      /* ---- one commit ---- */
+      let nextFiles = { ...files };
+      let newHead = head;
+      if (Object.keys(changes).length) {
+        newHead = await gh.commit(head, treeSha, changes, `Sync ${now()}`);
+        const moved = await gh.moveBranch(branch, newHead, true);
+        if (moved.conflict) continue; // another device pushed in between: look again
+        for (const [p, bytes] of Object.entries(changes)) {
+          if (bytes === null) delete nextFiles[p]; else nextFiles[p] = await gitSha(bytes);
+        }
+      }
+      await local.setState({
+        head: newHead, files: nextFiles, blobKnown: Object.keys(nextFiles).map(idOfBlob).filter(Boolean),
+        lastSyncedAt: now(), lastError: '',
+      });
+      await local.clearOutbox(maxSeq);
+      if (run.pulled || run.blobsDown || run.conflicts || mv.added.length || plan.removeLocal.length || maxSeq) local.changed?.();
+      return run;
+    }
+    throw new Error('The data repo kept changing; try again in a moment.');
+  } catch (e) {
+    const msg = e instanceof TypeError ? 'No connection to GitHub.' : e.message;
+    try { await local.setState({ ...((await local.getState()) || { files: {}, blobKnown: [] }), lastError: msg }); } catch { /* keep the real error */ }
+    throw new Error(msg);
+  }
+}
+
+export { textToBytes };

@@ -8,7 +8,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Status (2026-12-01)
 
-**2 of 10 steps done (20%).** Next: step 1.3 (Sonnet).
+**3 of 10 steps done (30%).** Next: step 1.4 (Sonnet).
 
 ## What the user asked for
 
@@ -50,7 +50,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 - [x] `Sonnet` **1.2 Pack / unpack:** `js/sync-model.js`: turn notes, vaults and blobs into repo files and back; the merge rule from
   rule 5 as a pure function `mergeNote(base, local, remote)`; vault union. Node tests with made-up data: one-sided edits, both-sided
   conflict (copy made), delete vs edit, moved note, vault added on each side.
-- [ ] `Sonnet` **1.3 Sync run:** `js/sync.js`: `syncAll()` = pull changes → merge → write local → build one commit → push → retry on
+- [x] `Sonnet` **1.3 Sync run:** `js/sync.js`: `syncAll()` = pull changes → merge → write local → build one commit → push → retry on
   moved ref → save `sync-state` → clear acknowledged outbox rows. Returns a summary (`{ pulled, pushed, conflicts }`). Fake-GitHub
   test (an in-memory repo implementing the same calls) covering two devices going out of step and back, a conflict, a deleted
   blob, an offline run (no-op) and a public repo (refused).
