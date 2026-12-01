@@ -89,7 +89,7 @@ async function staleWhileRevalidate(cacheName, request, fallbackUrl) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request, { ignoreSearch: true })
     || (fallbackUrl && await cache.match(fallbackUrl));
-  const fresh = fetch(request, cacheName === APP_CACHE ? { cache: 'no-cache' } : undefined).then((res) => {
+  const fresh = fetch(cacheName === APP_CACHE && request.mode !== 'navigate' ? new Request(request, { cache: 'no-cache' }) : request).then((res) => {
     if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone());
     return res;
   }).catch(() => null);
