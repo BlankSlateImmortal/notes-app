@@ -92,6 +92,9 @@ async function start() {
   window.addEventListener('online', () => spotify.flushQueue());
   spotify.flushQueue();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // Whole-app sync to the private data repo (does nothing until the user connects a repo + token). Loaded on the side so a
+  // sync problem can never stop the app opening.
+  import('./sync-run.js').then((m) => m.startAutoSync()).catch((e) => console.error('sync', e));
   // Ask the browser not to clear our storage when space runs low.
   navigator.storage?.persist?.().catch(() => {});
 }

@@ -8,7 +8,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Status (2026-12-01)
 
-**3 of 10 steps done (30%).** Next: step 1.4 (Sonnet).
+**4 of 10 steps done (40%). Phase 1 (engine) complete.** Next: step 2.1 (Sonnet).
 
 ## What the user asked for
 
@@ -54,7 +54,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
   moved ref → save `sync-state` → clear acknowledged outbox rows. Returns a summary (`{ pulled, pushed, conflicts }`). Fake-GitHub
   test (an in-memory repo implementing the same calls) covering two devices going out of step and back, a conflict, a deleted
   blob, an offline run (no-op) and a public repo (refused).
-- [ ] `Sonnet` **1.4 Triggers:** on open, on `online`, debounced after outbox changes, one run at a time, status events on the
+- [x] `Sonnet` **1.4 Triggers:** on open, on `online`, debounced after outbox changes, one run at a time, status events on the
   store `bus` (`sync`: idle | running | error | offline).
 
 ## Phase 2 — Where the user sees it
