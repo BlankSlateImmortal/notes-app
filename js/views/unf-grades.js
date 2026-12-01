@@ -40,7 +40,7 @@ export function renderGrades(el, { data }) {
       case 'title': return `<a class="ug-link">${esc(c.title)}</a>`;
       case 'campus': return esc(c.campus);
       case 'midterm': return esc(c.midterm);
-      case 'final': { const g = normGrade(c.final); return g ? `<span class="ug-grade${g.length > 1 ? ' ug-grade--wide' : ''}">${esc(g)}</span>` : ''; }
+      case 'final': { const g = normGrade(c.final); return g ? `<span class="ug-grade${g.length > 1 ? ` ug-grade--wide ug-grade--${g === 'NG' ? 'NG' : 'x'}` : ''}">${esc(g)}</span>` : ''; }
       case 'attempted': return f3(n.attempted ?? (c.termStatus === 'inprogress' ? Number(c.credits) || null : null));
       case 'earned': return f3(n.earned);
       case 'gpaHours': return f3(n.gpaHours);
