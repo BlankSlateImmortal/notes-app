@@ -8,7 +8,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Status (2026-12-01)
 
-**9 of 10 steps done (90%).** Only 4.1 (Haiku) is left.
+**10 of 10 steps done (100%).** Plan complete; the user's next step is to connect a token on each device.
 
 ## What the user asked for
 
@@ -72,7 +72,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
   versions of every note it replaces) so a bad merge can be undone from the panel.
 - [x] `Sonnet` **3.2 First-device seeding:** connecting a second device that already holds notes: show what will merge and run
   the full reconcile; same-id notes cannot collide (uuids), so this is union + rule 5.
-- [ ] `Haiku` **4.1 Close:** add the new files to the `sw.js` cache list and bump the version, a README "Sync" section (what syncs,
+- [x] `Haiku` **4.1 Close:** add the new files to the `sw.js` cache list and bump the version, a README "Sync" section (what syncs,
   what never does), tick this plan, update the Status line.
 
 ## Which model

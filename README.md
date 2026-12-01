@@ -78,6 +78,19 @@ browser they were written in.
 change a file, add it to `SHELL` in `sw.js` if it is new, and bump `VERSION`
 so installed copies pick up the change.
 
+## Sync (phone + laptop)
+
+Every vault syncs through a **private** GitHub repo (for example `notes-data`), so the same notes, pictures and recordings appear on each device.
+Set it up once per device: the SYNC tag on the cabinet lid (or the status line under the title) → paste the repo as `owner/name` and a
+fine-grained token with Contents read/write on that repo only → Connect.
+
+- **What syncs:** notes (title, text, pictures, recordings, vault moves and deletes), the vault list, and attachments.
+- **How it merges:** note by note. If the same note was edited on both devices, the newer one wins and the older one is kept as a
+  new "(other version)" note, so nothing is lost. A pull keeps the replaced versions for the last 5 runs (Undo in the Sync sheet).
+- **When:** on open, when back online, and a few seconds after an edit. Changes made offline wait in the queue.
+- **What never syncs:** the Spotify settings and tokens, layout and sound settings, and the School data (grades and transcript
+  use their own private file, in the same repo). The app refuses to sync to a public repo.
+
 ## Spotify
 
 Music → playlist → SET UP SPOTIFY. Make a free app at
@@ -91,4 +104,5 @@ Client ID. Offline bounces wait in a queue and send when you reconnect.
 - `js/editor.js`: shared rich-text editor (autosave, images, cleaning pasted HTML)
 - `js/recorder.js`: voice memos
 - `js/spotify.js`: PKCE sign-in, playlist bounce, offline queue
+- `js/sync-gh.js`, `js/sync-model.js`, `js/sync.js`, `js/sync-run.js`, `js/sync-panel.js`: whole-app sync (see Sync above)
 - `js/views/*.js` + `css/*.css`: one per room
