@@ -8,6 +8,7 @@ import { mountEditor } from '../editor.js';
 import { startRecording } from '../recorder.js';
 import { esc, $, fmtShort, fmtDuration, pickFile, openViewer, toast, setNoteHash, audioPeaks } from '../ui.js';
 import * as spotify from '../spotify.js';
+import { getSync, isSetUp } from '../unf-sync.js';
 
 const SECTIONS = { INTRO: 4, VERSE: 8, PRE: 4, CHORUS: 8, BRIDGE: 4, OUTRO: 4 };
 const STAGES = [['idea', 'IDEA'], ['lyrics', 'LYRICS'], ['demo', 'DEMO'], ['done', 'DONE']];
@@ -90,6 +91,11 @@ export async function render(root, { vault, noteId }) {
     const pending = await pendingCount();
     const syncEl = $('#m-sync', root);
     if (syncEl) syncEl.textContent = pending ? `${pending} CHANGE${pending === 1 ? '' : 'S'} NOT YET SYNCED` : 'ALL CHANGES SAVED';
+    // once the whole-app sync is connected, say so (the real state lives on the home: SYNC tag on the cabinet)
+    if (syncEl && !pending) {
+      const [cfg, ss] = await Promise.all([getSync(), getSetting('sync-state', null)]);
+      if (isSetUp(cfg) && ss?.lastSyncedAt) syncEl.textContent = `SYNCED ${new Date(ss.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    }
     renderBus();
   }
 

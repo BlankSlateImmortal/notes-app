@@ -123,6 +123,8 @@ function sceneSpots(layout) {
     search: { w: 0.27 * S, h: 0.186 * S, H: planeH(layout, [-0.135, -pull - 0.041, 1.12], [u, 0, 0], [0, 0, -u]) },
     note: { w: 0.34 * S, h: 0.36 * S, H: planeH(layout, [0.06, 0.98, 1.214], [Math.cos(a) * u, Math.sin(a) * u, 0], [Math.sin(a) * u, -Math.cos(a) * u, 0]) },
     // the front rail above the open drawer (z 1.128–1.198), right of the folder tabs, facing the viewer
+    // the SYNC tag lies flat on the lid, back left (the lid is z 1.212; the notepad sits right of it)
+    sync: { w: 0.3 * S, h: 0.18 * S, H: planeH(layout, [-0.4, 0.97, 1.214], [u, 0, 0], [0, -u, 0]) },
     sound: { w: 0.2 * S, h: 0.058 * S, H: planeH(layout, [0.25, -0.002, 1.192], [u, 0, 0], [0, 0, -u]) },
   };
 }
@@ -192,6 +194,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
       <div class="cabr-hots">
         <button class="cab-hot cab-hot--search" type="button" data-hot="search" aria-label="Search all vaults"><span class="cab-stamp">⌕ search</span></button>
         <button class="cab-hot cab-hot--note" type="button" data-hot="note" aria-label="Quick note"><span class="cab-pad"><b>+ note</b><i></i><i></i><i></i><i></i></span></button>
+        <button class="cab-hot cab-hot--sync" type="button" data-hot="sync" aria-label="Sync"><span class="cab-tagsync"><span class="cab-tagsync-l">SYNC</span><i></i></span></button>
         <button class="cab-hot cab-hot--sound" type="button" data-hot="sound" aria-label="Sound"><span class="cab-plate"><span class="cab-plate-l">SOUND</span><span class="cab-lever"><span></span></span></span></button>
       </div>
     </div>
@@ -224,6 +227,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     if (name === 'sound') { await setMuted(!isMuted()); paintSound(); if (!isMuted()) sound.tick(); return; }
     if (name === 'search') opts.onSearch?.();
     if (name === 'note') opts.onQuickNote?.();
+    if (name === 'sync') opts.onSync?.();
   }
   const timers = [];
   let settled = false;
@@ -720,7 +724,14 @@ export async function mountRenderedCabinet(el, opts = {}) {
     if (e.target.closest('[data-act="newvault"]')) { e.preventDefault(); opts.onNewVault?.(); }
   });
 
+  const syncBtn = el.querySelector('[data-hot="sync"]');
   return {
+    /** Paint the SYNC tag: tone = off | busy | ok | wait | bad (the same tones as the header line and the sheet). */
+    setSync({ tone, text }) {
+      syncBtn.classList.remove('sy-off', 'sy-busy', 'sy-ok', 'sy-wait', 'sy-bad');
+      syncBtn.classList.add(`sy-${tone}`);
+      syncBtn.setAttribute('aria-label', `${text}. Open sync`);
+    },
     update({ folders }) {
       const n = folders.length + 1;
       list.innerHTML = folders.map((f, i) => folderHTML(f, i, n, layout)).join('') + `

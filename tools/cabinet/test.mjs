@@ -208,6 +208,21 @@ scenario('scene controls: sound plate, search label, notepad', async () => {
   noErrors('scene controls');
 });
 
+scenario('sync: the SYNC tag and the header line open the sheet', async () => {
+  await fresh();
+  await settle();
+  check('the tag says sync is off before it is set up', await evalJs(`document.querySelector('[data-hot="sync"]').classList.contains('sy-off') && document.querySelector('#d-sync').textContent.includes('off')`));
+  await evalJs(`document.querySelector('[data-hot="sync"]').click()`); await wait(500);
+  check('the tag opens the sheet, focused on the repo field', await evalJs(`!!document.querySelector('.sy-sheet') && document.activeElement === document.querySelector('#sy-repo')`));
+  await evalJs(`document.querySelector('#sy-repo').value = 'nonsense'; document.querySelector('[data-sy="save"]').click()`); await wait(300);
+  check('a bad repo name is explained, nothing is saved', await evalJs(`document.querySelector('#sy-msg').textContent.includes('owner/name')`));
+  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
+  check('Escape closes it', await evalJs(`!document.querySelector('.sy-sheet')`));
+  await evalJs(`document.querySelector('#d-sync').click()`); await wait(400);
+  check('the header line opens it too, and only one sheet at a time', await evalJs(`document.querySelectorAll('.sy-sheet').length === 1`));
+  noErrors('sync sheet');
+});
+
 scenario('open file: leaf through a folder holding other vaults', async () => {
   await fresh();
   await settle();

@@ -1,10 +1,11 @@
 // Home: the vault drawer, search across every vault, quick note, recent notes.
 import {
-  listVaults, createNote, createVault, search, bus, holdsNotes,
+  listVaults, createNote, createVault, search, bus, holdsNotes, pendingCount,
 } from '../store.js';
 import { loadCabinet, use3D } from '../cabinet/model.js';
 import { esc, $, debounce } from '../ui.js';
 import { APP_NAME } from '../app.js';
+import { getSync } from '../unf-sync.js';
 
 const POSITIONS = [6, 32, 58, 10, 36, 56, 76, 4, 44, 66, 20, 50];
 
@@ -20,7 +21,7 @@ export async function render(root) {
   root.innerHTML = `
   <div class="d-page">
     <header class="d-head">
-      <div class="d-brand"><b>${esc(APP_NAME)}</b><span class="d-sub" id="d-sub"></span><span class="d-sub offline-pill">· offline, saving on device</span></div>
+      <div class="d-brand"><b>${esc(APP_NAME)}</b><span class="d-sub" id="d-sub"></span><button class="d-sync" id="d-sync" type="button" data-act="sync"><i></i><span></span></button><span class="d-sub offline-pill">· offline, saving on device</span></div>
       <div class="d-actions">
         <label class="d-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
@@ -56,6 +57,7 @@ export async function render(root) {
       // the plate on the side switches sound (handled inside the cabinet).
       onSearch: () => openSearch(),
       onQuickNote: () => quickNote(),
+      onSync: () => openSync(),
     };
     // The Blender-rendered cabinet; if its images can't load, the CSS 3D one (plan 1B.5).
     const { mountRenderedCabinet } = await import('../cabinet/rendered.js');
@@ -71,7 +73,8 @@ export async function render(root) {
     const { vaults, notes, pending, folders: tree } = await loadCabinet();
     if (!root.contains(drawer)) return; // left the drawer meanwhile
     const flat = tree.flatMap((f) => [f, ...f.children]);
-    $('#d-sub', root).textContent = `${vaults.length} vaults · ${notes.length} note${notes.length === 1 ? '' : 's'} · saved on device${pending ? ` · ${pending} changes not yet synced` : ''}`;
+    $('#d-sub', root).textContent = `${vaults.length} vaults · ${notes.length} note${notes.length === 1 ? '' : 's'} · saved on device`;
+    paintSync(pending);
     $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${vaults.filter((v) => holdsNotes(v) && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
     if (cabinet) {
       cabinet.update({ folders: tree }); // inner vaults live inside their folder's papers now
@@ -153,6 +156,8 @@ export async function render(root) {
     if (!t) return;
     if (t.dataset.act === 'quick') {
       quickNote();
+    } else if (t.dataset.act === 'sync') {
+      openSync();
     } else if (t.dataset.act === 'closesearch') {
       closeSearch();
     } else if (t.dataset.act === 'newvault') {
@@ -172,6 +177,24 @@ export async function render(root) {
     location.hash = `#/v/${encodeURIComponent(v.id)}`;
   });
 
+  // Sync: the line next to the title and the tag on the cabinet show the same state; either opens the sheet.
+  async function openSync() { (await import('../sync-panel.js')).openSyncPanel(); }
+  async function paintSync(pending) {
+    const [{ describe }, { syncStatus }, cfg] = await Promise.all([import('../sync-panel.js'), import('../sync-run.js'), getSync()]);
+    const el = $('#d-sync', root);
+    if (!el) return;
+    const d = describe(syncStatus(), pending ?? (await pendingCount()), cfg);
+    el.className = `d-sync sy-${d.tone}`;
+    $('span', el).textContent = d.text;
+    el.setAttribute('aria-label', `${d.text}. Open sync`);
+    cabinet?.setSync?.(d);
+  }
+  const onSyncChange = () => paintSync();
+  bus.addEventListener('sync', onSyncChange);
+  bus.addEventListener('outbox', onSyncChange);
+  window.addEventListener('online', onSyncChange);
+  window.addEventListener('offline', onSyncChange);
+
   const refresh = () => renderDrawer();
   bus.addEventListener('vaults', refresh);
   await renderDrawer();
@@ -181,6 +204,10 @@ export async function render(root) {
     delete document.body.dataset.home;
     document.body.classList.remove('cab-ready');
     bus.removeEventListener('vaults', refresh);
+    bus.removeEventListener('sync', onSyncChange);
+    bus.removeEventListener('outbox', onSyncChange);
+    window.removeEventListener('online', onSyncChange);
+    window.removeEventListener('offline', onSyncChange);
     document.removeEventListener('click', onDocClick);
   };
 }

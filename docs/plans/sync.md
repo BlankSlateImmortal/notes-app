@@ -8,7 +8,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Status (2026-12-01)
 
-**4 of 10 steps done (40%). Phase 1 (engine) complete.** Next: step 2.1 (Sonnet).
+**6 of 10 steps done (60%). Phase 1 (engine) complete; 2.1 + 2.2 done (SYNC tag on the lid, header status line, sheet; the pending count is true again because the outbox clears).** Next: step 2.3 (Sonnet).
 
 ## What the user asked for
 
@@ -59,10 +59,10 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Phase 2 — Where the user sees it
 
-- [ ] `Sonnet` **2.1 Sync setup/status panel:** one place for repo + token + "Sync now" + last synced/last problem + the same
+- [x] `Sonnet` **2.1 Sync setup/status panel:** one place for repo + token + "Sync now" + last synced/last problem + the same
   token instructions, reachable from the cabinet (a small plate, not a new page) and linked from School → Edit → Sync & files so
   the two share the setup. Replaces the music room's static "ALL CHANGES SAVED" text with the real state.
-- [ ] `Sonnet` **2.2 Pending count:** `pendingCount()` shows the true number again, cabinet + Music read it (already wired).
+- [x] `Sonnet` **2.2 Pending count:** `pendingCount()` shows the true number again, cabinet + Music read it (already wired).
 - [ ] `Sonnet` **2.3 Attachment download policy:** images/audio download in the background after notes; show progress; keep
   everything for offline. (Lazy-by-vault is a later option if the phone fills up.)
 

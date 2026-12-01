@@ -20,6 +20,7 @@ export async function renderSyncPage(el, { data, changed, syncNow }) {
     <div class="ue-sum"><span><b>${cum.gpa == null ? '–' : cum.gpa.toFixed(2)}</b> institutional GPA</span><span>Requirements <b>${requirementsPercent(data) ?? '–'}%</b></span><span>Credits <b>${creditsPercent(data) ?? '–'}%</b></span><span>${cum.gpaHours} GPA hours · ${cum.qualityPoints.toFixed(2)} quality points</span></div>
 
     <fieldset class="ue-course"><legend>Phone + laptop</legend>
+      <p class="ue-hint">Notes, pictures and recordings in every other vault sync from the <b>SYNC</b> tag on the cabinet (home), with this same repo and token, so a device is set up once.</p>
       <p class="ue-hint">Your grades sync through a <b>private</b> GitHub repo (this app's repo is public, so they never go there). Set this up once on each device with the same repo and a token that can only reach that repo.</p>
       <div class="ue-grid">
         <label class="ue-wide">Private repo <input id="us-repo" value="${esc(cfg.repo)}" placeholder="BlankSlateImmortal/notes-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
