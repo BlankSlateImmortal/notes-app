@@ -1,9 +1,10 @@
 // The Sync sheet (docs/plans/sync.md 2.1): connect this device to the private data repo, see what the last run did, sync now.
 // Opened from the SYNC tag on the cabinet and from the header line on the home. Repo + token are the same ones School -> Edit
 // uses ('unf-sync' setting), so a device is set up once.
-import { bus, pendingCount, getSetting } from './store.js';
+import { bus, pendingCount, getSetting, setSetting, saveNote } from './store.js';
 import { getSync, setSync, isSetUp } from './unf-sync.js';
 import { syncNow, syncStatus } from './sync-run.js';
+import { latestBackup } from './sync.js';
 import { esc } from './ui.js';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : 'never');
@@ -48,6 +49,7 @@ export async function openSyncPanel() {
     const cfg = await getSync();
     const st = syncStatus();
     const ss = await getSetting('sync-state', null);
+    const backup = latestBackup(await getSetting('sync-backup', []));
     const pending = await pendingCount();
     const d = describe(st, pending, cfg);
     const on = isSetUp(cfg);
@@ -63,6 +65,7 @@ export async function openSyncPanel() {
         <button class="sy-btn" type="button" data-sy="save">${on ? 'Save and sync now' : 'Connect'}</button>
         ${on ? '<button class="sy-btn sy-btn--light" type="button" data-sy="now">Sync now</button><button class="sy-btn sy-btn--light" type="button" data-sy="off">Disconnect this device</button>' : ''}
       </div>
+      ${backup ? `<div class="sy-row"><button class="sy-btn sy-btn--light" type="button" data-sy="undo">Undo the last sync's changes to ${plural(backup.notes.length, 'note')} (${esc(when(backup.at))})</button></div>` : ''}
       <details><summary>How to make the token</summary>
         <ol class="sy-hint">
           <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
@@ -99,6 +102,15 @@ export async function openSyncPanel() {
       await run();
     } else if (act === 'now') await run();
     else if (act === 'off') { await setSync({ token: '', sha: null }); await draw(); }
+    else if (act === 'undo') {
+      const all = await getSetting('sync-backup', []);
+      const entry = latestBackup(all);
+      if (!entry || !confirm(`Put back the earlier version of ${plural(entry.notes.length, 'note')} that the sync at ${when(entry.at)} replaced? They will then sync to your other devices.`)) return;
+      for (const n of entry.notes) await saveNote({ ...n }); // saved as a fresh edit, so it wins on the other device too
+      await setSetting('sync-backup', all.slice(1));
+      await draw();
+      msg(`Put back ${plural(entry.notes.length, 'note')}.`);
+    }
   };
   const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const onBus = () => { if (!sheet.contains(document.activeElement) || document.activeElement === document.body) draw(val()); };

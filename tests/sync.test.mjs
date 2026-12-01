@@ -1,7 +1,7 @@
 // Whole-app sync against an in-memory fake of GitHub's Git Data API. Made-up data only: this repo is public.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { syncAll } from '../js/sync.js';
+import { syncAll, latestBackup, BACKUPS_KEPT } from '../js/sync.js';
 import { gitSha, notePath, VAULTS_PATH } from '../js/sync-model.js';
 import { GhError, textToBytes } from '../js/sync-gh.js';
 
@@ -35,7 +35,7 @@ function fakeRepo({ priv = true, empty = true } = {}) {
 
 /* ---- fake device (the local adapter) ---- */
 function device(name, repo = 'me/data') {
-  const d = { name, notes: new Map(), vaults: new Map(), blobs: new Map(), outbox: [], seq: 0, state: null, cfg: { repo, token: 't' }, changedCalls: 0 };
+  const d = { name, notes: new Map(), vaults: new Map(), blobs: new Map(), outbox: [], seq: 0, state: null, cfg: { repo, token: 't' }, changedCalls: 0, bk: [] };
   d.api = {
     config: async () => d.cfg,
     getState: async () => d.state, setState: async (v) => { d.state = v; },
@@ -44,6 +44,7 @@ function device(name, repo = 'me/data') {
     vaults: async () => [...d.vaults.values()], putVault: async (v) => { d.vaults.set(v.id, v); },
     blobIds: async () => [...d.blobs.keys()],
     getBlob: async (id) => d.blobs.get(id), putBlob: async (rec) => { d.blobs.set(rec.id, rec); }, delBlob: async (id) => { d.blobs.delete(id); },
+    backups: async () => structuredClone(d.bk), setBackups: async (v) => { d.bk = structuredClone(v); },
     outbox: async () => [...d.outbox],
     clearOutbox: async (max) => { d.outbox = d.outbox.filter((r) => r.seq > max); },
     changed: () => { d.changedCalls++; },
@@ -235,4 +236,40 @@ test('attachments download after the notes, with progress; one failing file does
   const r2 = await syncAll({ local: b.api, gh, now: () => 'x' });
   assert.equal(r2.blobsDown, 1); assert.equal(r2.blobsFailed, 0);
   assert.equal(b.blobs.size, 3);
+});
+
+test('a pull keeps the earlier version of every note it replaces (newest first, a few runs kept)', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.note('n1', { text: 'v1' }, 1); a.note('n2', { text: 'other' }, 1);
+  await a.sync(repo); await b.sync(repo);
+  assert.deepEqual(b.bk, []); // nothing was replaced on the first pull (the notes were new here)
+
+  a.edit('n1', { text: 'v2' }, 10); a.edit('n2', { text: 'other2' }, 10);
+  await a.sync(repo);
+  await b.sync(repo, { now: () => 'run-1' });
+  assert.equal(b.notes.get('n1').text, 'v2');
+  const e = latestBackup(b.bk);
+  assert.equal(e.runId, 'run-1');
+  assert.deepEqual(e.notes.map((n) => [n.id, n.text]).sort(), [['n1', 'v1'], ['n2', 'other']]);
+
+  // a no-change run adds nothing; later runs stack, capped
+  await b.sync(repo, { now: () => 'run-2' });
+  assert.equal(b.bk.length, 1);
+  for (let i = 0; i < BACKUPS_KEPT + 2; i++) {
+    a.edit('n1', { text: `a${i}` }, 20 + i); await a.sync(repo);
+    await b.sync(repo, { now: () => `r-${i}` });
+  }
+  assert.equal(b.bk.length, BACKUPS_KEPT);
+  assert.equal(b.bk[0].runId, `r-${BACKUPS_KEPT + 1}`);
+  assert.equal(b.bk[0].notes[0].text, `a${BACKUPS_KEPT}`); // the version that run replaced
+});
+
+test('a note that is only new on this device is not "replaced", so nothing is backed up', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.note('n1', { text: 'x' }, 1);
+  await a.sync(repo);
+  await b.sync(repo);
+  assert.deepEqual(b.bk, []);
 });

@@ -220,6 +220,21 @@ scenario('sync: the SYNC tag and the header line open the sheet', async () => {
   check('Escape closes it', await evalJs(`!document.querySelector('.sy-sheet')`));
   await evalJs(`document.querySelector('#d-sync').click()`); await wait(400);
   check('the header line opens it too, and only one sheet at a time', await evalJs(`document.querySelectorAll('.sy-sheet').length === 1`));
+  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
+  // a sync replaced a note: its earlier version waits in the backup, and the sheet can put it back
+  await evalJs(`(async () => {
+    const s = await import('./js/store.js'); const db = await import('./js/db.js');
+    const n = await s.createNote('writing', { title: 'After sync', text: 'new' });
+    await db.put('meta', { key: 'sync-backup', value: [{ runId: 'r', at: '2026-01-01T00:00:00Z', notes: [{ ...n, title: 'Before sync', text: 'old' }] }] });
+    window.__noteId = n.id; window.confirm = () => true;
+  })()`);
+  await evalJs(`document.querySelector('#d-sync').click()`); await wait(500);
+  check('the sheet offers to undo the last sync', await evalJs(`!!document.querySelector('[data-sy="undo"]')`));
+  await evalJs(`document.querySelector('[data-sy="undo"]').click()`); await wait(600);
+  check('undo puts the earlier version back as a fresh edit and clears the backup', await evalJs(`(async () => {
+    const s = await import('./js/store.js'); const n = await s.getNote(window.__noteId);
+    return n.title === 'Before sync' && !document.querySelector('[data-sy="undo"]') && (await s.getSetting('sync-backup', [])).length === 0;
+  })()`));
   noErrors('sync sheet');
 });
 

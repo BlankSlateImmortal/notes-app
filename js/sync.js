@@ -10,6 +10,8 @@ import {
 } from './sync-model.js';
 
 const STATE_KEY = 'sync-state';
+const BACKUP_KEY = 'sync-backup';
+export const BACKUPS_KEPT = 5;
 const SHARED_CONFIG_KEY = 'unf-sync'; // same repo + token as the School page, so a device is set up once
 
 export const isSetUp = (cfg) => !!(cfg && /^[\w.-]+\/[\w.-]+$/.test(cfg.repo || '') && cfg.token);
@@ -30,6 +32,8 @@ export async function dbLocal() {
     getBlob: (id) => db.get('blobs', id),
     putBlob: (rec) => db.put('blobs', rec),
     delBlob: (id) => db.del('blobs', id),
+    backups: async () => ((await db.get('meta', BACKUP_KEY)) || {}).value || [],
+    setBackups: (value) => db.put('meta', { key: BACKUP_KEY, value }),
     outbox: () => db.all('outbox'),
     clearOutbox: async (maxSeq) => { for (const r of await db.all('outbox')) if (r.seq <= maxSeq) await db.del('outbox', r.seq); },
     changed: () => { for (const t of ['notes', 'vaults', 'blobs', 'outbox']) bus.dispatchEvent(new CustomEvent(t, { detail: {} })); },
@@ -51,6 +55,17 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
   if (!isSetUp(cfg)) return { status: 'off' };
   if (!online()) return { status: 'offline' };
   gh = gh || client(cfg);
+  const runId = now();
+  // Before a pull replaces a note on this device, its old version goes into a short rolling backup (the last few runs that changed
+  // anything), so a bad merge can be undone from the Sync sheet. Written before the replacement, and once per note per run.
+  const keepOld = async (note) => {
+    if (!local.backups) return;
+    const all = await local.backups();
+    let e = all.find((x) => x.runId === runId);
+    if (!e) { e = { runId, at: runId, notes: [] }; all.unshift(e); }
+    if (!e.notes.some((n) => n.id === note.id)) e.notes.push(note);
+    await local.setBackups(all.slice(0, BACKUPS_KEPT));
+  };
   
   try {
     const info = await gh.repoInfo();
@@ -94,7 +109,7 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
         if (r.take === 'remote') {
           // an edit made while this run was going wins the race: leave it for the next run
           const now2 = (await local.notes()).find((n) => n.id === id) || null;
-          if ((l ? lSha : null) === (now2 ? await gitSha(packNote(now2)) : null)) { await local.putNote(remote); run.pulled++; }
+          if ((l ? lSha : null) === (now2 ? await gitSha(packNote(now2)) : null)) { if (l) await keepOld(l); await local.putNote(remote); run.pulled++; }
         } else if (r.take === 'local') {
           changes[path] = lBytes; run.pushed++;
         }
@@ -162,5 +177,8 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
     throw new Error(msg);
   }
 }
+
+/** The newest backup entry (or null): { runId, at, notes: [previous versions of notes a sync replaced] }. */
+export const latestBackup = (backups) => (backups && backups.length ? backups[0] : null);
 
 export { textToBytes };

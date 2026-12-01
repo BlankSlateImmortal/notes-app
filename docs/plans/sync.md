@@ -8,7 +8,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Status (2026-12-01)
 
-**7 of 10 steps done (70%). Phases 1 and 2 complete.** Next: step 3.1 (Sonnet).
+**8 of 10 steps done (80%).** Next: step 3.2 (Sonnet).
 
 ## What the user asked for
 
@@ -68,7 +68,7 @@ typing on the phone and the laptop while apart never overwrites the other side.
 
 ## Phase 3 — Safety and close
 
-- [ ] `Sonnet` **3.1 Backup before pull:** before a pull changes local notes, keep one rolling `sync-backup` (ids + previous
+- [x] `Sonnet` **3.1 Backup before pull:** before a pull changes local notes, keep one rolling `sync-backup` (ids + previous
   versions of every note it replaces) so a bad merge can be undone from the panel.
 - [ ] `Sonnet` **3.2 First-device seeding:** connecting a second device that already holds notes: show what will merge and run
   the full reconcile; same-id notes cannot collide (uuids), so this is union + rule 5.
