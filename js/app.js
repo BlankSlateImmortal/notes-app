@@ -91,7 +91,14 @@ async function start() {
   }
   window.addEventListener('online', () => spotify.flushQueue());
   spotify.flushQueue();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // A new version takes over while the app is open (sw.js skipWaiting + claim): reload once, so the page never runs
+    // old scripts against new styles (or the reverse). Not on the very first install, when there was no old version.
+    const hadOld = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadOld && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
   // Whole-app sync to the private data repo (does nothing until the user connects a repo + token). Loaded on the side so a
   // sync problem can never stop the app opening.
   import('./sync-run.js').then((m) => m.startAutoSync()).catch((e) => console.error('sync', e));

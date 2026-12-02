@@ -469,8 +469,8 @@ body[data-home="space"] .d-page.is-searching .d-results { position: fixed; z-ind
 /* the folder is drawn at the board's 1060 x 640 and scaled to fit (--k, set in file.js) */
 .cab-file-fit { position: absolute; left: 50%; top: calc(50% + 4px); width: 1060px; height: 640px; translate: -50% -50%; scale: var(--k, 1); }
 .cab-file-body { position: relative; width: 1060px; height: 640px; }
-.cab-file-head { position: absolute; left: 24px; top: -26px; width: 230px; height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
-  background: var(--tabk); border-radius: 10px 10px 0 0; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .06); font: 700 18px 'Archivo Narrow', sans-serif; letter-spacing: .08em; }
+.cab-file-head { position: absolute; z-index: 2; left: 24px; top: -26px; width: 230px; height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
+  background: var(--tabk); border-radius: 10px 10px 0 0; box-shadow: 0 -2px 6px rgba(0, 0, 0, .18); font: 700 18px 'Archivo Narrow', sans-serif; letter-spacing: .08em; }
 .cab-file-head b { letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cab-file-cover { position: absolute; left: 0; top: 0; width: 410px; height: 640px; background: linear-gradient(90deg, var(--kraft) 0%, #cfb47c 92%, var(--kraft-dk) 100%);
   border-radius: 6px 0 0 6px; box-shadow: 0 30px 60px rgba(0, 0, 0, .5); }
