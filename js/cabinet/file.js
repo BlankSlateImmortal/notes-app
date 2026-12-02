@@ -303,8 +303,13 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
     return `translate(${(from.left - r.left) / K}px, ${(from.top - r.top) / K}px) scale(${from.width / r.width}, ${from.height / r.height})`;
   };
   body.style.transformOrigin = '0 0';
-  const anim = body.animate?.([{ transform: fromTransform(), opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: EASE });
-  el.querySelector('.cab-file-scrim').animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+  // School's file is a full page (light, opaque): it opens out of the folder's box instead of fading a light screen in
+  const boxClip = () => (from ? `inset(${from.top}px ${innerWidth - from.right}px ${innerHeight - from.bottom}px ${from.left}px round 8px)` : 'inset(50% 50% 50% 50%)');
+  const anim = unf
+    ? el.animate?.([{ clipPath: boxClip() }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: 480, easing: EASE })
+    : body.animate?.([{ transform: fromTransform(), opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: EASE });
+  if (unf) body.animate?.([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 120, easing: EASE, fill: 'backwards' });
+  else el.querySelector('.cab-file-scrim').animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
   anim?.finished.then(() => (front().querySelector('.cab-file-open') || opens[0]).focus({ preventScroll: true })).catch(() => {});
 
   async function close({ animate = true } = {}) {
@@ -312,12 +317,20 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
     closed = true;
     document.removeEventListener('keydown', onKey, true);
     removeEventListener('resize', fit);
-    if (animate && body.animate) {
+    if (animate && unf && el.animate) {
+      await el.animate([{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { clipPath: boxClip() }], { duration: 340, easing: 'cubic-bezier(.4, 0, .8, .4)', fill: 'forwards' }).finished.catch(() => {});
+    } else if (animate && body.animate) {
       el.querySelector('.cab-file-scrim').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' });
       await body.animate([{ transform: 'none', opacity: 1 }, { transform: fromTransform(), opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.4, 0, .8, .4)', fill: 'forwards' }).finished.catch(() => {});
     }
     el.remove();
     onClose?.();
   }
-  return { close, flip, get index() { return idx; } };
+  /** Fall away behind a page growing out of the front paper (rendered.js openFromFile). */
+  function fade(ms, delay = 0) {
+    const pe = front();
+    setTimeout(() => { pe.style.visibility = 'hidden'; }, 90 + 80); // the page takes the paper's place as it fades in
+    el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.96)' }], { duration: ms, delay, easing: 'ease-in', fill: 'forwards' });
+  }
+  return { close, flip, fade, get index() { return idx; } };
 }

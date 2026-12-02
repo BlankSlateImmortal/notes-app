@@ -594,8 +594,6 @@ body[data-home="space"] .d-page.is-searching .d-results { position: fixed; z-ind
 
 .cab-file--unf .cab-file-desk { left: 520px; top: 34px; width: 440px; height: 560px; background: none; box-shadow: none; border-radius: 0; }
 .cab-file--unf .cab-file-stack { left: 0; top: 0; width: 440px; height: 560px; }
-.cab-file--unf .cab-file-paper:not(.is-front) .cab-file-sheet > * { visibility: hidden; }
-.cab-file--unf .cab-file-paper:not(.is-front) .cab-file-sheet { background: var(--paper2); }
 .cab-file--unf .cab-file-sheet { background: var(--paper); border: 1px solid var(--rule); box-shadow: 0 14px 34px var(--shade); padding: 22px 64px 20px 26px; gap: 10px; }
 .cab-file-ptop { display: flex; justify-content: space-between; font: 11px 'Geist Mono', monospace; letter-spacing: .1em; color: var(--muted); }
 .cab-file-num { font: 400 150px/.9 'Anton', sans-serif; color: var(--title); letter-spacing: -.01em; white-space: nowrap; }

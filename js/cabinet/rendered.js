@@ -413,7 +413,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     fileView = openFileView({
       folder: data[i], papers: papersOf(i), index: 0, from: face, sync: syncLabel,
       onFlip: () => sound.tick(),
-      onOpen: (paper, rect) => zoomInto(i, { paper, rect }),
+      onOpen: (paper, rect) => openFromFile(paper, rect),
       onClose: () => { fileView = null; leaveFileEntry(); },
     });
     sound.lift();
@@ -564,6 +564,45 @@ export async function mountRenderedCabinet(el, opts = {}) {
     ov.setAttribute('aria-hidden', 'true');
     ov.innerHTML = `<div class="cab-zoom-snip" style="width:${EL.w}px;height:${g.faceH}px"><span class="cab-snip">${snippetHTML(f)}</span></div>`;
     return ov;
+  }
+  // Opening a paper from the file: the real page grows out of the paper (user, 2026-12-02: no blank colour layer that fades).
+  // The file stays on screen while the room renders underneath it, shrunk into the paper's box; then the page fades in
+  // where the paper was and grows to the full screen while the file falls away behind it.
+  async function openFromFile(f, rect) {
+    if (zooming || !f) return;
+    zooming = true;
+    const fv = fileView;
+    fileView = null; // the cabinet is torn down by the route; the file outlives it until the page has grown
+    if (!canAnimate || !fv || !rect) { fv?.close({ animate: false }); await leaveFileEntry(); await leavePulledEntry(); location.hash = f.href.replace(/^#/, ''); zooming = false; return; }
+    const app = document.getElementById('app');
+    const W = innerWidth, H = innerHeight;
+    const k = Math.max(rect.width / W, rect.height / H); // the page, shrunk to cover the paper
+    const vw = rect.width / k, vh = rect.height / k; // the part of the page that shows inside the paper (page px)
+    const ox = (W - vw) / 2; // centred across, from the top
+    const start = { transform: `translate(${rect.left - ox * k}px, ${rect.top}px) scale(${k})`, clipPath: `inset(0px ${W - ox - vw}px ${H - vh}px ${ox}px round ${6 / k}px)` };
+    const end = { transform: 'translate(0px, 0px) scale(1)', clipPath: 'inset(0px 0px 0px 0px round 0px)' };
+    app.style.cssText = `position:fixed;inset:0;z-index:950;overflow:hidden;transform-origin:0 0;opacity:0;transform:${start.transform};clip-path:${start.clipPath}`;
+    sound.whoosh();
+    await leaveFileEntry();
+    await leavePulledEntry();
+    try { sessionStorage.setItem(ZOOMED_KEY, JSON.stringify({ id: f.id, at: Date.now() })); } catch { /* private mode */ }
+    const routed = new Promise((res) => {
+      const done = () => { window.removeEventListener('vaults:routed', done); res(); };
+      window.addEventListener('vaults:routed', done);
+      setTimeout(done, 1500);
+    });
+    location.hash = f.href.replace(/^#/, '');
+    await routed;
+    await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const ease = 'cubic-bezier(.2, .8, .2, 1)';
+    app.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
+    const grow = app.animate([start, end], { duration: 560, delay: 90, easing: ease, fill: 'forwards' });
+    fv.fade?.(560, 90);
+    await grow.finished.catch(() => {});
+    fv.close({ animate: false });
+    app.getAnimations().forEach((a) => a.cancel());
+    app.style.cssText = '';
+    zooming = false;
   }
   async function zoomInto(i, { paper = null, rect = null } = {}) {
     const f = paper || paperOf(i); // from the open file: the paper that was opened
