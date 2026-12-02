@@ -558,6 +558,89 @@ body[data-home="space"] .d-page.is-searching .d-results { position: fixed; z-ind
 }
 @media (prefers-reduced-motion: reduce) { .cab-file-paper, .cab-file-tab, .cab-file-open { transition: none; } }
 
+/* ---- School's file: the UNF look crossed with C Editorial (board MGiZd9wsb7PKGGm6XhaXUC, DossierSchoolUNF) ----
+   Same classes and behaviour as the A dossier above; everything here only restyles them. .is-dark is ready for 6.1/6.2. */
+.cab-file--unf { --bg: #f6f8f7; --navy: #0a233f; --ink: #14213d; --title: #0a233f; --muted: #5f6878; --rule: #dcdfe3; --link: #026bc8;
+  --paper: #fff; --paper2: #eef1f4; --stripe: #f2f4f6; --gcard: #ddebf8; --mark: #b9c2cc; --shade: rgba(10, 35, 63, .16);
+  color: var(--ink); font-family: 'Geist', system-ui, sans-serif; }
+.cab-file--unf.is-dark { --bg: #0c1420; --navy: #06182d; --ink: #e2e8f2; --title: #e2e8f2; --muted: #9eabc0; --rule: #25324a; --link: #6cb8f0;
+  --paper: #111b2a; --paper2: #0f1826; --stripe: #142033; --gcard: #17304f; --mark: #3a4a63; --shade: rgba(0, 0, 0, .5); }
+.cab-file--unf .cab-file-scrim { background: var(--bg); }
+.cab-file-ubar { position: absolute; left: 0; right: 0; top: 0; z-index: 3; height: 52px; box-sizing: border-box; padding: 0 18px 0 14px; background: var(--navy); color: #fff;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cab-file-ubar > span { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.cab-file-ubar b { font: 700 15px 'Geist', sans-serif; letter-spacing: .06em; }
+.cab-file-ubar small { font: 12px 'Geist Mono', monospace; opacity: .75; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab-file-back { min-height: 44px; border: 0; background: none; color: #fff; padding: 0; font: 600 14px 'Geist', sans-serif; }
+.cab-file--unf .cab-file-x { position: static; width: 40px; height: 40px; border-radius: 4px; border-color: rgba(255, 255, 255, .5); color: #fff; }
+.cab-file-crop { position: absolute; width: 18px; height: 18px; border: 0 solid var(--mark); }
+
+.cab-file--unf .cab-file-fit { top: calc(52px + (100% - 52px) / 2); width: 1200px; height: 668px; }
+.cab-file--unf .cab-file-body { width: 1200px; height: 668px; }
+.cab-file-vt { position: absolute; left: 28px; bottom: 30px; max-height: 620px; overflow: hidden; writing-mode: vertical-rl; transform: rotate(180deg);
+  font: 400 170px/.82 'Anton', sans-serif; color: var(--title); letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; }
+.cab-file--unf .cab-file-index { left: 210px; top: 44px; width: 250px; padding: 0; transform: none; background: none; box-shadow: none; gap: 2px; }
+.cab-file--unf .cab-file-index-top { font: 12px 'Geist Mono', monospace; color: var(--muted); border-bottom: 2px solid var(--rule); margin-bottom: 6px; }
+.cab-file--unf .cab-file-tab { gap: 12px; padding: 0 10px; border: 0; border-left: 4px solid transparent; color: var(--ink);
+  font: 400 20px 'Anton', sans-serif; letter-spacing: .03em; }
+.cab-file--unf .cab-file-tab::before { width: 36px; font: 12px 'Geist Mono', monospace; color: var(--muted); }
+.cab-file--unf .cab-file-tab::after { content: none; }
+.cab-file--unf .cab-file-tab:hover { background: var(--stripe); }
+.cab-file--unf .cab-file-tab.is-on { background: none; border-left-color: var(--link); color: var(--link); }
+.cab-file--unf .cab-file-tab:focus-visible { outline-color: var(--link); }
+.cab-file-hint { margin: 14px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.cab-file-gpa { margin-top: 18px; background: var(--gcard); border-radius: 6px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.cab-file-gpa b { font-size: 22px; }
+
+.cab-file--unf .cab-file-desk { left: 520px; top: 34px; width: 440px; height: 560px; background: none; box-shadow: none; border-radius: 0; }
+.cab-file--unf .cab-file-stack { left: 0; top: 0; width: 440px; height: 560px; }
+.cab-file--unf .cab-file-paper:not(.is-front) .cab-file-sheet > * { visibility: hidden; }
+.cab-file--unf .cab-file-paper:not(.is-front) .cab-file-sheet { background: var(--paper2); }
+.cab-file--unf .cab-file-sheet { background: var(--paper); border: 1px solid var(--rule); box-shadow: 0 14px 34px var(--shade); padding: 22px 64px 20px 26px; gap: 10px; }
+.cab-file-ptop { display: flex; justify-content: space-between; font: 11px 'Geist Mono', monospace; letter-spacing: .1em; color: var(--muted); }
+.cab-file-num { font: 400 150px/.9 'Anton', sans-serif; color: var(--title); letter-spacing: -.01em; white-space: nowrap; }
+.cab-file-pname { font: 400 40px/1 'Anton', sans-serif; text-transform: uppercase; letter-spacing: .02em; color: var(--title); }
+.cab-file--unf .cab-file-lines { margin-top: 6px; border: 1px solid var(--rule); }
+.cab-file--unf .cab-file-lines li { padding: 8px 10px; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.cab-file--unf .cab-file-lines li:nth-child(even) { background: var(--stripe); }
+.cab-file--unf .cab-file-lines li:last-child { border-bottom: 0; }
+.cab-file--unf .cab-file-lines small { font-size: 13px; color: var(--ink); }
+.cab-file--unf .cab-file-lines .cab-file-th { padding: 7px 10px; font-size: 10px; letter-spacing: .08em; color: var(--muted); background: none; }
+.cab-file--unf .cab-file-pf { font: 11px 'Geist Mono', monospace; color: var(--muted); }
+.cab-file-vbar { position: absolute; right: 34px; top: 0; bottom: 0; width: 12px; background: var(--link); }
+
+.cab-file-ctrls { position: absolute; right: 40px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.cab-file--unf .cab-file-nav { position: static; gap: 10px; align-items: center; }
+.cab-file--unf .cab-file-nav button { border-radius: 0; border: 1.5px solid var(--ink); color: var(--ink); }
+.cab-file--unf .cab-file-nav button:hover { background: var(--stripe); }
+.cab-file--unf .cab-file-pos { min-width: 0; font: 12px 'Geist Mono', monospace; color: var(--muted); }
+.cab-file--unf .cab-file-open { min-height: 52px; padding: 0 22px; border: 0; border-radius: 4px; background: var(--navy); color: #fff; transform: none;
+  font: 400 20px 'Anton', sans-serif; letter-spacing: .08em; }
+.cab-file--unf .cab-file-open:hover { background: var(--link); color: #fff; }
+.cab-file--unf .cab-file-open:active { transform: scale(.97); }
+.cab-file--unf.is-dark .cab-file-open { background: var(--link); color: #06182d; }
+
+@media (max-width: 759px) {
+  .cab-file-ubar small { display: none; }
+  .cab-file--unf .cab-file-fit { top: 68px; bottom: 12px; left: 12px; right: 12px; width: auto; height: auto; }
+  .cab-file--unf .cab-file-body { width: 100%; height: 100%; }
+  .cab-file-vt { position: static; writing-mode: horizontal-tb; transform: none; font-size: 56px; line-height: 1; max-height: none; }
+  .cab-file--unf .cab-file-index { width: auto; }
+  .cab-file--unf .cab-file-index-top, .cab-file-hint, .cab-file-gpa, .cab-file-crop { display: none; }
+  .cab-file--unf .cab-file-tab { border-left: 0; border-bottom: 3px solid transparent; font-size: 17px; }
+  .cab-file--unf .cab-file-tab.is-on { border-bottom-color: var(--link); }
+  .cab-file--unf .cab-file-desk { left: auto; top: auto; width: auto; height: auto; flex: 1; min-height: 0; margin-top: 10px; }
+  .cab-file--unf .cab-file-index { position: static; }
+  .cab-file-ctrls { flex: none; }
+  .cab-file--unf .cab-file-stack { left: 6px; right: 14px; top: 10px; bottom: 6px; width: auto; height: auto; }
+  .cab-file--unf .cab-file-sheet { padding: 16px 44px 14px 16px; }
+  .cab-file-num { font-size: 88px; }
+  .cab-file-pname { font-size: 28px; }
+  .cab-file-vbar { right: 18px; width: 10px; }
+  .cab-file-ctrls { position: static; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .cab-file--unf .cab-file-open { font-size: 17px; }
+}
+
 .sn--unf { background: #f6f8f7; color: #14213d; border: 3px solid #0a233f; border-radius: 4px; font: 500 19px/1.35 'Geist', sans-serif; box-shadow: 8px 8px 0 #06142a; }
 .sn--unf .sn-bar { background: #0a233f; color: #fff; font: 700 17px 'Geist', sans-serif; letter-spacing: .1em; }
 .sn--unf .sn-big b { font: 700 3em 'Geist', sans-serif; color: #0a233f; }

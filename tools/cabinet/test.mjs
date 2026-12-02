@@ -263,7 +263,7 @@ scenario('open file: leaf through a folder holding other vaults', async () => {
   check('Back closes the file, folder still up', await evalJs(`!document.querySelector('.cab-file') && ${cabinet}.physics.pulled === 3`));
   await click(`${folders}[3]`); await wait(700);
   await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))`); await wait(500);
-  await evalJs(`document.querySelector('.cab-file-paper.is-front .cab-file-open').click()`);
+  await evalJs(`(document.querySelector('.cab-file-paper.is-front .cab-file-open') || document.querySelector('.cab-file-ctrls .cab-file-open')).click()`);
   check('"Open Music" zooms into Music', await waitFor(`location.hash === '#/v/music' && !document.querySelector('.cab-zoom, .cab-file')`, 6000), await evalJs('location.hash'));
   await evalJs('history.back()');
   check('Back from the room lands on the home', await waitFor(`location.hash === '' && !!document.querySelector('.cab-stage.is-settled') && !document.querySelector('.cab-zoom')`, 6000));
@@ -277,7 +277,7 @@ scenario('school: Canvas, Grades, Schedule, Degree Evaluation and Edit are paper
   await wait(800);
   check('School opens as a file of 5 papers (Canvas, Grades, Schedule, Degree Evaluation, Edit)', await evalJs(`[...document.querySelectorAll('.cab-file-tab')].map(t=>t.textContent).join('|') === 'Canvas|Grades|Schedule|Degree Evaluation|Edit'`), await evalJs(`[...document.querySelectorAll('.cab-file-tab')].map(t=>t.textContent).join('|')`));
   await evalJs(`document.querySelectorAll('.cab-file-tab')[3].click()`); await wait(400);
-  await evalJs(`document.querySelector('.cab-file-paper.is-front .cab-file-open').click()`);
+  await evalJs(`(document.querySelector('.cab-file-paper.is-front .cab-file-open') || document.querySelector('.cab-file-ctrls .cab-file-open')).click()`);
   check('Open Degree Evaluation goes to that page', await waitFor(`location.hash === '#/v/unf' && document.body.dataset.theme === 'unf' && !!document.querySelector('.ud')`, 6000), await evalJs('location.hash'));
   check('a page shows only itself (no tabs to the other papers)', await evalJs(`!document.querySelector('.unf-tabs')`));
   noErrors('UNF folder');

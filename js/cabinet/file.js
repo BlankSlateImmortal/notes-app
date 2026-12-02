@@ -49,6 +49,57 @@ function linesOf(p) {
   }[p.page] || [{ t: 'Requirements', m: `${g.requirements ?? '–'}%` }, { t: 'Credits', m: `${g.credits ?? '–'}%` }, { t: 'Institutional GPA', m: gpa }]);
 }
 
+// ---- School: UNF look x C Editorial (board MGiZd9wsb7PKGGm6XhaXUC, DossierSchoolUNF) ----
+const UNF_BODY = { w: 1200, h: 668 };
+const STACK_UNF = { dx: [0, 10, 22, 34, 44], dy: [0, -3, -6, -10, -12], rot: [0, 1.2, 2.6, 4, 5] };
+const UNF_KIND = { grades: 'VIEW GRADES', schedule: 'THIS TERM', edit: 'TYPED IN' };
+const unfKind = (p) => (p.theme === 'grades' ? 'DASHBOARD' : UNF_KIND[p.page] || 'DEGREE WORKS');
+function unfHTML(folder, papers) {
+  const g = papers.find((p) => p.theme === 'unf')?.peek?.grades || papers[0]?.peek?.grades || {};
+  const gpa = g.gpa != null ? Number(g.gpa).toFixed(2) : '–';
+  return `
+    <div class="cab-file-scrim"></div>
+    <header class="cab-file-ubar">
+      <button class="cab-file-back" type="button">&lt; Cabinet</button>
+      <span><b>UNF</b><small>DRAWER 1 — FILE ${esc(folder.num || '')} · ${plural(papers.length, 'paper').toUpperCase()}</small></span>
+      <button class="cab-file-x" type="button" aria-label="Put the file back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <i class="cab-file-crop" style="left:16px;top:68px;border-width:1.5px 0 0 1.5px"></i><i class="cab-file-crop" style="right:16px;top:68px;border-width:1.5px 1.5px 0 0"></i>
+    <i class="cab-file-crop" style="left:16px;bottom:16px;border-width:0 0 1.5px 1.5px"></i><i class="cab-file-crop" style="right:16px;bottom:16px;border-width:0 1.5px 1.5px 0"></i>
+    <div class="cab-file-fit">
+      <div class="cab-file-body">
+        <div class="cab-file-vt" aria-hidden="true">${esc(folder.name)}</div>
+        <div class="cab-file-index">
+          <div class="cab-file-index-top"><span>INDEX · FILE ${esc(folder.num || '')}</span><span>${plural(papers.length, 'paper').toUpperCase()}</span></div>
+          <nav class="cab-file-tabs" aria-label="Papers in this file">${papers.map((p, j) => `<button class="cab-file-tab" type="button" data-k="${j}" data-num="${esc(p.num || '')}">${esc(p.name)}</button>`).join('')}</nav>
+          <p class="cab-file-hint">Drag the paper sideways or use the arrows to leaf through. Esc puts the file back.</p>
+          <div class="cab-file-gpa"><span>Institutional GPA</span><b>${esc(gpa)}</b></div>
+        </div>
+        <div class="cab-file-desk">
+          <div class="cab-file-stack">${papers.map((p, j) => `
+            <div class="cab-file-paper" data-k="${j}">
+              <div class="cab-file-sheet">
+                <div class="cab-file-ptop"><span>PAPER</span><span>${esc(unfKind(p))}</span></div>
+                <div class="cab-file-num">${esc(p.num || '')}</div>
+                <div class="cab-file-pname">${esc(p.name)}</div>
+                <ul class="cab-file-lines"><li class="cab-file-th"><span>AT A GLANCE</span><small></small></li>${linesOf(p).map((l) => `<li><span>${esc(l.t)}</span><small>${esc(l.m)}</small></li>`).join('')}</ul>
+                <div class="cab-file-pf">${esc(kindOf(p))}</div>
+                <i class="cab-file-vbar" aria-hidden="true"></i>
+              </div>
+            </div>`).join('')}</div>
+        </div>
+        <div class="cab-file-ctrls">
+          <div class="cab-file-nav">
+            <button class="cab-file-prev" type="button" aria-label="Previous paper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <span class="cab-file-pos" aria-live="polite"></span>
+            <button class="cab-file-next" type="button" aria-label="Next paper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <button class="cab-file-open" type="button"></button>
+        </div>
+      </div>
+    </div>`;
+}
+
 /**
  * opts: { folder, papers, index, from: DOMRect-like, sync: short text for the SYNC line, onOpen(paper, rect), onClose(), onFlip() }
  * Returns { close(), flip(dir), get index }.
@@ -58,13 +109,16 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
   let idx = index;
   let busy = false;
   let closed = false;
+  // School's file wears the UNF look crossed with the C Editorial board (user, 2026-12-02); every other file is board A.
+  const unf = folder.id === 'school';
+  const stackOf = unf ? STACK_UNF : STACK;
   const latest = Math.max(0, ...papers.flatMap((p) => (p.peek?.recent || []).map((r) => r.at || 0)));
   const el = document.createElement('div');
   el.className = 'cab-file';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', `${folder.name} file, ${n} papers`);
-  el.innerHTML = `
+  el.innerHTML = unf ? unfHTML(folder, papers) : `
     <div class="cab-file-scrim"></div>
     <div class="cab-file-crumb"><b>VAULTS / CABINET / DRAWER 1</b><span>file pulled · ${plural(n, 'paper')}</span></div>
     <button class="cab-file-x" type="button" aria-label="Put the file back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -106,6 +160,7 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
       <span class="cab-file-pos" aria-live="polite"></span>
       <button class="cab-file-next" type="button" aria-label="Next paper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>`;
+  if (unf) el.classList.add('cab-file--unf');
   document.body.appendChild(el);
   const fitEl = el.querySelector('.cab-file-fit');
   const body = el.querySelector('.cab-file-body');
@@ -119,7 +174,8 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
   let K = 1;
   const narrow = () => innerWidth < 760;
   function fit() {
-    K = narrow() ? 1 : Math.min(1, (innerWidth - 40) / BODY.w, (innerHeight - 150) / (BODY.h + 26));
+    K = narrow() ? 1 : unf ? Math.min(1, (innerWidth - 32) / UNF_BODY.w, (innerHeight - 72) / UNF_BODY.h)
+      : Math.min(1, (innerWidth - 40) / BODY.w, (innerHeight - 150) / (BODY.h + 26));
     fitEl.style.setProperty('--k', K);
   }
   fit();
@@ -129,16 +185,18 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
   function paint() {
     paperEls.forEach((pe, j) => {
       const d = (j - idx + n) % n; // 0 = on top, then the papers under it
-      const s = d % STACK.dx.length;
-      pe.style.translate = `${STACK.dx[s]}px ${STACK.dy[s]}px`;
-      pe.style.rotate = `${STACK.rot[s]}deg`;
+      const s = d % stackOf.dx.length;
+      pe.style.translate = `${stackOf.dx[s]}px ${stackOf.dy[s]}px`;
+      pe.style.rotate = `${stackOf.rot[s]}deg`;
       pe.style.zIndex = String(n - d);
       pe.classList.toggle('is-front', d === 0);
       pe.querySelector('.cab-file-sheet').inert = d !== 0;
       pe.querySelector('.cab-file-sheet').setAttribute('aria-hidden', String(d !== 0));
     });
     tabs.forEach((t, j) => { t.classList.toggle('is-on', j === idx); t.setAttribute('aria-pressed', String(j === idx)); });
-    el.querySelector('.cab-file-pos').textContent = `${idx + 1} of ${n}`;
+    const two = (x) => String(x).padStart(2, '0');
+    el.querySelector('.cab-file-pos').textContent = unf ? `${two(idx + 1)} / ${two(n)}` : `${idx + 1} of ${n}`;
+    if (unf) el.querySelector('.cab-file-open').textContent = `Open ${papers[idx].name} →`;
   }
   paint();
 
@@ -228,12 +286,13 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
   el.querySelector('.cab-file-next').addEventListener('click', () => flip(1));
   opens.forEach((b) => b.addEventListener('click', () => { if (!busy) onOpen?.(papers[idx], front().getBoundingClientRect()); }));
   el.querySelector('.cab-file-x').addEventListener('click', () => close());
+  el.querySelector('.cab-file-back')?.addEventListener('click', () => close());
   el.querySelector('.cab-file-scrim').addEventListener('click', () => close());
   const onKey = (e) => {
     if (closed) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); flip(e.key === 'ArrowRight' ? 1 : -1); }
-    else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); e.stopImmediatePropagation(); front().querySelector('.cab-file-open').click(); }
+    else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); e.stopImmediatePropagation(); (front().querySelector('.cab-file-open') || opens[0]).click(); }
   };
   document.addEventListener('keydown', onKey, true);
 
@@ -246,7 +305,7 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
   body.style.transformOrigin = '0 0';
   const anim = body.animate?.([{ transform: fromTransform(), opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: EASE });
   el.querySelector('.cab-file-scrim').animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
-  anim?.finished.then(() => front().querySelector('.cab-file-open').focus({ preventScroll: true })).catch(() => {});
+  anim?.finished.then(() => (front().querySelector('.cab-file-open') || opens[0]).focus({ preventScroll: true })).catch(() => {});
 
   async function close({ animate = true } = {}) {
     if (closed) return;
