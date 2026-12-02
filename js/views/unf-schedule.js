@@ -1,6 +1,6 @@
 // UNF schedule look-alike (School plan 3.3): Monday to Friday, a blue card per class in each day it meets. Format: docs/plans/school-views-spec.md
 // section 3. Cards inside a day keep the order the classes were entered in (as UNF's own schedule does); "Sort by time" is an extra.
-import { DAYS, timeRange, scheduleTerms, defaultScheduleTerm } from '../unf.js';
+import { DAYS, timeRange, scheduleTabs, defaultScheduleTerm } from '../unf.js';
 import { esc, $ } from '../ui.js';
 
 // a small pushpin like the reference's (round rose head, thin grey needle)
@@ -10,7 +10,7 @@ const minutes = (hhmm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ''); re
 export function renderSchedule(el, { data }) {
   let byTime = false;
   // UNF's term selector: one tab per term (the one in progress and the next), the schedule below shows that term's classes
-  const terms = scheduleTerms(data);
+  const terms = scheduleTabs(data); // this term and the next, by date
   let term = defaultScheduleTerm(data);
   const inTerm = (m) => !terms.length || (m.term || defaultScheduleTerm(data)) === term;
   const classes = () => { const l = data.schedule.filter(inTerm); return byTime ? l.sort((a, b) => minutes(a.start) - minutes(b.start)) : l; };

@@ -405,15 +405,19 @@ scenario('unf degree evaluation and schedule views', async () => {
   check('Sort by time puts 4:30 PM above 6:00 PM', (await col(1)) === 'CCC3000|BBB2000');
   // terms: the old classes belong to the term in progress, a planned term gets its own tab
   await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf();
-    d.terms.push(u.newTerm('Fall 2026','inprogress'), u.newTerm('Spring 2027','planned'));
-    d.schedule.forEach((m)=>{ m.term=''; }); const s=u.newMeeting(); Object.assign(s,{code:'EEE5000',title:'Epsilon',days:['F'],start:'09:00',end:'10:15',term:'Spring 2027'}); d.schedule.push(s);
+    d.terms.push(u.newTerm('Fall 2098','inprogress'), u.newTerm('Spring 2099','planned'), u.newTerm('Summer 2099','planned'));
+    d.schedule.forEach((m)=>{ m.term=''; }); const s=u.newMeeting(); Object.assign(s,{code:'EEE5000',title:'Epsilon',days:['F'],start:'09:00',end:'10:15',term:'Spring 2099'}); d.schedule.push(s);
     await u.saveUnf(u.normalizeUnf(d)); })()`);
   await open(`${BASE}#/v/unf`); await waitFor(`!!document.querySelector('.ud-card')`, 5000);
   await open(`${BASE}#/v/unf/schedule`); await waitFor(`!!document.querySelector('.us-terms')`, 5000);
-  check('the term selector shows Fall 2026 and Spring 2027, Fall 2026 open', await evalJs(`[...document.querySelectorAll('.us-term')].map(b=>b.textContent+(b.classList.contains('is-on')?'*':'')).join('|') === 'Fall 2026*|Spring 2027'`));
-  check('Fall 2026 shows the classes saved before terms, not Spring\'s', (await col(0)) === 'AAA1000' && (await col(4)) === '');
+  check('the term selector shows this term and the next only, this one open', await evalJs(`[...document.querySelectorAll('.us-term')].map(b=>b.textContent+(b.classList.contains('is-on')?'*':'')).join('|') === 'Fall 2098*|Spring 2099'`));
+  check('the tabs move on by date, and a planned term turns in progress when it begins', await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf();
+    const a=u.scheduleTabs(d,'2099-01-10').join('|'), b=u.scheduleTabs(d,'2099-05-20').join('|');
+    const c=JSON.parse(JSON.stringify(d)); u.promoteStartedTerms(c,'2099-01-10'); const st=c.terms.filter(t=>/2099/.test(t.name)).map(t=>t.status).join('|');
+    return a==='Spring 2099|Summer 2099' && b==='Summer 2099' && st==='inprogress|planned'; })()`));
+  check('this term shows the classes saved before terms, not next term\'s', (await col(0)) === 'AAA1000' && (await col(4)) === '');
   await evalJs(`document.querySelectorAll('.us-term')[1].click()`);
-  check('Spring 2027 shows only its own class', (await col(0)) === '' && (await col(4)) === 'EEE5000');
+  check('next term shows only its own class', (await col(0)) === '' && (await col(4)) === 'EEE5000');
   noErrors('degree and schedule views');
 });
 

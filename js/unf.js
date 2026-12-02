@@ -85,6 +85,7 @@ export function normalizeUnf(raw) {
   // classes saved before the schedule had terms belong to the term in progress (so they stay put when the next term starts)
   const now = d.terms.find((t) => t.status === 'inprogress')?.name || '';
   d.schedule = asArray(d.schedule).map((m) => ({ ...newMeeting(), ...m, days: asArray(m.days), term: m.term || now }));
+  promoteStartedTerms(d);
   return d;
 }
 
@@ -128,12 +129,32 @@ export const timeRange = (m) => (fmtTime(m.start) && fmtTime(m.end) ? `${fmtTime
 /** The months to show on a term's grade board: the ones saved on the term, else by season. */
 export const termMonths = (t) => (t.months && t.months.length ? [...t.months].sort() : defaultMonths(t.name));
 
-/** The terms the schedule's selector shows, oldest first: the term in progress, planned terms, and any term a class is in. */
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** Every term the schedule knows, oldest first: terms not yet completed, plus any term a class is in. (The editor's Term picker.) */
 export function scheduleTerms(data) {
   const names = new Set(data.terms.filter((t) => t.status === 'inprogress' || t.status === 'planned').map((t) => t.name));
   data.schedule.forEach((m) => { if (m.term) names.add(m.term); });
   return [...names].filter(Boolean).sort((a, b) => termKey(a).localeCompare(termKey(b)));
 }
 
-/** The term the schedule opens on: the one in progress, else the first it lists. */
-export const defaultScheduleTerm = (data) => data.terms.find((t) => t.status === 'inprogress')?.name || scheduleTerms(data)[0] || '';
+/** The term the schedule opens on: the latest one that has begun (by date), else the term in progress, else the first. */
+export function defaultScheduleTerm(data, today = todayIso()) {
+  const all = scheduleTerms(data);
+  const begun = all.filter((n) => termStartOf(n) && termStartOf(n) <= today);
+  return begun[begun.length - 1] || data.terms.find((t) => t.status === 'inprogress')?.name || all[0] || '';
+}
+
+/** The two tabs UNF shows: the current term and the next one. They move on by themselves as each term begins. */
+export function scheduleTabs(data, today = todayIso()) {
+  const all = scheduleTerms(data);
+  const i = Math.max(0, all.indexOf(defaultScheduleTerm(data, today)));
+  return all.slice(i, i + 2);
+}
+
+/** A planned term becomes "in progress" on its start date (the grade board, View Grades and the GPA then pick it up). */
+export function promoteStartedTerms(data, today = todayIso()) {
+  let changed = false;
+  data.terms.forEach((t) => { if (t.status === 'planned' && termStartOf(t.name) && termStartOf(t.name) <= today) { t.status = 'inprogress'; changed = true; } });
+  return changed;
+}
