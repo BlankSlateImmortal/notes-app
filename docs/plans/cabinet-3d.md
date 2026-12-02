@@ -226,6 +226,7 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 
 ## Tweak log
 
+- 2026-12-02: 6.3 picks: Writing, YouTube, Business dark and Music light approved as drawn on MGiZd9wsb7PKGGm6XhaXUC. School + its papers (UNF) get NO switch: opened pages keep today's look. Open: lock Canvas (grades.css follows prefers-color-scheme today) to light, or keep it following the phone.
 - 2026-12-02: user: keep one dossier for every file, exactly board A (https://claude.ai/artifact/QPebECCHtbri53JkJVckVL, Main.dc.html), and build it before anything else. The C touches (big number, red bar, live snippets on the papers) are gone: papers are cream sheets listing the newest notes, open button on the paper, side tabs, crumb, prev / 1 of N / next nav. Folder drawn at 1060 x 640 and scaled to fit; phones stack. 6.4 closed; the 6.3 dark presets wait.
 - 2026-12-02: 6.3 + 6.4 board published: https://claude.ai/artifact/MGiZd9wsb7PKGGm6XhaXUC (Light/Dark per room, Music gets Light, School gets Auto too; look picker in the snippet; dossiers: Writing A pixel binder / B manuscript box, School A report card / B two-pocket folder). Waiting on picks.
 - 2026-12-02: user: do the look work first. Phase 6 moved ahead of Phase 8; added 6.4 (each parent folder's dossier gets its own look instead of one shared manila dossier).
