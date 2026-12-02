@@ -179,7 +179,8 @@ body[data-theme="unf"] {
 .ud-badge { display: inline-block; padding: 3px 10px; border: 1px solid; border-radius: 3px; font-size: 13px; letter-spacing: .02em; }
 .ud-badge--notmet { color: #d42828; border-color: #d42828; } .ud-badge--met { color: #00804d; border-color: #00804d; }
 .ud-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 0; margin: 20px 4px 8px; color: #5f6368; border-bottom: 1px solid #ddd; padding-bottom: 12px; }
-.ud-note { text-align: justify; margin: 12px 0; }
+.ud-note { text-align: justify; margin: 12px 0; overflow-wrap: anywhere; } /* long URLs in the policy text wrap instead of running off a phone */
+@media (max-width: 700px) { .ud-note { text-align: left; } }
 .ud-rows { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid #ddd; }
 .ud-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; min-height: 49px; padding: 8px 4px; border-bottom: 1px solid #ddd; text-transform: none; }
 .ud-row.has-course { cursor: pointer; }
