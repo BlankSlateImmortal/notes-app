@@ -142,7 +142,7 @@ export function fileCardHTML(folder, papers) {
  * opts: { folder, papers, index, from: DOMRect-like, sync: short text for the SYNC line, onOpen(paper, rect), onClose(), onFlip() }
  * Returns { close(), flip(dir), get index }.
  */
-export function openFileView({ folder, papers, index = 0, from, sync = 'this device', onOpen, onClose, onFlip }) {
+export function openFileView({ folder, papers, index = 0, from, sync = 'this device', onOpen, onClose, onFlip, instant = false }) {
   const n = papers.length;
   let idx = index;
   let busy = false;
@@ -343,10 +343,12 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
   body.style.transformOrigin = '0 0';
   // School's file is a full page (light, opaque): it opens out of the folder's box instead of fading a light screen in
   const boxClip = () => (from ? `inset(${from.top}px ${innerWidth - from.right}px ${innerHeight - from.bottom}px ${from.left}px round 8px)` : 'inset(50% 50% 50% 50%)');
-  const anim = unf
+  // instant: coming back from a page (rendered.js returnFrom), the file is already open; unfade() brings it in instead
+  const anim = instant ? null : unf
     ? el.animate?.([{ clipPath: boxClip() }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: 480, easing: EASE })
     : body.animate?.([{ transform: fromTransform(), opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: EASE });
-  if (unf) body.animate?.([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 120, easing: EASE, fill: 'backwards' });
+  if (instant) { /* unfade() animates the way in */ }
+  else if (unf) body.animate?.([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 120, easing: EASE, fill: 'backwards' });
   else el.querySelector('.cab-file-scrim').animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
   anim?.finished.then(() => (front().querySelector('.cab-file-open') || opens[0]).focus({ preventScroll: true })).catch(() => {});
 
@@ -370,5 +372,14 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
     setTimeout(() => { pe.style.visibility = 'hidden'; }, 90 + 80); // the page takes the paper's place as it fades in
     el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.96)' }], { duration: ms, delay, easing: 'ease-in', fill: 'forwards' });
   }
-  return { close, flip, fade, get index() { return idx; } };
+  /** The way back from a page: the file comes up from behind (fade() reversed) while the page shrinks into the front paper,
+   *  which stays hidden until the page lands on it. Returns when the file is in place. */
+  async function unfade(ms, { paperAt = ms } = {}) {
+    const pe = front();
+    pe.style.visibility = 'hidden';
+    setTimeout(() => { pe.style.visibility = ''; }, paperAt);
+    await el.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ms, easing: 'cubic-bezier(.2, .8, .2, 1)' }).finished.catch(() => {});
+    (pe.querySelector('.cab-file-open') || opens[0]).focus({ preventScroll: true });
+  }
+  return { close, flip, fade, unfade, frontRect: () => front().getBoundingClientRect(), get index() { return idx; } };
 }

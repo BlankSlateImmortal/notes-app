@@ -266,7 +266,11 @@ scenario('open file: leaf through a folder holding other vaults', async () => {
   await evalJs(`(document.querySelector('.cab-file-paper.is-front .cab-file-open') || document.querySelector('.cab-file-ctrls .cab-file-open')).click()`);
   check('"Open Music" zooms into Music', await waitFor(`location.hash === '#/v/music' && !document.querySelector('.cab-zoom, .cab-file')`, 6000), await evalJs('location.hash'));
   await evalJs('history.back()');
-  check('Back from the room lands on the home', await waitFor(`location.hash === '' && !!document.querySelector('.cab-stage.is-settled') && !document.querySelector('.cab-zoom')`, 6000));
+  check('Back from the room lands in the open file, Music still on top', await waitFor(`location.hash === '' && !!document.querySelector('.cab-file') && document.querySelector('.cab-file-paper.is-front')?.dataset.k === '1' && !document.querySelector('.cab-zoom')`, 6000), await evalJs(`location.hash+' file:'+!!document.querySelector('.cab-file')+' front:'+document.querySelector('.cab-file-paper.is-front')?.dataset.k`));
+  await wait(400);
+  check('the front paper is visible again once the page has landed', await evalJs(`getComputedStyle(document.querySelector('.cab-file-paper.is-front')).visibility === 'visible' && getComputedStyle(document.querySelector('.cab-file')).opacity === '1'`));
+  await evalJs('history.back()');
+  check('then Back closes the file, folder still up', await waitFor(`!document.querySelector('.cab-file') && ${cabinet}.physics.pulled === 3`, 3000));
   noErrors('open file');
 });
 

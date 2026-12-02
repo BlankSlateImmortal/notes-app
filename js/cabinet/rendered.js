@@ -407,16 +407,16 @@ export async function mountRenderedCabinet(el, opts = {}) {
       history.back();
     });
   }
-  function openFile(i) {
+  function openFile(i, { index = 0, instant = false } = {}) {
     if (fileView) return;
     const face = els[i].querySelector('.cab-face').getBoundingClientRect();
     fileView = openFileView({
-      folder: data[i], papers: papersOf(i), index: 0, from: face, sync: syncLabel,
+      folder: data[i], papers: papersOf(i), index, from: face, sync: syncLabel, instant,
       onFlip: () => sound.tick(),
       onOpen: (paper, rect) => openFromFile(paper, rect),
       onClose: () => { fileView = null; leaveFileEntry(); },
     });
-    sound.lift();
+    if (!instant) sound.lift();
     try { history.pushState({ cabinetFile: true }, ''); fileEntry = true; } catch { /* no history */ }
   }
   function pull(i, paper = 0) {
@@ -585,7 +585,8 @@ export async function mountRenderedCabinet(el, opts = {}) {
     sound.whoosh();
     await leaveFileEntry();
     await leavePulledEntry();
-    try { sessionStorage.setItem(ZOOMED_KEY, JSON.stringify({ id: f.id, at: Date.now() })); } catch { /* private mode */ }
+    // from: 'file': leaving this page goes back into the open file, this paper on top (user, 2026-12-02), not the cabinet
+    try { sessionStorage.setItem(ZOOMED_KEY, JSON.stringify({ id: f.id, at: Date.now(), from: 'file' })); } catch { /* private mode */ }
     const routed = new Promise((res) => {
       const done = () => { window.removeEventListener('vaults:routed', done); res(); };
       window.addEventListener('vaults:routed', done);
@@ -655,6 +656,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     paintPapers(i);
     stage.classList.add('is-pulled');
     await new Promise((res) => requestAnimationFrame(res));
+    if (veil.dataset.from === 'file' && papersOf(i).length > 1) { await backIntoFile(i, veil); return; }
     const g = zoomGeometry(i);
     const ov = makeLayer(f, g);
     document.body.appendChild(ov);
@@ -671,6 +673,27 @@ export async function mountRenderedCabinet(el, opts = {}) {
     putBack(); // the folder drops back into the stack on its spring
     await ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.catch(() => {});
     ov.remove();
+    zooming = false;
+  }
+
+  // Back from a page that was opened out of the file: the file is open again with that paper on top, and the page (the
+  // router's veil in the room's colour) shrinks into the paper while the file comes up behind it: openFromFile backwards.
+  async function backIntoFile(i, veil) {
+    stage.classList.add('no-anim'); // the pulled folder is already up, under the file
+    openFile(i, { index: paperIdx, instant: true });
+    const fv = fileView;
+    const r = fv.frontRect();
+    const W = innerWidth, H = innerHeight;
+    const MS = 520;
+    const to = `inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round 6px)`;
+    veil.style.zIndex = '960';
+    sound.whoosh(true);
+    const lands = veil.animate([{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { clipPath: to }], { duration: MS, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' });
+    fv.unfade(MS, { paperAt: MS - 40 });
+    await lands.finished.catch(() => {});
+    await veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.catch(() => {});
+    veil.remove();
+    stage.classList.remove('no-anim');
     zooming = false;
   }
 

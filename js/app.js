@@ -32,6 +32,7 @@ async function route() {
     const veil = document.createElement('div');
     veil.className = 'cab-zoom cab-veil';
     veil.dataset.vault = inRoom.id;
+    if (zoomed.from) veil.dataset.from = zoomed.from; // 'file': the page came out of the open file, so go back into it
     veil.style.cssText = `opacity:1;background:${THEME_COLOR[inRoom.theme] || '#e8eaf2'}`;
     document.body.appendChild(veil);
     window.__vaultsVeil = veil;
