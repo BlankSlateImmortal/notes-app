@@ -394,6 +394,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
   }
   const paintPapers = () => {};
   let fileView = null;
+  let syncLabel = 'this device'; // the SYNC line on the file's index card (set by setSync)
   let fileEntry = false;
   function leaveFileEntry() {
     if (!fileEntry) return Promise.resolve();
@@ -410,7 +411,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
     if (fileView) return;
     const face = els[i].querySelector('.cab-face').getBoundingClientRect();
     fileView = openFileView({
-      folder: data[i], papers: papersOf(i), index: 0, from: face, snippetHTML,
+      folder: data[i], papers: papersOf(i), index: 0, from: face, sync: syncLabel,
       onFlip: () => sound.tick(),
       onOpen: (paper, rect) => zoomInto(i, { paper, rect }),
       onClose: () => { fileView = null; leaveFileEntry(); },
@@ -731,6 +732,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
       syncBtn.classList.remove('sy-off', 'sy-busy', 'sy-ok', 'sy-wait', 'sy-bad');
       syncBtn.classList.add(`sy-${tone}`);
       syncBtn.setAttribute('aria-label', `${text}. Open sync`);
+      syncLabel = tone === 'off' ? 'this device' : 'private repo';
     },
     update({ folders }) {
       const n = folders.length + 1;

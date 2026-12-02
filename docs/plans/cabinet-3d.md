@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-12-01)
 
-**30 of 42 steps done (71%).** 2026-12-02: user moved the look work first: Phase 6 (6.3 + 6.4 board on Opus, then 6.1/6.2/6.5 on Sonnet) runs before Phase 8. Phase 8 (space home, 7 steps) added 2026-12-01; next is 8.0 (Opus). Done so far: Phase 0, Phase 1, all of Phase 1B (the rendered cabinet is live on the home: desk + phone cameras, 1×/2× stills, folders on the render, opening clips, CSS fallback), 2.1 (loupe), 2.2 (folder physics), 3.1 (pull-up snippet), 4.1 (zoom into the vault) and the Sonnet batch 2.3, 2.4, 3.2, 3.3, 4.2, 4.3 done. 5.1 (sound kit) done too. 5.2, 5.3, 7.1, 7.3 and 7.4 done. 7.2's measured half done; its in-hand half waits on the user (real phone + computer, and the sound preview). Then the theme presets (6.x: Sonnet 6.1/6.2, Opus 6.3).
+**31 of 42 steps done (74%).** 2026-12-02: user moved the look work first: Phase 6 (6.3 + 6.4 board on Opus, then 6.1/6.2/6.5 on Sonnet) runs before Phase 8. Phase 8 (space home, 7 steps) added 2026-12-01; next is 8.0 (Opus). Done so far: Phase 0, Phase 1, all of Phase 1B (the rendered cabinet is live on the home: desk + phone cameras, 1×/2× stills, folders on the render, opening clips, CSS fallback), 2.1 (loupe), 2.2 (folder physics), 3.1 (pull-up snippet), 4.1 (zoom into the vault) and the Sonnet batch 2.3, 2.4, 3.2, 3.3, 4.2, 4.3 done. 5.1 (sound kit) done too. 5.2, 5.3, 7.1, 7.3 and 7.4 done. 7.2's measured half done; its in-hand half waits on the user (real phone + computer, and the sound preview). Then the theme presets (6.x: Sonnet 6.1/6.2, Opus 6.3).
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -167,7 +167,7 @@ Source: `tools/cabinet/build_cabinet.py` (to move into the repo from ~/.cache/va
   its personality). Not shown for Epitaph.
 - [ ] `Sonnet` **6.2** Store the choice per vault on the device; the room and its snippet both follow it; `theme-color` follows too.
 - [ ] `Opus` **6.3** Design the dark (and any extra) presets for each existing room (mockups first). Music is already dark, so its extra preset is a light one.
-- [ ] `Opus` **6.4** A **dossier of its own for each parent folder** (the open-file view, `js/cabinet/file.js`): today Writing and School share one manila dossier. Same board as 6.3; build follows the user's pick (Sonnet, with 6.1/6.2).
+- [x] `Opus` **6.4** (decided 2026-12-02: no per-folder dossiers; every file uses board A exactly, built) A **dossier of its own for each parent folder** (the open-file view, `js/cabinet/file.js`): today Writing and School share one manila dossier. Same board as 6.3; build follows the user's pick (Sonnet, with 6.1/6.2).
 
 ## Phase 7 — Finish
 
@@ -226,6 +226,7 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 
 ## Tweak log
 
+- 2026-12-02: user: keep one dossier for every file, exactly board A (https://claude.ai/artifact/QPebECCHtbri53JkJVckVL, Main.dc.html), and build it before anything else. The C touches (big number, red bar, live snippets on the papers) are gone: papers are cream sheets listing the newest notes, open button on the paper, side tabs, crumb, prev / 1 of N / next nav. Folder drawn at 1060 x 640 and scaled to fit; phones stack. 6.4 closed; the 6.3 dark presets wait.
 - 2026-12-02: 6.3 + 6.4 board published: https://claude.ai/artifact/MGiZd9wsb7PKGGm6XhaXUC (Light/Dark per room, Music gets Light, School gets Auto too; look picker in the snippet; dossiers: Writing A pixel binder / B manuscript box, School A report card / B two-pocket folder). Waiting on picks.
 - 2026-12-02: user: do the look work first. Phase 6 moved ahead of Phase 8; added 6.4 (each parent folder's dossier gets its own look instead of one shared manila dossier).
 - 2026-12-01: Phase 8 (space home) added from the user's decisions: whole home, the space env look, distance = orbit rings (space env3).

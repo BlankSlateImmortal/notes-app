@@ -453,90 +453,108 @@ body[data-home="space"] .d-page.is-searching .d-results { position: fixed; z-ind
   font: 400 18px 'Space Mono', monospace; transform: rotate(-3deg); }
 .sn-more b { font-size: 24px; }
 
-/* ---- The open file (js/cabinet/file.js) ---- */
-.cab-file { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center;
-  --kraft: #d6bc85; --kraft-dk: #b99d66; --card: #f5f0e4; --ink: #1b1a17; --red: #a82820; }
-.cab-file-scrim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(27, 31, 42, .9), rgba(8, 10, 14, .94) 70%); backdrop-filter: blur(2px); }
-.cab-file-x { position: absolute; top: 18px; right: 20px; z-index: 2; width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid #c9cbd3;
-  background: transparent; color: #c9cbd3; cursor: pointer; display: grid; place-items: center; }
-.cab-file-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.cab-file-x:hover { background: rgba(201, 203, 211, .12); }
+/* ---- The open file (js/cabinet/file.js): the approved "A · Dossier" board, measure for measure ---- */
+.cab-file { position: fixed; inset: 0; z-index: 900; overflow: hidden; color: #1b1a17; font-family: 'Courier Prime', monospace;
+  --kraft: #d6bc85; --kraft-dk: #b99d66; --tabk: #cdb27a; --card: #f5f0e4; --sheet: #f6f2e8; --flag: #e4d6b4; --ink: #1b1a17; --red: #a82820; --line: #c9cbd3; }
+:where(.cab-file) button { font: inherit; cursor: pointer; }
+.cab-file-scrim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #1b1f2a 0%, #0b0d12 70%); }
+.cab-file-crumb { position: absolute; left: 48px; top: 30px; z-index: 1; display: flex; align-items: baseline; gap: 14px; color: var(--line); pointer-events: none; }
+.cab-file-crumb b { font: 700 15px 'Archivo Narrow', sans-serif; letter-spacing: .22em; }
+.cab-file-crumb span { font-size: 13px; color: #8d93a3; }
+.cab-file-x { position: absolute; right: 44px; top: 22px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line);
+  background: transparent; color: var(--line); display: grid; place-items: center; }
+.cab-file-x svg, .cab-file-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.cab-file-x:hover, .cab-file-nav button:hover { background: rgba(201, 203, 211, .12); }
 
-/* the folder lies open: inside cover on the left, the papers clipped on the right */
-.cab-file-body {
-  position: relative; display: grid; grid-template-columns: 300px minmax(0, 1fr); margin-top: 26px;
-  width: min(1120px, calc(100vw - 40px)); max-height: calc(100vh - 60px); box-sizing: border-box; color: var(--ink);
-  font-family: 'Space Mono', monospace;
-}
-.cab-file-head { position: absolute; left: 24px; top: -30px; height: 44px; min-width: 210px; padding: 0 16px; box-sizing: border-box; display: flex; align-items: center; gap: 12px;
-  background: var(--kraft); border-radius: 10px 10px 0 0; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .06);
-  font: 700 18px 'Barlow Condensed', sans-serif; letter-spacing: .16em; text-transform: uppercase; }
-.cab-file-num { letter-spacing: .08em; }
-.cab-file-cover, .cab-file-desk { position: relative; box-shadow: 0 30px 60px rgba(0, 0, 0, .5); }
-.cab-file-cover { background: linear-gradient(90deg, var(--kraft) 0%, #cfb47c 92%, var(--kraft-dk) 100%); border-radius: 6px 0 0 6px; padding: 40px 26px 26px; overflow: hidden; }
-.cab-file-desk { background: linear-gradient(90deg, var(--kraft-dk) 0%, #d3b880 6%, var(--kraft) 100%); border-radius: 0 6px 6px 0;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 44px 40px 26px; }
+/* the folder is drawn at the board's 1060 x 640 and scaled to fit (--k, set in file.js) */
+.cab-file-fit { position: absolute; left: 50%; top: calc(50% + 4px); width: 1060px; height: 640px; translate: -50% -50%; scale: var(--k, 1); }
+.cab-file-body { position: relative; width: 1060px; height: 640px; }
+.cab-file-head { position: absolute; left: 24px; top: -26px; width: 230px; height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
+  background: var(--tabk); border-radius: 10px 10px 0 0; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .06); font: 700 18px 'Archivo Narrow', sans-serif; letter-spacing: .08em; }
+.cab-file-head b { letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab-file-cover { position: absolute; left: 0; top: 0; width: 410px; height: 640px; background: linear-gradient(90deg, var(--kraft) 0%, #cfb47c 92%, var(--kraft-dk) 100%);
+  border-radius: 6px 0 0 6px; box-shadow: 0 30px 60px rgba(0, 0, 0, .5); }
+.cab-file-desk { position: absolute; left: 410px; top: 0; width: 650px; height: 640px; background: linear-gradient(90deg, var(--kraft-dk) 0%, #d3b880 6%, var(--kraft) 100%);
+  border-radius: 0 6px 6px 0; box-shadow: 0 30px 60px rgba(0, 0, 0, .5); }
 
-/* the index card: its rows are the paper picker (C's red bar marks the open one) */
-.cab-file-index { position: relative; z-index: 1; background: var(--card); padding: 18px 20px 16px; transform: rotate(-1.6deg); box-shadow: 0 6px 14px rgba(0, 0, 0, .18); }
-.cab-file-index-top, .cab-file-index-foot { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; }
-.cab-file-index-top { border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 4px; }
-.cab-file-index-top b { font: 700 26px 'Barlow Condensed', sans-serif; letter-spacing: .04em; }
-.cab-file-index-foot { margin-top: 10px; color: #4a4538; letter-spacing: .1em; }
+/* the index card: its rows pick the paper */
+.cab-file-index { position: absolute; left: 36px; top: 44px; width: 330px; box-sizing: border-box; padding: 22px 24px 20px; transform: rotate(-1.6deg); background: var(--card);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .18); display: flex; flex-direction: column; gap: 14px; z-index: 1; }
+.cab-file-index-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 8px; font-size: 13px; }
+.cab-file-index-top b { font: 700 26px 'Archivo Narrow', sans-serif; letter-spacing: .04em; }
 .cab-file-tabs { display: flex; flex-direction: column; }
-.cab-file-tab { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 8px; border: 0; border-bottom: 1px dashed #b7ab90; border-left: 5px solid transparent;
-  background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: 700 17px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase;
-  transition: background .2s, border-color .2s; }
-.cab-file-tab::before { content: attr(data-num); width: 40px; flex: none; font: 400 12px 'Space Mono', monospace; letter-spacing: 0; }
+.cab-file-tab { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 6px; border: 0; border-bottom: 1px dashed #b7ab90; background: transparent; color: var(--ink);
+  text-align: left; font: 700 17px 'Archivo Narrow', sans-serif; letter-spacing: .06em; text-transform: uppercase; transition: background .2s; }
+.cab-file-tab::before { content: attr(data-num); width: 40px; flex: none; font: 400 13px 'Courier Prime', monospace; letter-spacing: 0; }
+.cab-file-tab::after { content: attr(data-count); margin-left: auto; font: 400 12px 'Courier Prime', monospace; letter-spacing: 0; text-transform: none; color: #5b5546; }
 .cab-file-tab:hover { background: rgba(185, 157, 102, .16); }
-.cab-file-tab.is-on { background: #ebe2cc; border-left-color: var(--red); }
+.cab-file-tab.is-on { background: #ebe2cc; }
 .cab-file-tab:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
+.cab-file-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 12px; color: #4a4538; }
+.cab-file-meta span:nth-child(even) { text-align: right; }
 
-/* C: the open paper's number, huge, printed on the cover */
-.cab-file-big { position: absolute; left: 18px; bottom: 6px; font: 800 118px/1 'Inter Tight', sans-serif; letter-spacing: -.04em; color: rgba(27, 26, 23, .13); pointer-events: none; }
-.cab-file-stamp { position: absolute; right: 24px; bottom: 34px; width: 132px; height: 132px; border: 4px solid rgba(168, 40, 32, .72); border-radius: 50%; transform: rotate(-14deg);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; color: rgba(168, 40, 32, .78); font: 700 11px 'Barlow Condensed', sans-serif; letter-spacing: .24em;
-  text-transform: uppercase; pointer-events: none; mix-blend-mode: multiply; }
-.cab-file-stamp b { font-size: 28px; letter-spacing: .08em; border-block: 2px solid rgba(168, 40, 32, .72); padding: 0 8px; margin: 2px 0; }
-.cab-file-stamp span:last-child { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cab-file-stamp { position: absolute; left: 70px; bottom: 70px; width: 150px; height: 150px; box-sizing: border-box; border: 4px solid rgba(168, 40, 32, .72); border-radius: 50%;
+  transform: rotate(-14deg); display: flex; flex-direction: column; align-items: center; justify-content: center; color: rgba(168, 40, 32, .78);
+  font: 700 13px 'Archivo Narrow', sans-serif; letter-spacing: .3em; pointer-events: none; }
+.cab-file-stamp b { font-size: 30px; letter-spacing: .08em; border-block: 2px solid rgba(168, 40, 32, .72); padding: 0 8px; }
+.cab-file-stamp span:last-child { font-size: 11px; letter-spacing: .2em; }
+.cab-file-keys { position: absolute; right: 30px; bottom: 30px; font-size: 12px; color: #5c4c2c; text-align: right; line-height: 1.6; }
 
-/* the papers: live snippets, each taped down, with a kraft flag sticking out the side */
-.cab-file-stack { position: relative; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; margin: 6px 0 0; }
+/* the papers: cream sheets, taped and clipped, a side tab each; the ones underneath lie a little askew (file.js) */
+.cab-file-stack { position: absolute; left: 40px; top: 34px; width: 520px; height: 560px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .cab-file-stack:active { cursor: grabbing; }
-.cab-file-paper { position: absolute; inset: 0; transform-origin: 50% 100%; transition: transform .38s cubic-bezier(.34, 1.3, .64, 1), translate .38s cubic-bezier(.34, 1.3, .64, 1), rotate .38s cubic-bezier(.34, 1.3, .64, 1);
-  translate: calc(var(--d, 0) * 8px) calc(var(--d, 0) * -7px); rotate: calc(var(--d, 0) * 1.1deg); }
-.cab-file-paper:not(.is-front) { filter: brightness(calc(1 - var(--d, 0) * .07)); }
-.cab-file-sheet { width: 560px; height: 350px; transform: scale(var(--k, 1)); transform-origin: 0 0; position: relative; box-shadow: 0 4px 12px rgba(0, 0, 0, .16); }
-.cab-file-sheet .cab-snip { position: absolute; inset: 0; opacity: 1; transition: none; pointer-events: none; }
-.cab-file-flag { position: absolute; right: -34px; top: calc(14px + var(--flag) * 76px); width: 36px; height: 70px; border-radius: 0 8px 8px 0; background: #e4d6b4;
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, .12); display: grid; place-items: center; overflow: hidden;
-  font: 700 12px 'Barlow Condensed', sans-serif; letter-spacing: .14em; text-transform: uppercase; writing-mode: vertical-rl; white-space: nowrap; }
-.cab-file-paper.is-front .cab-file-flag { background: var(--card); }
-.cab-file-tape { position: absolute; left: 38%; top: -9px; width: 110px; height: 20px; background: var(--tape); opacity: .85; transform: rotate(-2deg); pointer-events: none; }
-.cab-file-clip { position: absolute; left: 18px; top: -16px; width: 22px; height: 60px; fill: none; stroke: #6f7480; stroke-width: 2.4; stroke-linecap: round; pointer-events: none; }
-.cab-file-paper:not(.is-front) .cab-file-clip, .cab-file-paper:not(.is-front) .cab-file-tape { display: none; }
-
-.cab-file-foot { align-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: auto; }
-.cab-file-hint { margin: 0; font: 400 12px 'Space Mono', monospace; color: #5c4c2c; }
-/* A: the open button is a rubber stamp */
-.cab-file-open { min-height: 52px; padding: 0 22px; border: 2.5px solid var(--red); border-radius: 3px; background: rgba(245, 240, 228, .35); color: var(--red); cursor: pointer;
-  font: 700 18px 'Barlow Condensed', sans-serif; letter-spacing: .14em; text-transform: uppercase; transform: rotate(-2deg); transition: transform .12s, background .2s, color .2s; }
-.cab-file-open:hover { background: var(--red); color: var(--card); }
+.cab-file-paper { position: absolute; inset: 0; transition: translate .45s cubic-bezier(.2, .8, .2, 1), rotate .45s cubic-bezier(.2, .8, .2, 1); }
+.cab-file-flag { position: absolute; right: -46px; top: calc(36px + var(--flag) * 104px); width: 50px; height: 92px; border: 0; border-radius: 0 8px 8px 0; padding: 0;
+  background: var(--flag); color: var(--ink); display: grid; place-items: center; box-shadow: 2px 2px 0 rgba(0, 0, 0, .12); }
+.cab-file-flag span { writing-mode: vertical-rl; font: 700 14px 'Archivo Narrow', sans-serif; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; max-height: 84px; overflow: hidden; }
+.cab-file-paper.is-front .cab-file-flag { background: var(--sheet); }
+.cab-file-sheet { position: absolute; inset: 0; background: var(--sheet); box-shadow: 0 4px 12px rgba(0, 0, 0, .16); padding: 40px 44px 30px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+.cab-file-tape { position: absolute; left: 200px; top: -6px; width: 120px; height: 22px; background: var(--tape); opacity: .85; transform: rotate(-2deg); }
+.cab-file-clip { position: absolute; left: 22px; top: -14px; width: 26px; height: 70px; fill: none; stroke: #6f7480; stroke-width: 2.4; stroke-linecap: round; }
+.cab-file-ph { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 3px solid var(--ink); padding-bottom: 10px; }
+.cab-file-ph > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cab-file-ph > div span, .cab-file-ph > span { font-size: 13px; letter-spacing: .12em; color: #5b5546; }
+.cab-file-ph > span { letter-spacing: 0; text-align: right; flex: none; }
+.cab-file-ph b { font: 700 54px/.95 'Archivo Narrow', sans-serif; letter-spacing: .01em; text-transform: uppercase; overflow-wrap: anywhere; }
+.cab-file-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cab-file-lines li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #d9d1bd; font-size: 15px; }
+.cab-file-lines li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cab-file-lines small { font-size: 15px; color: #6b6454; white-space: nowrap; }
+.cab-file-pf { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; color: #6b6454; }
+/* the open button is a rubber stamp */
+.cab-file-open { min-height: 48px; padding: 0 22px; border: 2.5px solid var(--red); background: transparent; color: var(--red);
+  font: 700 18px 'Archivo Narrow', sans-serif; letter-spacing: .14em; text-transform: uppercase; transform: rotate(-2deg); transition: transform .12s, background .2s, color .2s; }
+.cab-file-open:hover { background: var(--red); color: var(--sheet); }
 .cab-file-open:active { transform: rotate(-2deg) scale(.96); }
 .cab-file-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-/* phones: the cover folds up into a strip above the papers */
+.cab-file-nav { position: absolute; left: 0; right: 0; bottom: 18px; z-index: 2; display: flex; justify-content: center; gap: 12px; }
+.cab-file-nav button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #8d93a3; background: transparent; color: var(--line); display: grid; place-items: center; }
+.cab-file-pos { align-self: center; min-width: 80px; text-align: center; font-size: 13px; color: var(--line); }
+
+/* phones: no scaling; the cover folds into a strip of index rows above the papers */
 @media (max-width: 759px) {
-  .cab-file-body { grid-template-columns: minmax(0, 1fr); margin-top: 40px; }
-  .cab-file-cover { border-radius: 6px 6px 0 0; padding: 22px 14px 12px; }
-  .cab-file-desk { border-radius: 0 0 6px 6px; padding: 18px 14px 20px; align-items: center; }
-  .cab-file-index { transform: none; padding: 8px 10px; }
-  .cab-file-index-top, .cab-file-index-foot, .cab-file-stamp, .cab-file-big, .cab-file-flag { display: none; }
+  .cab-file-crumb { left: 16px; top: 22px; flex-direction: column; gap: 2px; }
+  .cab-file-crumb b { font-size: 12px; }
+  .cab-file-x { right: 14px; top: 16px; }
+  .cab-file-fit { left: 12px; right: 12px; top: 96px; bottom: 76px; width: auto; height: auto; translate: none; scale: none; }
+  .cab-file-body { width: 100%; height: 100%; display: flex; flex-direction: column; }
+  .cab-file-head { left: 14px; top: -22px; height: 34px; width: auto; font-size: 15px; }
+  .cab-file-cover { position: relative; width: auto; height: auto; flex: none; border-radius: 6px 6px 0 0; padding: 18px 10px 8px; }
+  .cab-file-index { position: static; width: auto; transform: none; padding: 6px 8px; gap: 0; }
+  .cab-file-index-top, .cab-file-meta, .cab-file-stamp, .cab-file-keys, .cab-file-flag { display: none; }
   .cab-file-tabs { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 4px; }
-  .cab-file-tab { flex: none; min-height: 44px; border-bottom: 0; border-left: 0; border-top: 4px solid transparent; }
-  .cab-file-tab.is-on { border-top-color: var(--red); }
+  .cab-file-tab { flex: none; border-bottom: 0; font-size: 15px; }
+  .cab-file-tab::after { display: none; }
   .cab-file-tab::before { width: auto; }
-  .cab-file-foot { flex-direction: column-reverse; }
+  .cab-file-desk { position: relative; left: auto; width: auto; height: auto; flex: 1; min-height: 0; border-radius: 0 0 6px 6px; }
+  .cab-file-stack { left: 16px; right: 16px; top: 22px; bottom: 16px; width: auto; height: auto; }
+  .cab-file-sheet { padding: 28px 18px 18px; gap: 12px; }
+  .cab-file-ph b { font-size: 38px; }
+  .cab-file-lines li, .cab-file-lines small { font-size: 14px; }
+  .cab-file-pf > span { display: none; }
+  .cab-file-open { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .cab-file-paper, .cab-file-tab, .cab-file-open { transition: none; } }
 
