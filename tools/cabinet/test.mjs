@@ -355,9 +355,11 @@ scenario('unf view grades: the table, the GPA box, search and sort', async () =>
     const mk=(name,status,list)=>{ const t=u.newTerm(name,status); for (const [s,n,title,cr,f] of list){ const c=u.newCourse(name); Object.assign(c,{subject:s,number:n,title,credits:cr,final:f,campus:'MC',crn:'11111'}); t.courses.push(c);} d.terms.push(t); };
     mk('Fall 2020','completed',[['AAA','1000','Alpha',4,'A-'],['BBB','1000','Beta',3,'B'],['CCC','1000','Gamma',3,'W']]);
     mk('Spring 2021','completed',[['DDD','2000','Delta',3,'F'],['EEE','2000','Epsilon',3,'C+']]);
+    mk('Fall 2099','planned',[['ZZZ','9000','Planned later',3,'']]);
     await u.saveUnf(d); })()`);
   await open(`${BASE}#/v/unf/grades`); await waitFor(`!!document.querySelector('.ug-table')`, 5000);
   check('columns are in the UNF order', await evalJs(`[...document.querySelectorAll('.ug-table thead th')].map(t=>t.textContent.trim()).join('|') === 'Subject|Course Title|Campus|Midterm Grade|Final Grade|Attempted Hours|Earned Hours|GPA Hours|Quality Points|CRN|Term'`));
+  check('a planned term that has not begun is not listed (rows or term filter)', await evalJs(`!document.querySelector('#ug-body').textContent.includes('ZZZ') && ![...document.querySelectorAll('#ug-term option')].some(o=>o.textContent==='Fall 2099')`));
   check('newest term first, entry order inside a term', await evalJs(`[...document.querySelectorAll('#ug-body .ugc-subject')].map(t=>t.textContent).join('|') === 'DDD 2000, 0|EEE 2000, 0|AAA 1000, 0|BBB 1000, 0|CCC 1000, 0'`));
   check('hours print with 3 decimals, quality points with 2 (A- on 4 credits)', await evalJs(`(()=>{ const r=[...document.querySelectorAll('#ug-body tr')][2]; return r.querySelector('.ugc-attempted').textContent==='4.000' && r.querySelector('.ugc-qualityPoints').textContent==='14.80'; })()`));
   check('the final grade sits in a circle', await evalJs(`document.querySelectorAll('#ug-body .ug-grade').length === 5 && getComputedStyle(document.querySelector('.ug-grade')).borderRadius.includes('%') || getComputedStyle(document.querySelector('.ug-grade')).borderRadius === '50%'`));

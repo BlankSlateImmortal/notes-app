@@ -1,5 +1,5 @@
 // UNF "View Grades" look-alike (School plan 3.1). Format: docs/plans/school-views-spec.md section 1. Read-only: the data is typed in under Edit.
-import { allCourses, subjectCell, termsNewestFirst } from '../unf.js';
+import { allCourses, subjectCell, termsNewestFirst, termStartOf } from '../unf.js';
 import { courseNumbers, cumulative, termSummary, normGrade, supersededIds, policyOf } from '../unf-gpa.js';
 import { esc, $, $$ } from '../ui.js';
 
@@ -26,8 +26,12 @@ export function renderGrades(el, { data }) {
   // a forgiven attempt stays on the list (transcript style) but prints 0 GPA hours and points, as UNF does after the repeat posts
   const sup = supersededIds(allCourses(data), policyOf(data));
   const numbers = (c) => { const n = courseNumbers(c); return sup.has(c.id) && n.attempted != null ? { ...n, earned: 0, gpaHours: 0, qualityPoints: 0 } : n; };
-  const rows = allCourses(data).map((c) => ({ c, n: numbers(c), term: c.term }));
-  const terms = termsNewestFirst(data.terms).map((t) => t.name);
+  // a planned term stays off this page until it begins (UNF only lists terms you are in); the schedule still shows it
+  const today = new Date().toISOString().slice(0, 10);
+  const shownTerm = (t) => t.status !== 'planned' || (termStartOf(t.name) && termStartOf(t.name) <= today);
+  const listedTerms = new Set(data.terms.filter(shownTerm).map((t) => t.id));
+  const rows = allCourses(data).filter((c) => listedTerms.has(c.termId)).map((c) => ({ c, n: numbers(c), term: c.term }));
+  const terms = termsNewestFirst(data.terms.filter(shownTerm)).map((t) => t.name);
   let termFilter = '';
   let query = '';
   let sortKey = null;
@@ -41,7 +45,7 @@ export function renderGrades(el, { data }) {
       case 'campus': return esc(c.campus);
       case 'midterm': return esc(c.midterm);
       case 'final': { const g = normGrade(c.final); return g ? `<span class="ug-grade${g.length > 1 ? ` ug-grade--wide ug-grade--${g === 'NG' ? 'NG' : 'x'}` : ''}">${esc(g)}</span>` : ''; }
-      case 'attempted': return f3(n.attempted ?? (c.termStatus === 'inprogress' ? Number(c.credits) || null : null));
+      case 'attempted': return f3(n.attempted ?? (c.termStatus !== 'completed' ? Number(c.credits) || null : null));
       case 'earned': return f3(n.earned);
       case 'gpaHours': return f3(n.gpaHours);
       case 'qualityPoints': return f2(n.qualityPoints);
