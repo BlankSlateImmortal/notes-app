@@ -644,3 +644,51 @@ body[data-home="space"] .d-page.is-searching .d-results { position: fixed; z-ind
 .sn--unf .sn-big b { font: 700 3em 'Geist', sans-serif; color: #0a233f; }
 .sn--unf .sn-what { padding: 6px 14px 0; flex: 1; color: #5f6878; }
 .sn--unf .sn-status { border-top: 2px solid #d8dde3; font-size: 15px; color: #5f6878; }
+
+/* ---- A folder holding other vaults: its pulled card is a small copy of the file it opens (file.js fileCardHTML) ----
+   Element pixels (the card is about 516 x 302 and drawn at roughly half size). */
+.fc { color: #1b1a17; }
+.fc-go { font: 700 17px 'Archivo Narrow', sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+/* A: the manila dossier */
+.fc--a { background: linear-gradient(90deg, #d6bc85 0%, #cfb47c 48%, #b99d66 50%, #d3b880 53%, #d6bc85 100%); border-radius: 6px; padding: 20px 18px 16px;
+  box-sizing: border-box; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 26px; font-family: 'Courier Prime', monospace; overflow: visible; }
+.fc--a .fc-card { align-self: start; background: #f5f0e4; padding: 12px 14px; transform: rotate(-1.6deg); box-shadow: 0 5px 12px rgba(0, 0, 0, .2); }
+.fc--a .fc-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1b1a17; padding-bottom: 5px; font-size: 11px; }
+.fc--a .fc-top b { font: 700 22px 'Archivo Narrow', sans-serif; }
+.fc-idx { list-style: none; margin: 0; padding: 0; }
+.fc--a .fc-idx li { display: flex; align-items: center; gap: 8px; min-height: 32px; border-bottom: 1px dashed #b7ab90; font: 700 15px 'Archivo Narrow', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+.fc--a .fc-idx li.is-on { background: #ebe2cc; }
+.fc--a .fc-idx small { width: 34px; padding-left: 4px; font: 400 11px 'Courier Prime', monospace; }
+.fc--a .fc-idx span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc--a .fc-idx em { font: 400 11px 'Courier Prime', monospace; font-style: normal; color: #5b5546; padding-right: 4px; }
+.fc--a .fc-paper { position: relative; background: #f6f2e8; box-shadow: 6px -5px 0 #efe9da, 0 4px 12px rgba(0, 0, 0, .18); padding: 22px 20px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fc--a .fc-tape { position: absolute; left: 40%; top: -7px; width: 80px; height: 16px; background: #c9c9e8; opacity: .85; transform: rotate(-2deg); }
+.fc--a .fc-ph { display: flex; flex-direction: column; border-bottom: 3px solid #1b1a17; padding-bottom: 6px; }
+.fc--a .fc-ph span { font-size: 11px; letter-spacing: .12em; color: #5b5546; }
+.fc--a .fc-ph b { font: 700 38px/.95 'Archivo Narrow', sans-serif; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.fc--a .fc-lines li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid #d9d1bd; font-size: 14px; }
+.fc-lines li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-lines li small { flex: none; color: #6b6454; font-size: 13px; }
+.fc--a .fc-go { margin-top: auto; align-self: flex-end; padding: 6px 12px; border: 2px solid #a82820; color: #a82820; transform: rotate(-2deg); }
+/* School: the UNF x Editorial file */
+.fc--unf { background: #f6f8f7; color: #14213d; font-family: 'Geist', sans-serif; border: 3px solid #0a233f; border-radius: 4px; }
+.fc--unf .fc-bar { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 14px; background: #0a233f; color: #fff; }
+.fc--unf .fc-bar b { font-size: 18px; letter-spacing: .06em; }
+.fc--unf .fc-bar span { font: 12px 'Geist Mono', monospace; opacity: .8; letter-spacing: .06em; }
+.fc--unf .fc-in { flex: 1; min-height: 0; display: grid; grid-template-columns: 74px 150px minmax(0, 1fr); gap: 12px; padding: 10px 14px 12px 8px; }
+.fc--unf .fc-vt { writing-mode: vertical-rl; transform: rotate(180deg); font: 400 84px/.82 'Anton', sans-serif; color: #0a233f; text-transform: uppercase; overflow: hidden; white-space: nowrap; }
+.fc--unf .fc-idx { align-self: center; }
+.fc--unf .fc-idx li { display: flex; align-items: center; gap: 6px; min-height: 34px; padding-left: 6px; border-left: 4px solid transparent; font: 400 16px 'Anton', sans-serif; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.fc--unf .fc-idx li.is-on { border-left-color: #026bc8; color: #026bc8; }
+.fc--unf .fc-idx small { width: 32px; flex: none; font: 11px 'Geist Mono', monospace; color: #5f6878; }
+.fc--unf .fc-paper { position: relative; background: #fff; border: 1px solid #dcdfe3; box-shadow: 5px -4px 0 #eef1f4, 10px -8px 0 #e6eaee, 0 8px 18px rgba(10, 35, 63, .14); padding: 10px 30px 10px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fc--unf .fc-num { font: 400 74px/.9 'Anton', sans-serif; color: #0a233f; white-space: nowrap; }
+.fc--unf .fc-name { font: 400 24px/1 'Anton', sans-serif; color: #0a233f; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc--unf .fc-lines { margin-top: 6px; border: 1px solid #dcdfe3; }
+.fc--unf .fc-lines li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; font-size: 13px; border-bottom: 1px solid #dcdfe3; }
+.fc--unf .fc-lines li:nth-child(even) { background: #f2f4f6; }
+.fc--unf .fc-lines li:last-child { border-bottom: 0; }
+.fc--unf .fc-lines li small { color: #14213d; }
+.fc--unf .fc-vbar { position: absolute; right: 12px; top: 0; bottom: 0; width: 8px; background: #026bc8; }
+.fc--unf .fc-go { position: absolute; right: 14px; bottom: 12px; padding: 7px 14px; border-radius: 3px; background: #0a233f; color: #fff; font: 400 15px 'Anton', sans-serif; letter-spacing: .08em; }

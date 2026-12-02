@@ -244,7 +244,7 @@ scenario('open file: leaf through a folder holding other vaults', async () => {
   const folders = `document.querySelectorAll('.cab-folder')`;
   const click = (sel) => evalJs(`${sel}.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))`);
   await evalJs(`${cabinet}.pull(3)`); await wait(800);
-  check('Writing shows its "papers" ribbon', await evalJs(`!!${folders}[3].querySelector('.sn-more')`));
+  check('Writing shows a small copy of its file', await evalJs(`!!${folders}[3].querySelector('.fc--a')`));
   await click(`${folders}[3]`); await wait(700);
   check('tapping it opens the file with 4 papers', await evalJs(`document.querySelectorAll('.cab-file-paper').length === 4`));
   const drag = (from, to, step = 16) => evalJs(`(async()=>{ const st=document.querySelector('.cab-file-stack'); const r=st.getBoundingClientRect(); const pe=(t,x)=>st.dispatchEvent(new PointerEvent(t,{pointerType:'touch',clientX:r.left+r.width*x,clientY:r.top+r.height/2,bubbles:true,pointerId:4,isPrimary:true})); pe('pointerdown',${from}); for(let k=1;k<=6;k++){ pe('pointermove', ${from}+(${to}-${from})*k/6); await new Promise(r=>setTimeout(r,${step})); } pe('pointerup',${to}); })()`);

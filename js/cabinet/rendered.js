@@ -12,7 +12,7 @@ import { esc, THEME_COLOR, ZOOMED_KEY } from '../ui.js';
 import { LOUPE_HTML, mountLoupe } from './loupe.js';
 import { createStack, TUNE } from './physics.js';
 import { snippetHTML } from './snippet.js';
-import { openFileView } from './file.js';
+import { openFileView, fileCardHTML } from './file.js';
 import { sound, isMuted, setMuted, loaded as soundLoaded } from './sound.js';
 
 const DIR = new URL('../../assets/cabinet/', import.meta.url);
@@ -390,7 +390,7 @@ export async function mountRenderedCabinet(el, opts = {}) {
   const paperOf = (i) => papersOf(i)[paperIdx] || data[i];
   function snipHTML(i) {
     const n = papersOf(i).length;
-    return snippetHTML(data[i]) + (n > 1 ? `<span class="sn-more"><b>${n} papers</b> tap to open the file</span>` : '');
+    return n > 1 ? fileCardHTML(data[i], papersOf(i)) : snippetHTML(data[i]); // a file shows a small copy of itself
   }
   const paintPapers = () => {};
   let fileView = null;

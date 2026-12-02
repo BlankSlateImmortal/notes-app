@@ -100,6 +100,44 @@ function unfHTML(folder, papers) {
     </div>`;
 }
 
+/** The card a folder holding other vaults shows when pulled up: a small copy of the file it opens (user, 2026-12-02:
+ *  the pulled card and the opened file must look alike). School = the UNF x Editorial file, every other = the A dossier. */
+export function fileCardHTML(folder, papers) {
+  const first = papers[0] || folder;
+  const rows = (cls) => papers.slice(0, 5).map((p, j) => `<li class="${j === 0 ? 'is-on' : ''}"><small>${esc(p.num || '')}</small><span>${esc(p.name)}</span>${cls ? `<em>${esc(countOf(p))}</em>` : ''}</li>`).join('');
+  const lines = linesOf(first).slice(0, 3).map((l) => `<li><span>${esc(l.t)}</span><small>${esc(l.m)}</small></li>`).join('');
+  if (folder.id === 'school') {
+    return `
+    <div class="sn fc fc--unf">
+      <div class="fc-bar"><b>UNF</b><span>FILE ${esc(folder.num || '')} · ${plural(papers.length, 'paper').toUpperCase()}</span></div>
+      <div class="fc-in">
+        <div class="fc-vt" aria-hidden="true">${esc(folder.name)}</div>
+        <ul class="fc-idx">${rows(false)}</ul>
+        <div class="fc-paper">
+          <div class="fc-num">${esc(first.num || '')}</div>
+          <div class="fc-name">${esc(first.name)}</div>
+          <ul class="fc-lines">${lines.split('</li>').slice(0, 2).join('</li>')}</li></ul>
+          <i class="fc-vbar"></i>
+        </div>
+      </div>
+      <span class="fc-go">Open file →</span>
+    </div>`;
+  }
+  return `
+    <div class="sn fc fc--a">
+      <div class="fc-card">
+        <div class="fc-top"><b>INDEX</b><span>${plural(papers.length, 'paper').toUpperCase()}</span></div>
+        <ul class="fc-idx">${rows(true)}</ul>
+      </div>
+      <div class="fc-paper">
+        <i class="fc-tape"></i>
+        <div class="fc-ph"><span>PAPER ${esc(first.num || '')}</span><b>${esc(first.name)}</b></div>
+        <ul class="fc-lines">${lines}</ul>
+        <span class="fc-go">Open file →</span>
+      </div>
+    </div>`;
+}
+
 /**
  * opts: { folder, papers, index, from: DOMRect-like, sync: short text for the SYNC line, onOpen(paper, rect), onClose(), onFlip() }
  * Returns { close(), flip(dir), get index }.
