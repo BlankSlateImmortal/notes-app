@@ -7,7 +7,7 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 ## Status (2026-12-01)
 
-**30 of 41 steps done (73%).** Phase 8 (space home, 7 steps) added 2026-12-01; next is 8.0 (Opus). Done so far: Phase 0, Phase 1, all of Phase 1B (the rendered cabinet is live on the home: desk + phone cameras, 1×/2× stills, folders on the render, opening clips, CSS fallback), 2.1 (loupe), 2.2 (folder physics), 3.1 (pull-up snippet), 4.1 (zoom into the vault) and the Sonnet batch 2.3, 2.4, 3.2, 3.3, 4.2, 4.3 done. 5.1 (sound kit) done too. 5.2, 5.3, 7.1, 7.3 and 7.4 done. 7.2's measured half done; its in-hand half waits on the user (real phone + computer, and the sound preview). Then the theme presets (6.x: Sonnet 6.1/6.2, Opus 6.3).
+**30 of 42 steps done (71%).** 2026-12-02: user moved the look work first: Phase 6 (6.3 + 6.4 board on Opus, then 6.1/6.2/6.5 on Sonnet) runs before Phase 8. Phase 8 (space home, 7 steps) added 2026-12-01; next is 8.0 (Opus). Done so far: Phase 0, Phase 1, all of Phase 1B (the rendered cabinet is live on the home: desk + phone cameras, 1×/2× stills, folders on the render, opening clips, CSS fallback), 2.1 (loupe), 2.2 (folder physics), 3.1 (pull-up snippet), 4.1 (zoom into the vault) and the Sonnet batch 2.3, 2.4, 3.2, 3.3, 4.2, 4.3 done. 5.1 (sound kit) done too. 5.2, 5.3, 7.1, 7.3 and 7.4 done. 7.2's measured half done; its in-hand half waits on the user (real phone + computer, and the sound preview). Then the theme presets (6.x: Sonnet 6.1/6.2, Opus 6.3).
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -65,7 +65,7 @@ checked 2026-11-29; a plan's usage limits scale roughly the same way:
 | **Opus 5.5** | $4 / $20 | Anything where taste decides the result: mockups, the 3D scene, motion feel, sound design, the final feel pass |
 | **Fable 5.2** | $8 / $40 (2× Opus) | Not planned. Escalate one step to it only if Opus can't reach the quality bar after one honest round (most likely 1.2 or 4.1) |
 
-Tally: Opus 15 steps, Sonnet 17, Haiku 4, Fable 0 (Phase 8 included).
+Tally: Opus 16 steps, Sonnet 17, Haiku 4, Fable 0 (Phase 8 included).
 
 **Run order (fewest model switches):** do the steps in batches by model instead of strictly by number, as long as a step's inputs exist:
 1. Opus: 0.1, 0.2, 0.3 (one mockup board, one round of feedback)
@@ -73,8 +73,9 @@ Tally: Opus 15 steps, Sonnet 17, Haiku 4, Fable 0 (Phase 8 included).
 3. Opus: 1.2, 1.3, 2.1, 2.2, 3.1, 4.1, 5.1
 4. Sonnet: 2.3, 2.4, 3.2, 3.3, 4.2, 4.3, 5.2, 7.3
 5. Haiku: 5.3, 7.1, 7.4
-6. Opus: 8.0 (board, wait for picks), 8.2, 8.3; Sonnet: 8.1, 8.4, 8.5; Haiku: 8.6
-7. Opus: 7.2 (feel pass, now after Phase 8), then 6.3 when the theme presets come up; Sonnet: 6.1, 6.2
+6. (moved up 2026-12-02) Opus: 6.3 + 6.4 on one board, wait for picks; Sonnet: 6.1, 6.2 + build the picked dossiers
+7. Opus: 8.0 (board, wait for picks), 8.2, 8.3; Sonnet: 8.1, 8.4, 8.5; Haiku: 8.6
+8. Opus: 7.2 (feel pass, after Phase 8)
 
 Switching: `/model` in Claude Code. The model on a step tells the user before starting if the current model doesn't match
 (Sonnet/Haiku ask to switch up for an Opus step; Opus asks before spending itself on a Sonnet or Haiku step).
@@ -165,7 +166,8 @@ Source: `tools/cabinet/build_cabinet.py` (to move into the repo from ~/.cache/va
 - [ ] `Sonnet` **6.1** In the snippet: a **theme preset picker** per vault (start with Light / Dark; each vault's dark version designed to keep
   its personality). Not shown for Epitaph.
 - [ ] `Sonnet` **6.2** Store the choice per vault on the device; the room and its snippet both follow it; `theme-color` follows too.
-- [ ] `Opus` **6.3** Design the dark (and any extra) presets for each existing room (mockups first).
+- [ ] `Opus` **6.3** Design the dark (and any extra) presets for each existing room (mockups first). Music is already dark, so its extra preset is a light one.
+- [ ] `Opus` **6.4** A **dossier of its own for each parent folder** (the open-file view, `js/cabinet/file.js`): today Writing and School share one manila dossier. Same board as 6.3; build follows the user's pick (Sonnet, with 6.1/6.2).
 
 ## Phase 7 — Finish
 
@@ -224,6 +226,8 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 
 ## Tweak log
 
+- 2026-12-02: 6.3 + 6.4 board published: https://claude.ai/artifact/MGiZd9wsb7PKGGm6XhaXUC (Light/Dark per room, Music gets Light, School gets Auto too; look picker in the snippet; dossiers: Writing A pixel binder / B manuscript box, School A report card / B two-pocket folder). Waiting on picks.
+- 2026-12-02: user: do the look work first. Phase 6 moved ahead of Phase 8; added 6.4 (each parent folder's dossier gets its own look instead of one shared manila dossier).
 - 2026-12-01: Phase 8 (space home) added from the user's decisions: whole home, the space env look, distance = orbit rings (space env3).
 - 2026-12-01: Opus review of Phase 8: restored the 2026-11-30 decisions (vault = cabinet, max 5 folders, fling/spin/pan/zoom) that the first draft left out; listed the open picks for 8.0 (style clash between the coloured rendered cabinet and the line-art look, rings vs fling, activity, dormant, HUD, Epitaph, opening); 8.1 to Sonnet, 8.3 to Opus (motion feel); added 8.6 docs; moved 7.2 after Phase 8.
 - 2026-11-29: plan drafted from the user's description.
