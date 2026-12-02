@@ -186,6 +186,7 @@ body[data-theme="unf"] {
 .ud-row.has-course:hover { background: #f4f6f8; }
 .ud-ic { width: 20px; height: 20px; flex: none; }
 .ud-label { flex: 1; }
+.ud-row--head { padding-left: 34px; } /* Degree Works' heading lines ("Minimum … Credits Required"): no icon, set in a little */
 .ud-course { display: none; flex-basis: 100%; margin: 4px 0 0 40px; font-size: 13px; color: #5f6368; }
 .ud-row.is-open .ud-course { display: block; }
 .ud-class { padding: 14px 0; border-top: 1px solid #ddd; }

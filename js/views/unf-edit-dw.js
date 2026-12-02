@@ -119,7 +119,7 @@ export function renderRequirement(el, { data, base, secId, changed }) {
       <div class="ue-grid">
         <label class="ue-wide">Label <input data-r="label" value="${val(r.label)}" autocomplete="off"></label>
         <label class="ue-wide">Follows this course <select data-r="courseId">${courseOptions(r.courseId)}</select></label>
-        <label class="ue-sm">or by code <input data-r="linkCode" value="${val(r.linkCode)}" placeholder="COP 3813" autocomplete="off" title="Follows the latest attempt with this code, even one added later"></label>
+        <label class="ue-sm">or by code <input data-r="linkCode" value="${val(r.linkCode)}" placeholder="COP 3813 (or several: POS 2041, ECO 2013)" autocomplete="off" title="Follows the latest attempt with this code, even one added later. Several codes, comma-separated, make a group line: met when all are met"></label>
         ${r.note ? `<label class="ue-wide">Note <input data-r="note" value="${val(r.note)}" autocomplete="off"></label>` : ''}
         ${r.rule ? `<p class="ue-hint">Credit rule: ${r.rule.kind === 'upper' ? '3000/4000-level' : 'total'} earned credits, needs ${esc(r.rule.credits)}.</p>` : ''}
         ${linked ? `<label class="ue-sm">Needs <select data-r="minGrade">${MIN_GRADES.map(([k, l]) => `<option value="${k}"${(r.minGrade ?? 'C') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`

@@ -21,8 +21,12 @@ export function findByCode(data, code) {
   }
   return best;
 }
-/** A row's course: the one picked in the editor (courseId), else the latest attempt of its catalog code (linkCode). */
-export const courseFor = (row, data) => (row.courseId ? findCourse(data, row.courseId) : (row.linkCode ? findByCode(data, row.linkCode) : null));
+/** The codes a row follows: linkCode may list several ("POS 2041, ECO 2013") for a group line like SOCIAL SCIENCES. */
+export const rowCodes = (row) => String(row.linkCode || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+/** A row's course: the one picked in the editor (courseId), else the latest attempt of its (first) catalog code. */
+export const courseFor = (row, data) => (row.courseId ? findCourse(data, row.courseId) : (rowCodes(row).length ? findByCode(data, rowCodes(row)[0]) : null));
+/** Every course a row follows, with null for a listed code that is not on the transcript yet. */
+export const coursesFor = (row, data) => (row.courseId ? [findCourse(data, row.courseId)] : rowCodes(row).map((k) => findByCode(data, k)));
 export const findCourse = (data, id) => {
   for (const t of data.terms) { const c = t.courses.find((x) => x.id === id); if (c) return { ...c, term: t.name, termStatus: t.status }; }
   return null;
@@ -53,29 +57,52 @@ export function rowState(row, data) {
     const need = num(row.rule.credits);
     return earned >= need ? 'met' : (earned + pending >= need ? 'inprogress' : 'notmet');
   }
-  const c = courseFor(row, data);
-  if (!c) return row.state;
-  const g = normGrade(c.final);
-  if (!g) return c.termStatus === 'inprogress' ? 'inprogress' : 'notmet';
-  const need = row.minGrade === undefined ? 'C' : row.minGrade;
-  const ok = g === 'P' || g === 'S' || (isPassing(g) && gradePoints(g) != null && (need === '' || gradePoints(g) >= gradePoints(need)));
-  return ok ? 'met' : 'notmet';
+  const list = coursesFor(row, data);
+  if (!list.length || (list.length === 1 && !list[0] && !rowCodes(row).length)) return row.state;
+  const one = (c) => {
+    if (!c) return 'notmet'; // listed but not taken yet
+    const g = normGrade(c.final);
+    if (!g) return c.termStatus === 'inprogress' ? 'inprogress' : 'notmet';
+    const need = row.minGrade === undefined ? 'C' : row.minGrade;
+    const ok = g === 'P' || g === 'S' || (isPassing(g) && gradePoints(g) != null && (need === '' || gradePoints(g) >= gradePoints(need)));
+    return ok ? 'met' : 'notmet';
+  };
+  const states = list.map(one);
+  // a group line is met when every course is; in progress when the rest are met; otherwise not met
+  if (states.every((x) => x === 'met')) return 'met';
+  return states.every((x) => x === 'met' || x === 'inprogress') ? 'inprogress' : 'notmet';
 }
 
 /** Credits the row contributes: its linked course's credits when met or in progress, else what was typed (or 0). */
 export function rowCredits(row, data) {
   if (row.rule && num(row.rule.credits)) return Math.min(ruleCredits(data, row.rule.kind).earned, num(row.rule.credits));
-  const c = courseFor(row, data);
+  const list = coursesFor(row, data).filter(Boolean);
+  if (list.length) {
+    if (list.length === 1) { const st = rowState(row, data); return st === 'met' || st === 'inprogress' ? num(list[0].credits) ?? 0 : 0; }
+    // a group line counts each of its courses that is passed (C rule) or in progress, even while the line itself is not met
+    return list.reduce((n, c) => { const st = rowState({ ...row, courseId: c.id, linkCode: '' }, data); return n + (st === 'met' || st === 'inprogress' ? num(c.credits) ?? 0 : 0); }, 0);
+  }
+  if (row.courseId || rowCodes(row).length) return 0;
   const st = rowState(row, data);
-  if (c) return st === 'met' || st === 'inprogress' ? num(c.credits) ?? 0 : 0;
   return st === 'met' || st === 'inprogress' ? num(row.credits) ?? 0 : 0;
+}
+
+/** A section's GPA: typed, else over the graded courses its rows follow (each course once); null when there are none. */
+export function sectionGpa(sec, data) {
+  if (num(sec.gpa) != null) return num(sec.gpa);
+  const seen = new Map();
+  sec.rows.forEach((r) => coursesFor(r, data).forEach((c) => { if (c && gradePoints(normGrade(c.final)) != null) seen.set(c.id, c); }));
+  let pts = 0; let hrs = 0;
+  seen.forEach((c) => { const n = courseNumbers(c); if (n.gpaHours) { pts += n.qualityPoints; hrs += n.gpaHours; } });
+  return hrs ? Math.round((pts / hrs) * 100) / 100 : null;
 }
 
 /** The section's badge. */
 export function sectionState(sec, data) {
   if (sec.state === 'auto') {
-    if (!sec.rows.length) return 'notmet';
-    return sec.rows.every((r) => rowState(r, data) === 'met') ? 'met' : 'notmet';
+    const rows = sec.rows.filter((r) => rowState(r, data) !== 'none');
+    if (!rows.length) return 'notmet';
+    return rows.every((r) => rowState(r, data) === 'met') ? 'met' : 'notmet';
   }
   return sec.state === 'met' ? 'met' : 'notmet';
 }
@@ -108,7 +135,7 @@ export const STANDARD_SECTIONS = [
  * as Degree Works does. 0–100, whole number; null with no rows.
  */
 export function requirementsPercent(data) {
-  const rows = data.requirements.filter((r) => r.kind !== 'classes').flatMap((r) => r.rows);
+  const rows = data.requirements.filter((r) => r.kind !== 'classes').flatMap((r) => r.rows).filter((x) => rowState(x, data) !== 'none'); // heading lines have no icon
   if (!rows.length) return null;
   const met = rows.filter((x) => { const st = rowState(x, data); return st === 'met' || st === 'inprogress'; }).length;
   return Math.round((met / rows.length) * 100);

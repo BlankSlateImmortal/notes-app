@@ -1,7 +1,7 @@
 // Degree Works "Degree Evaluation" look-alike, Student View (School plan 3.2). Format: docs/plans/school-views-spec.md section 2.
 // Read-only: typed in under Edit. Rows that follow a transcript course show its state; click a row to see the course.
 import { creditsPercent, requirementsPercent, cumulative } from './../unf-gpa.js';
-import { rowState, rowCredits, sectionState, sectionCredits, sectionClasses, courseFor } from './../unf-dw.js';
+import { rowState, rowCredits, sectionState, sectionCredits, sectionClasses, sectionGpa, coursesFor } from './../unf-dw.js';
 import { esc, $, $$ } from '../ui.js';
 
 const ICON = {
@@ -32,13 +32,15 @@ export function renderDegree(el, { data }) {
   const pairs = (list) => list.map(([k, l]) => `<span class="ud-pair"><b>${esc(l)}</b> ${esc(k === 'combinedGpa' ? (h.combinedGpa || (cum.gpa == null ? '' : cum.gpa.toFixed(2))) : h[k])}</span>`).join('');
 
   const courseLine = (r) => {
-    const c = courseFor(r, data);
-    if (!c) return r.note ? `<div class="ud-course">${esc(r.note)}</div>` : '';
-    return `<div class="ud-course">${esc([c.subject, c.number].filter(Boolean).join(' '))} · ${esc(c.title)} · ${esc(c.final || 'in progress')} · ${esc(c.term)} · ${rowCredits(r, data)} credits</div>`;
+    const list = coursesFor(r, data).filter(Boolean);
+    const lines = list.map((c) => `${esc([c.subject, c.number].filter(Boolean).join(' '))} · ${esc(c.title)} · ${esc(c.final || (c.termStatus === 'inprogress' ? 'in progress' : 'planned'))} · ${esc(c.term)} · ${esc(c.credits)} credits`);
+    if (r.note) lines.push(esc(r.note));
+    return lines.length ? `<div class="ud-course">${lines.join('<br>')}</div>` : '';
   };
   const rowHTML = (r) => {
     const st = rowState(r, data);
-    const open = courseFor(r, data) || r.note;
+    if (st === 'none') return `<li class="ud-row ud-row--head"><span class="ud-label">${esc(r.label)}</span></li>`; // a heading line: no icon
+    const open = coursesFor(r, data).some(Boolean) || r.note;
     return `<li class="ud-row${open ? ' has-course' : ''}" ${open ? 'tabindex="0" role="button" aria-expanded="false"' : ''}>${ICON[st] || ICON.notmet}<span class="ud-label">${esc(r.label)}</span>${courseLine(r)}</li>`;
   };
   const classBlock = (r) => `<div class="ud-class"><dl>
@@ -53,9 +55,10 @@ export function renderDegree(el, { data }) {
     }
     const st = sectionState(s, data);
     const first = [s.creditsRequired != null && `<span>Credits required: ${esc(s.creditsRequired)}</span>`, `<span>Catalog term: ${esc(s.catalogTerm)}</span>`].filter(Boolean);
-    const second = [s.creditsRequired != null && `<span>Credits applied: ${sectionCredits(s, data)}</span>`, s.gpa != null && `<span>GPA: ${Number(s.gpa).toFixed(2)}</span>`].filter(Boolean);
+    const gpa = sectionGpa(s, data);
+    const second = [s.creditsRequired != null && `<span>Credits applied: ${sectionCredits(s, data)}</span>`, gpa != null && `<span>GPA: ${Number(gpa).toFixed(2)}</span>`].filter(Boolean);
     return `<section class="ud-sec"><h2>${esc(s.title)}</h2><span class="ud-badge ud-badge--${st}">${BADGE[st]}</span>
-      ${s.catalogTerm || s.creditsRequired != null || s.gpa != null ? `<div class="ud-meta">${first.join('')}${second.join('')}</div>` : ''}
+      ${s.catalogTerm || s.creditsRequired != null || gpa != null ? `<div class="ud-meta">${first.join('')}${second.join('')}</div>` : ''}
       ${s.note ? `<p class="ud-note">${esc(s.note)}</p>` : ''}
       ${s.rows.length ? `<ul class="ud-rows">${s.rows.map(rowHTML).join('')}</ul>` : ''}</section>`;
   };

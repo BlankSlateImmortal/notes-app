@@ -59,3 +59,21 @@ test('the standard sections are the catalog headings in the print order', () => 
   assert.equal(STANDARD_SECTIONS[5].rows.length, 8);
   assert.deepEqual(STANDARD_SECTIONS.slice(-2).map((s) => s.kind), ['classes', 'classes']);
 });
+
+test('a group line follows several codes; heading lines and section GPA', async () => {
+  const { rowState: rs, rowCredits: rc, sectionGpa, sectionState: ss } = await import('../js/unf-dw.js');
+  const mk = (s, n, cr, f) => ({ id: s + n, subject: s, number: n, credits: cr, final: f });
+  const data = { repeatPolicy: 'all', terms: [
+    { name: 'Fall 2024', status: 'completed', courses: [mk('POS', '2041', 3, 'B'), mk('MAC', '1147', 4, 'C')] },
+    { name: 'Fall 2026', status: 'inprogress', courses: [mk('ECO', '2013', 3, '')] }] };
+  const row = (linkCode, extra = {}) => ({ label: 'x', state: 'notmet', minGrade: 'C', linkCode, ...extra });
+  assert.equal(rs(row('POS 2041, MAC 1147'), data), 'met');
+  assert.equal(rs(row('POS 2041, ECO 2013'), data), 'inprogress');
+  assert.equal(rs(row('POS 2041, AAA 1000'), data), 'notmet'); // not taken yet
+  assert.equal(rc(row('POS 2041, ECO 2013, AAA 1000'), data), 6); // passed + in progress count, the missing one does not
+  assert.equal(rs(row('', { state: 'none' }), data), 'none');
+  const sec = { state: 'auto', gpa: null, rows: [row('', { state: 'none' }), row('POS 2041, MAC 1147')] };
+  assert.equal(ss(sec, data), 'met'); // the heading line does not hold the badge back
+  assert.equal(sectionGpa(sec, data), Math.round(((3 * 3 + 2 * 4) / 7) * 100) / 100);
+  assert.equal(sectionGpa({ ...sec, gpa: 2.5 }, data), 2.5); // typed wins
+});

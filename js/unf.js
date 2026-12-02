@@ -19,7 +19,7 @@ export const HEADER_FIELDS = [
 /** The grades UNF gives (View Grades shows these in the circle). */
 export const GRADES = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'W', 'NG', 'NC', 'P', 'S', 'U'];
 export const TERM_STATES = [['completed', 'Completed'], ['inprogress', 'In progress'], ['planned', 'Planned']];
-export const REQ_STATES = [['met', 'Met'], ['notmet', 'Not met'], ['inprogress', 'Met (with classes in-progress)'], ['nearly', 'Nearly met - see advisor'], ['prereq', 'Prerequisite']];
+export const REQ_STATES = [['met', 'Met'], ['notmet', 'Not met'], ['inprogress', 'Met (with classes in-progress)'], ['nearly', 'Nearly met - see advisor'], ['prereq', 'Prerequisite'], ['none', 'No icon (a heading line)']];
 export const SECTION_STATES = [['auto', 'Automatic (met when every row is met)'], ['met', 'Met'], ['notmet', 'Not met']];
 export const DAYS = [['M', 'Monday'], ['T', 'Tuesday'], ['W', 'Wednesday'], ['R', 'Thursday'], ['F', 'Friday']];
 
