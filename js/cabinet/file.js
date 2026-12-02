@@ -1,7 +1,7 @@
 // The open file: a folder that holds other vaults (School → Gradebook, Writing → Music, TV shows, Movies) opens flat in front
 // of you, and you leaf through its papers like a real file. The front paper follows your finger (or mouse) sideways and snaps:
-// drag left and it goes to the back of the stack, drag right and the previous paper comes back in from the left. Big tabs along
-// the top jump straight to a paper; only the "Open …" button opens one, so flipping can never open a page by accident.
+// drag left and it goes to the back of the stack, drag right and the previous paper comes back in from the left. The rows on
+// the index card jump straight to a paper; only the "Open …" button opens one, so flipping can never open a page by accident.
 // ←/→ flip, Enter opens, Escape closes. The file grows out of `from` (the pulled folder's on-screen box) and shrinks back into it.
 import { esc } from '../ui.js';
 
@@ -22,19 +22,28 @@ export function openFileView({ folder, papers, index = 0, from, snippetHTML, onO
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', `${folder.name} file, ${n} papers`);
+  const TAPE = ['#c9c9e8', '#2b2b33', '#e6b8a2', '#e9d27a', '#a8c8b0'];
   el.innerHTML = `
     <div class="cab-file-scrim"></div>
+    <button class="cab-file-x" type="button" aria-label="Close the file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="cab-file-body">
-      <div class="cab-file-head">
-        <b>${esc(folder.name)}</b>
-        <button class="cab-file-x" type="button" aria-label="Close the file">✕</button>
+      <div class="cab-file-head"><span class="cab-file-num">${esc(folder.num || '')}</span><b>${esc(folder.name)}</b></div>
+      <div class="cab-file-cover">
+        <div class="cab-file-index">
+          <div class="cab-file-index-top"><b>INDEX</b><span>FILE NO. ${esc(folder.num || '')}</span></div>
+          <div class="cab-file-tabs" role="tablist" aria-label="Papers in this file">${papers.map((p, j) => `<button class="cab-file-tab" type="button" role="tab" data-k="${j}" data-num="${esc(p.num || '')}">${esc(p.name)}</button>`).join('')}</div>
+          <div class="cab-file-index-foot"><span>PAPERS</span><span>${n}</span></div>
+        </div>
+        <div class="cab-file-big" aria-hidden="true"></div>
+        <div class="cab-file-stamp" aria-hidden="true"><span>VAULTS</span><b>FILED</b><span>${esc(folder.name)}</span></div>
       </div>
-      <div class="cab-file-tabs" role="tablist">${papers.map((p, j) => `<button class="cab-file-tab" type="button" role="tab" data-k="${j}">${esc(p.name)}</button>`).join('')}</div>
       <div class="cab-file-desk">
-        <div class="cab-file-stack">${papers.map((p, j) => `<div class="cab-file-paper" data-k="${j}"><div class="cab-file-sheet"><span class="cab-snip">${snippetHTML(p)}</span></div></div>`).join('')}</div>
+        <div class="cab-file-stack">${papers.map((p, j) => `<div class="cab-file-paper" data-k="${j}" style="--tape:${TAPE[j % TAPE.length]};--flag:${j}"><span class="cab-file-flag" aria-hidden="true">${esc(p.name)}</span><div class="cab-file-sheet"><span class="cab-snip">${snippetHTML(p)}</span></div><i class="cab-file-tape" aria-hidden="true"></i><svg class="cab-file-clip" viewBox="0 0 26 70" aria-hidden="true"><path d="M7 20V52a6 6 0 0 0 12 0V12a9 9 0 0 0-18 0v44a12 12 0 0 0 24 0V22"/></svg></div>`).join('')}</div>
+        <div class="cab-file-foot">
+          <p class="cab-file-hint"></p>
+          <button class="cab-file-open" type="button"></button>
+        </div>
       </div>
-      <p class="cab-file-hint">swipe the paper sideways to leaf through</p>
-      <button class="cab-file-open" type="button"></button>
     </div>`;
   document.body.appendChild(el);
   const body = el.querySelector('.cab-file-body');
@@ -45,9 +54,11 @@ export function openFileView({ folder, papers, index = 0, from, snippetHTML, onO
 
   // Fit the sheet to the screen: as wide as it can be, up to 640 px, leaving room for the head, tabs and button.
   let W = 0;
+  const desk = el.querySelector('.cab-file-desk');
   function fit() {
-    const maxW = Math.min(innerWidth - 56, 640);
-    const maxH = innerHeight - 300;
+    const narrow = innerWidth < 760;
+    const maxW = Math.min((narrow ? innerWidth - 84 : desk.clientWidth - 70), 640); // 70: the side flags and the papers under it
+    const maxH = innerHeight - (narrow ? 330 : 230);
     const k = Math.max(0.3, Math.min(maxW / SHEET.w, maxH / SHEET.h));
     W = SHEET.w * k;
     stack.style.setProperty('--k', k);
@@ -68,7 +79,8 @@ export function openFileView({ folder, papers, index = 0, from, snippetHTML, onO
     });
     tabs.forEach((t, j) => { t.classList.toggle('is-on', j === idx); t.setAttribute('aria-selected', String(j === idx)); });
     openBtn.textContent = `Open ${papers[idx].name} →`;
-    el.querySelector('.cab-file-hint').textContent = `${idx + 1} of ${n} · swipe the paper sideways to leaf through`;
+    el.querySelector('.cab-file-big').textContent = papers[idx].num || '';
+    el.querySelector('.cab-file-hint').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')} · swipe the paper sideways to leaf through`;
   }
   paint();
 
