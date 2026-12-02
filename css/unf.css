@@ -218,3 +218,11 @@ body[data-theme="unf"] {
 .us-time { margin-top: 10px; font-size: 12.5px; color: #333; min-height: 17px; }
 .us-place { margin-top: 7px; display: flex; justify-content: center; align-items: center; gap: 9px; font-size: 12.5px; color: #333; }
 .us-empty { text-align: center; color: #5f6368; margin-top: 24px; }
+
+/* the term selector above the schedule (UNF shows the term in progress and the next as tabs) */
+.us-terms { display: flex; gap: 4px; border-bottom: 2px solid var(--rule); margin: 0 0 10px; overflow-x: auto; scrollbar-width: none; }
+.us-term { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; background: none; color: var(--muted);
+  font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.us-term:hover { color: var(--ink); }
+.us-term.is-on { color: #026bc8; border-bottom-color: #026bc8; }
+.us-term:focus-visible { outline: 2px solid #026bc8; outline-offset: -2px; }

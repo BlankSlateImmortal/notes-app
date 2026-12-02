@@ -1,20 +1,23 @@
 // UNF edit side, schedule (School plan 2.3). Page: #/v/unf/edit:schedule. One card per class meeting pattern; the week grid shows a
 // card in each day it meets, in the order the classes are listed here (UNF's own schedule does it that way), so this list has ↑ ↓.
-import { newMeeting, DAYS, fmtTime, codeNoSpace, allCourses } from '../unf.js';
+import { newMeeting, DAYS, fmtTime, codeNoSpace, allCourses, scheduleTerms, defaultScheduleTerm } from '../unf.js';
 import { esc, $ } from '../ui.js';
 
 const val = (v) => (v == null ? '' : esc(v));
 
 export function renderScheduleEdit(el, { data, changed }) {
-  const current = allCourses(data).filter((c) => c.termStatus === 'inprogress');
+  // courses you could be scheduled in: this term's and planned terms'
+  const current = allCourses(data).filter((c) => c.termStatus === 'inprogress' || c.termStatus === 'planned');
+  const termNames = () => scheduleTerms(data);
   function draw() {
     el.innerHTML = `
     <div class="ue">
-      <div class="ue-head"><h1>Schedule</h1><p class="ue-sub">The classes you are in now. Each one shows in every day it meets. The order here is the order on the schedule.</p></div>
+      <div class="ue-head"><h1>Schedule</h1><p class="ue-sub">Your classes for the term in progress and the next one (each class picks its term; the schedule has a tab per term). Each one shows in every day it meets. The order here is the order on the schedule.</p></div>
       <div id="ue-meets">${data.schedule.map((m, i) => `
         <fieldset class="ue-course" data-id="${esc(m.id)}">
           <legend>Class ${i + 1}</legend>
-          ${current.length ? `<label class="ue-wide">Fill from a course you entered <select data-pick><option value="">(type it below)</option>${current.map((c) => `<option value="${esc(c.id)}"${m.courseId === c.id ? ' selected' : ''}>${esc([c.subject, c.number].filter(Boolean).join(' '))} ${esc(c.title)}</option>`).join('')}</select></label>` : ''}
+          ${termNames().length ? `<label class="ue-sm">Term <select data-k="term">${termNames().map((t) => `<option${(m.term || defaultScheduleTerm(data)) === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : ''}
+          ${current.length ? `<label class="ue-wide">Fill from a course you entered <select data-pick><option value="">(type it below)</option>${current.map((c) => `<option value="${esc(c.id)}"${m.courseId === c.id ? ' selected' : ''}>${esc([c.subject, c.number].filter(Boolean).join(' '))} ${esc(c.title)} (${esc(c.term)})</option>`).join('')}</select></label>` : ''}
           <div class="ue-grid">
             <label class="ue-sm">Code <input data-k="code" value="${val(m.code)}" placeholder="ABC1234" autocapitalize="characters" autocomplete="off"></label>
             <label class="ue-wide">Title <input data-k="title" value="${val(m.title)}" autocomplete="off"></label>
@@ -40,7 +43,7 @@ export function renderScheduleEdit(el, { data, changed }) {
   draw();
   const meet = (e) => data.schedule.find((m) => m.id === e.target.closest('[data-id]')?.dataset.id);
   el.addEventListener('click', (e) => {
-    if (e.target.id === 'ue-addmeet') { data.schedule.push(newMeeting()); changed(); draw(); const last = [...el.querySelectorAll('[data-id]')].pop(); last?.scrollIntoView({ block: 'center' }); $('input', last)?.focus(); return; }
+    if (e.target.id === 'ue-addmeet') { const prev = data.schedule[data.schedule.length - 1]; data.schedule.push({ ...newMeeting(), term: prev?.term || defaultScheduleTerm(data) }); changed(); draw(); const last = [...el.querySelectorAll('[data-id]')].pop(); last?.scrollIntoView({ block: 'center' }); $('input', last)?.focus(); return; }
     const m = meet(e);
     if (!m) return;
     const i = data.schedule.indexOf(m);
@@ -56,7 +59,7 @@ export function renderScheduleEdit(el, { data, changed }) {
       if (e.type !== 'change') return;
       const c = current.find((x) => x.id === t.value);
       m.courseId = c?.id || null;
-      if (c) { m.code = codeNoSpace(c); m.title = c.title || m.title; }
+      if (c) { m.code = codeNoSpace(c); m.title = c.title || m.title; m.term = c.term || m.term; }
       changed(); draw(); return;
     }
     if (t.dataset.day) { const set = new Set(m.days); if (t.checked) set.add(t.dataset.day); else set.delete(t.dataset.day); m.days = DAYS.map(([k]) => k).filter((k) => set.has(k)); t.closest('.ue-day').classList.toggle('is-on', t.checked); changed(); return; }
@@ -64,7 +67,7 @@ export function renderScheduleEdit(el, { data, changed }) {
     if (!k) return;
     m[k] = t.type === 'checkbox' ? t.checked : t.value;
     changed();
-    if (k === 'online' && e.type === 'change') { draw(); return; }
+    if ((k === 'online' || k === 'term') && e.type === 'change') { draw(); return; }
     const n = t.closest('[data-id]').querySelector('.ue-nums');
     n.innerHTML = `<span>Shows <b>${esc(m.code || 'code')}</b></span><span><b>${esc(m.online ? 'Distance Learning' : (fmtTime(m.start) && fmtTime(m.end) ? `${fmtTime(m.start)} – ${fmtTime(m.end)}` : 'time'))}</b></span><span><b>${esc(m.online ? 'Online' : (m.building || m.room ? `${m.building || '?'} / ${m.room || '?'}` : 'room'))}</b></span>`;
   };

@@ -65,7 +65,7 @@ export function newRow(label = '') {
 }
 
 export function newMeeting() {
-  return { id: uid(), code: '', title: '', days: [], start: '', end: '', building: '', room: '', online: false, courseId: null };
+  return { id: uid(), code: '', title: '', days: [], start: '', end: '', building: '', room: '', online: false, courseId: null, term: '' }; // term: 'Fall 2026'
 }
 
 const asArray = (v) => (Array.isArray(v) ? v : []);
@@ -82,7 +82,9 @@ export function normalizeUnf(raw) {
     courses: asArray(t.courses).map((c) => ({ ...newCourse(t.name), ...c, prospective: { ...(c.prospective || {}) } })),
   }));
   d.requirements = asArray(d.requirements).map((r) => ({ ...newRequirement(), ...r, rows: asArray(r.rows).map((x) => ({ ...newRow(), ...x })) }));
-  d.schedule = asArray(d.schedule).map((m) => ({ ...newMeeting(), ...m, days: asArray(m.days) }));
+  // classes saved before the schedule had terms belong to the term in progress (so they stay put when the next term starts)
+  const now = d.terms.find((t) => t.status === 'inprogress')?.name || '';
+  d.schedule = asArray(d.schedule).map((m) => ({ ...newMeeting(), ...m, days: asArray(m.days), term: m.term || now }));
   return d;
 }
 
@@ -125,3 +127,13 @@ export const timeRange = (m) => (fmtTime(m.start) && fmtTime(m.end) ? `${fmtTime
 
 /** The months to show on a term's grade board: the ones saved on the term, else by season. */
 export const termMonths = (t) => (t.months && t.months.length ? [...t.months].sort() : defaultMonths(t.name));
+
+/** The terms the schedule's selector shows, oldest first: the term in progress, planned terms, and any term a class is in. */
+export function scheduleTerms(data) {
+  const names = new Set(data.terms.filter((t) => t.status === 'inprogress' || t.status === 'planned').map((t) => t.name));
+  data.schedule.forEach((m) => { if (m.term) names.add(m.term); });
+  return [...names].filter(Boolean).sort((a, b) => termKey(a).localeCompare(termKey(b)));
+}
+
+/** The term the schedule opens on: the one in progress, else the first it lists. */
+export const defaultScheduleTerm = (data) => data.terms.find((t) => t.status === 'inprogress')?.name || scheduleTerms(data)[0] || '';

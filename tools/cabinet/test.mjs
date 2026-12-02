@@ -400,6 +400,17 @@ scenario('unf degree evaluation and schedule views', async () => {
   check('card text: time range, building / room, and Distance Learning / Online', await evalJs(`(()=>{ const c=[...document.querySelectorAll('.us-col')[0].querySelectorAll('.us-card')]; return c[0].textContent.includes('3:00 PM – 4:15 PM') && c[0].textContent.includes('15 / 1203') && c[1].textContent.includes('Distance Learning') && c[1].textContent.includes('Online'); })()`));
   await evalJs(`document.querySelector('#us-bytime').click()`);
   check('Sort by time puts 4:30 PM above 6:00 PM', (await col(1)) === 'CCC3000|BBB2000');
+  // terms: the old classes belong to the term in progress, a planned term gets its own tab
+  await evalJs(`(async()=>{ const u=await import('/js/unf.js'); const d=await u.loadUnf();
+    d.terms.push(u.newTerm('Fall 2026','inprogress'), u.newTerm('Spring 2027','planned'));
+    d.schedule.forEach((m)=>{ m.term=''; }); const s=u.newMeeting(); Object.assign(s,{code:'EEE5000',title:'Epsilon',days:['F'],start:'09:00',end:'10:15',term:'Spring 2027'}); d.schedule.push(s);
+    await u.saveUnf(u.normalizeUnf(d)); })()`);
+  await open(`${BASE}#/v/unf`); await waitFor(`!!document.querySelector('.ud-card')`, 5000);
+  await open(`${BASE}#/v/unf/schedule`); await waitFor(`!!document.querySelector('.us-terms')`, 5000);
+  check('the term selector shows Fall 2026 and Spring 2027, Fall 2026 open', await evalJs(`[...document.querySelectorAll('.us-term')].map(b=>b.textContent+(b.classList.contains('is-on')?'*':'')).join('|') === 'Fall 2026*|Spring 2027'`));
+  check('Fall 2026 shows the classes saved before terms, not Spring\'s', (await col(0)) === 'AAA1000|DDD4000' && (await col(4)) === '');
+  await evalJs(`document.querySelectorAll('.us-term')[1].click()`);
+  check('Spring 2027 shows only its own class', (await col(0)) === '' && (await col(4)) === 'EEE5000');
   noErrors('degree and schedule views');
 });
 
