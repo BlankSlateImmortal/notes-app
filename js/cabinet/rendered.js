@@ -682,16 +682,22 @@ export async function mountRenderedCabinet(el, opts = {}) {
     stage.classList.add('no-anim'); // the pulled folder is already up, under the file
     openFile(i, { index: paperIdx, instant: true });
     const fv = fileView;
-    const r = fv.frontRect();
+    const rect = fv.frontRect();
+    // openFromFile's keyframes, played backwards: the page (a still copy on the veil) shrinks to cover the paper, keeping its
+    // top showing as the paper does, then melts into the paper as it lands (Material's container transform).
     const W = innerWidth, H = innerHeight;
-    const MS = 520;
-    const to = `inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round 6px)`;
-    veil.style.zIndex = '960';
+    const k = Math.max(rect.width / W, rect.height / H);
+    const vw = rect.width / k, vh = rect.height / k;
+    const ox = (W - vw) / 2;
+    const full = { transform: 'translate(0px, 0px) scale(1)', clipPath: 'inset(0px 0px 0px 0px round 0px)' };
+    const paper = { transform: `translate(${rect.left - ox * k}px, ${rect.top}px) scale(${k})`, clipPath: `inset(0px ${W - ox - vw}px ${H - vh}px ${ox}px round ${6 / k}px)` };
+    const MS = 480;
+    veil.style.cssText += ';z-index:960;transform-origin:0 0;overflow:hidden';
     sound.whoosh(true);
-    const lands = veil.animate([{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { clipPath: to }], { duration: MS, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' });
-    fv.unfade(MS, { paperAt: MS - 40 });
+    const lands = veil.animate([full, paper], { duration: MS, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+    veil.animate([{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }], { duration: MS, easing: 'linear', fill: 'forwards' });
+    fv.unfade(MS, { paperAt: MS * 0.55 }); // the real paper appears under the copy while it melts away
     await lands.finished.catch(() => {});
-    await veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.catch(() => {});
     veil.remove();
     stage.classList.remove('no-anim');
     zooming = false;

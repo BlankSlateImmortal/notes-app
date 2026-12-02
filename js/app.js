@@ -34,6 +34,20 @@ async function route() {
     veil.dataset.vault = inRoom.id;
     if (zoomed.from) veil.dataset.from = zoomed.from; // 'file': the page came out of the open file, so go back into it
     veil.style.cssText = `opacity:1;background:${THEME_COLOR[inRoom.theme] || '#e8eaf2'}`;
+    // Going back into a file, the page itself shrinks into its paper (a container transform), so the veil carries a still
+    // copy of it. The room's look hangs off body[data-theme], which is about to change: the copy keeps it as inline styles.
+    if (zoomed.from === 'file') {
+      const live = document.getElementById('app');
+      const snap = live.cloneNode(true);
+      snap.removeAttribute('id');
+      const cs = getComputedStyle(document.body);
+      const keep = [...cs].filter((k) => k.startsWith('--')).map((k) => `${k}:${cs.getPropertyValue(k)}`).join(';');
+      snap.style.cssText = `${keep};position:absolute;left:0;top:${-scrollY}px;width:${innerWidth}px;min-height:${innerHeight}px;`
+        + `background:${cs.backgroundColor};color:${cs.color};font-family:${cs.fontFamily};pointer-events:none`;
+      snap.setAttribute('aria-hidden', 'true');
+      snap.inert = true;
+      veil.appendChild(snap);
+    }
     document.body.appendChild(veil);
     window.__vaultsVeil = veil;
   }
