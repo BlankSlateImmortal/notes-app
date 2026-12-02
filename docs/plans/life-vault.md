@@ -1,0 +1,93 @@
+# Life vault: the daily tracker, moved in and mostly automatic — action plan
+
+Brings the user's claude.ai tracker ("Daily Log & Life Plan", the pinned one) into Vaults as its own vault, drops the Claude-only
+features, and adds **automatic time tracking** so work is recorded without logging it by hand.
+
+> **`docs/` is public**, like the whole repo. Weight, money and tax figures are private: they live on the device and sync only to the
+> private `notes-data` repo, never the public app repo, never in examples here.
+
+## Status (2026-12-01)
+
+**0 of 17 steps done (0%).** Next: 0.1 (Opus mockup). Prerequisite for Phase 4: the sync ping-pong bug is fixed.
+
+## Decided (user, 2026-12-01)
+
+1. **Source:** the pinned **Daily Log & Life Plan** (the one in use): Food (meals, weight, trends), Workout (V-Taper / Calisthenics
+   programs, Cindy, lift history), Money (Overview with countdown and goals, Ledger, Year, Housing), Action Planner (YouTube and Blender
+   skill hours).
+2. **Claude features are dropped** (meal photo estimate, Ask Claude, quick-add parsing by Claude). Manual entry stays.
+3. **Track without logging:** scripting and editing time should record itself; the YouTube folder is the anchor for what counts as
+   YouTube work.
+4. **No DaVinci Resolve tracking on this laptop:** Resolve doesn't open on it. Editing time is tracked through the YouTube folder
+   instead (see below) until Resolve works or editing happens on another machine.
+5. **Sync roles:** the **laptop** syncs all the time (takes in and gives out). The **phone** mostly captures data and syncs only when
+   the user switches sync on, then switches it off again.
+
+## Placement
+
+A new top-level vault **Life (06)** with four folders, the same way School holds its papers: **Food**, **Training**, **Money**,
+**Practice**. Four folders fits the 5-per-cabinet cap of the space home, and as the vault touched every day it sits on the innermost
+orbit. Links out, not copies: Practice hours appear as a small counter in the YouTube vault; Business can peek at this month's net.
+
+## How the automatic tracking works
+
+A web page can't see other programs or folders, so tracking has two parts:
+
+- **Inside the app (any device):** the YouTube vault records a **scripting session** while a script is open, the tab is visible and
+  the user typed in the last few minutes. Sessions under a minute are dropped; idle gaps over 5 minutes end a session.
+- **On the laptop: a small helper** (`tools/tracker/`, a user service that starts at login) **watches the YouTube project folder**. Files
+  changing in a project (saves, exports, new recordings) open a session tagged with that project; it ends after a quiet gap. The laptop
+  runs Hyprland, which reports the focused window, so later the helper can also count focused time in a named app (Blender, or Resolve
+  if it starts working) without changing the design. Sessions go into the private `notes-data` repo; the app picks them up on the next
+  sync and shows them in Practice, where a session can be relabelled or deleted.
+
+## Phase 0 — Design and getting the data out
+
+- [ ] `Opus` **0.1 Mockup:** the Life vault in a look of its own (four folders, today's totals, the auto-tracked sessions timeline,
+  Money's countdown). Publish and wait for the user's pick.
+- [ ] `Sonnet` **0.2 Export from the artifact:** add a "Download all my data (JSON)" button to the pinned artifact (it has none) that
+  reads every collection and document it stores. The user downloads the file once. Nothing else in the artifact changes.
+
+## Phase 1 — Data
+
+- [ ] `Sonnet` **1.1 Model:** one private Life store synced as its own file in `notes-data` (`life.json`, merged per entry like
+  `epitaph.json` via `sync-kv.js`), so a meal logged on the phone and a session from the laptop never overwrite each other.
+- [ ] `Sonnet` **1.2 Import** the artifact's JSON from 0.2, with a preview of counts (meals, weights, workouts, transactions, hours)
+  before writing; safe to re-run.
+
+## Phase 2 — The four folders (port, minus Claude)
+
+- [ ] `Sonnet` **2.1 Food:** calorie/protein totals and targets, add meal (manual), weight, trends, by-day table.
+- [ ] `Sonnet` **2.2 Training:** programs (V-Taper, Calisthenics) with set-by-set logging, Cindy, lift history, sessions.
+- [ ] `Sonnet` **2.3 Money:** Overview (countdown, cash flow, three goals, $1M estimate), Ledger (quick-add with the same plain phrases,
+  parsed in code), Year, Housing; CSV export.
+- [ ] `Sonnet` **2.4 Practice:** skill hours (YouTube, Blender) from manual entries plus the tracked sessions.
+- [ ] `Opus` **2.5 Fidelity and look pass** against the 0.1 pick.
+
+## Phase 3 — Automatic tracking
+
+- [ ] `Sonnet` **3.1 In-app scripting sessions** in the YouTube vault (rules above), saved to Life → Practice.
+- [ ] `Sonnet` **3.2 Laptop helper:** `tools/tracker/` (a) watches `~/YouTube`, grouping file activity into sessions per project subfolder
+  with a quiet-gap rule, and (b) reads Hyprland's focus events to record focused, non-idle **Blender** time. Writes sessions to
+  `notes-data` with the same token the app uses (kept outside the repo). No Resolve tracking.
+- [ ] `Haiku` **3.3 Autostart:** a systemd user unit, plus install/uninstall notes in the README.
+- [ ] `Sonnet` **3.4 Review in Practice:** tracked sessions listed by day, relabel, merge, delete; totals feed the skill hours.
+
+## Phase 4 — Sync roles
+
+- [ ] `Sonnet` **4.1 Phone switch:** a clear Sync on/off switch on the phone, plus "Sync once" (syncs, then turns itself off). The laptop
+  keeps auto-sync. Needs the ping-pong bug fixed first.
+- [ ] `Haiku` **4.2 Tests and README section** for the whole vault.
+
+## Answers (user, 2026-12-01)
+
+1. **YouTube folder:** a new, empty **`~/YouTube`** (created 2026-12-01). One subfolder per video project; the helper tags sessions
+   with the subfolder's name. Raw clips and exports for a video go in its subfolder so editing work shows up.
+2. **Scripts are written in the app's YouTube vault**, so scripting time comes from the in-app sessions (3.1), not the folder.
+3. **Blender counts automatically:** focused, non-idle Blender time goes to Practice → Blender.
+
+## Tweak log
+
+- 2026-12-01: plan drafted from the user's answers (pinned tracker, no Claude features, automatic tracking, phone sync switch).
+- 2026-12-01: no DaVinci Resolve tracking on this laptop (it won't open); editing time comes from the YouTube folder watcher.
+- 2026-12-01: answers: new `~/YouTube` folder (one subfolder per video), scripts written in the app's YouTube vault, Blender tracked automatically.

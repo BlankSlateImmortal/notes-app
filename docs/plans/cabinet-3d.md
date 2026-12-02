@@ -5,9 +5,9 @@ pull folders out of. Everything else on the home (search, quick note, new vault,
 
 > **`docs/` is public**, like the whole repo. No grades or private notes in examples here.
 
-## Status (2026-11-29)
+## Status (2026-12-01)
 
-**30 of 34 steps done (88%).** Phase 0, Phase 1, all of Phase 1B (the rendered cabinet is live on the home: desk + phone cameras, 1×/2× stills, folders on the render, opening clips, CSS fallback), 2.1 (loupe), 2.2 (folder physics), 3.1 (pull-up snippet), 4.1 (zoom into the vault) and the Sonnet batch 2.3, 2.4, 3.2, 3.3, 4.2, 4.3 done. 5.1 (sound kit) done too. 5.2, 5.3, 7.1, 7.3 and 7.4 done. 7.2's measured half done; its in-hand half waits on the user (real phone + computer, and the sound preview). Then the theme presets (6.x: Sonnet 6.1/6.2, Opus 6.3).
+**30 of 41 steps done (73%).** Phase 8 (space home, 7 steps) added 2026-12-01; next is 8.0 (Opus). Done so far: Phase 0, Phase 1, all of Phase 1B (the rendered cabinet is live on the home: desk + phone cameras, 1×/2× stills, folders on the render, opening clips, CSS fallback), 2.1 (loupe), 2.2 (folder physics), 3.1 (pull-up snippet), 4.1 (zoom into the vault) and the Sonnet batch 2.3, 2.4, 3.2, 3.3, 4.2, 4.3 done. 5.1 (sound kit) done too. 5.2, 5.3, 7.1, 7.3 and 7.4 done. 7.2's measured half done; its in-hand half waits on the user (real phone + computer, and the sound preview). Then the theme presets (6.x: Sonnet 6.1/6.2, Opus 6.3).
 
 ## Purpose (from the user, 2026-11-29)
 
@@ -65,7 +65,7 @@ checked 2026-11-29; a plan's usage limits scale roughly the same way:
 | **Opus 5.5** | $4 / $20 | Anything where taste decides the result: mockups, the 3D scene, motion feel, sound design, the final feel pass |
 | **Fable 5.2** | $8 / $40 (2× Opus) | Not planned. Escalate one step to it only if Opus can't reach the quality bar after one honest round (most likely 1.2 or 4.1) |
 
-Tally: Opus 12 steps, Sonnet 14, Haiku 3, Fable 0.
+Tally: Opus 15 steps, Sonnet 17, Haiku 4, Fable 0 (Phase 8 included).
 
 **Run order (fewest model switches):** do the steps in batches by model instead of strictly by number, as long as a step's inputs exist:
 1. Opus: 0.1, 0.2, 0.3 (one mockup board, one round of feedback)
@@ -73,7 +73,8 @@ Tally: Opus 12 steps, Sonnet 14, Haiku 3, Fable 0.
 3. Opus: 1.2, 1.3, 2.1, 2.2, 3.1, 4.1, 5.1
 4. Sonnet: 2.3, 2.4, 3.2, 3.3, 4.2, 4.3, 5.2, 7.3
 5. Haiku: 5.3, 7.1, 7.4
-6. Opus: 7.2 (feel pass), then 6.3 when the theme presets come up; Sonnet: 6.1, 6.2
+6. Opus: 8.0 (board, wait for picks), 8.2, 8.3; Sonnet: 8.1, 8.4, 8.5; Haiku: 8.6
+7. Opus: 7.2 (feel pass, now after Phase 8), then 6.3 when the theme presets come up; Sonnet: 6.1, 6.2
 
 Switching: `/model` in Claude Code. The model on a step tells the user before starting if the current model doesn't match
 (Sonnet/Haiku ask to switch up for an Opus step; Opus asks before spending itself on a Sonnet or Haiku step).
@@ -174,6 +175,47 @@ Source: `tools/cabinet/build_cabinet.py` (to move into the repo from ~/.cache/va
   skip it, keyboard path works, the other rooms are unchanged.
 - [x] `Haiku` **7.4** Docs: a short section in the README on the cabinet, sounds and how to turn animations off.
 
+## Phase 8 — Space home (decided 2026-12-01)
+
+**Decided (user):**
+- The **whole home** becomes the space home (not a side mode). Look = the references in `~/Downloads/notes-ref/cabinet/`: `space env3.jpg`
+  (line-art orbit diagram), `space env.jpg` + `space env2.jpg` (HUD frames), `space env animated.gif` (rotating line-art ring): black
+  field, hairline white strokes, monospace labels, tracked small caps.
+- **Distance = activity**, drawn as **orbit rings** like `space env3.jpg` (take A on the 2026-11-30 board): recently used vaults close in,
+  dormant ones further out.
+- Carried over from 2026-11-30: **vault = cabinet** floating in space; sub-vaults become that cabinet's folders (**max 5 folders per
+  cabinet**); notes are the papers in a folder. Feel: **fling with momentum, spin when flung, pan and zoom the space**, tap a cabinet to
+  fly in (its drawer opens = today's cabinet home).
+
+**To settle on the 8.0 board (user's picks):**
+1. **Style clash:** the rendered cabinet is a coloured steel-and-ink object; the references are white line-art only. Options:
+   (a) re-render the cabinets in Blender as white Freestyle lines only, colour returning when you fly in; (b) keep the coloured cabinets
+   as the only solid things in a line-art world; (c) cabinets drawn as HUD glyphs on the rings, the real cabinet only after flying in.
+2. **Rings vs fling:** a flung cabinet leaves its ring. Does it spring back to the ring its activity sets, or can the user park it
+   anywhere (and pin it there)?
+3. **What counts as activity:** opening the vault only, or note edits and syncs too.
+4. **Dormant vaults:** drift off screen, or collect in an outer belt.
+5. **HUD frame:** what the corner readouts show (date, vault count, sync state, last note…), from `space env.jpg`/`env2`.
+6. **Epitaph** (an external link) gets a cabinet too, or a different body (e.g. a distant planet).
+7. **The opening:** today's clip (one closed cabinet zooming in) becomes the approach to the whole system, or is dropped.
+
+- [ ] `Opus` **8.0 Mockup board:** iterate on take A of https://claude.ai/artifact/Xax2mTDFYYfhXVNM6LNRwF in the `space env` look,
+  with questions 1-7 as toggles. Interactive (fling, spin, pan, zoom). Publish and wait for the user's picks before anything else.
+- [ ] `Sonnet` **8.1 Activity model:** a pure function (`js/cabinet/orbit.js`) from each vault's activity (per pick 3) to a ring index and
+  angle, with a dormant ring or belt (pick 4); folders capped at 5 per cabinet; unit-tested. Activity timestamps sync with the vaults.
+- [ ] `Opus` **8.2 Space scene:** the rings (hairline, tick bands like env3), the cabinets per pick 1, the HUD frame per pick 5, labels in
+  monospace; phone and desktop framing.
+- [ ] `Opus` **8.3 Motion and feel:** fling with momentum and spin, pan/zoom, the return-to-ring behaviour (pick 2), slow ring drift,
+  easing to a new ring when activity changes; reduced motion stops all drift and spin.
+- [ ] `Sonnet` **8.4 Fly in and back:** tap a cabinet to fly into today's cabinet home (reuse the 4.1/4.2 zoom), keyboard order follows the
+  rings, back returns to the same view; the plain drawer stays as the fallback.
+- [ ] `Sonnet` **8.5 Tests, perf and offline:** extend `tools/cabinet/test.mjs` (every vault reachable, ring order from activity, fallback,
+  reduced motion) and `perf.mjs` (fling and pan at 4x CPU); bump `sw.js` VERSION, cache new assets.
+- [ ] `Haiku` **8.6 Docs:** README section on the space home.
+
+**Order with the rest of this plan:** 7.2 (feel pass) is for the current home; do it after Phase 8 instead, so the feel pass covers
+the home that ships. Phase 6 dark presets are unaffected (they live in the rooms).
+
 ## Resume protocol
 
 On "go" or "G": read this file, `git log` since the last ticked step and any tweak-log lines; say what changed since the plan
@@ -182,6 +224,8 @@ tick it, update **Status** (% done, current step, what's left) and add a tweak-l
 
 ## Tweak log
 
+- 2026-12-01: Phase 8 (space home) added from the user's decisions: whole home, the space env look, distance = orbit rings (space env3).
+- 2026-12-01: Opus review of Phase 8: restored the 2026-11-30 decisions (vault = cabinet, max 5 folders, fling/spin/pan/zoom) that the first draft left out; listed the open picks for 8.0 (style clash between the coloured rendered cabinet and the line-art look, rings vs fling, activity, dormant, HUD, Epitaph, opening); 8.1 to Sonnet, 8.3 to Opus (motion feel); added 8.6 docs; moved 7.2 after Phase 8.
 - 2026-11-29: plan drafted from the user's description.
 - 2026-11-29: added the Quality bar (premium, as polished as Epitaph's inventory/skill-tree/stats animations, without copying them) and the finger-or-substitute choice in 0.2.
 - 2026-11-29: every step tagged with a model (Haiku / Sonnet / Opus; Fable only as an escalation), prices table and a run order that batches steps by model.
