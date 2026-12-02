@@ -39,7 +39,9 @@ export function renderDegree(el, { data }) {
   };
   const rowHTML = (r) => {
     const st = rowState(r, data);
-    if (st === 'none') return `<li class="ud-row ud-row--head"><span class="ud-label">${esc(r.label)}</span></li>`; // a heading line: no icon
+    if (st === 'none') { // a heading line: no icon (its note, if any, opens like a course line)
+      return r.note ? `<li class="ud-row ud-row--head has-course" tabindex="0" role="button" aria-expanded="false"><span class="ud-label">${esc(r.label)}</span><div class="ud-course">${esc(r.note)}</div></li>` : `<li class="ud-row ud-row--head"><span class="ud-label">${esc(r.label)}</span></li>`;
+    }
     const open = coursesFor(r, data).some(Boolean) || r.note;
     return `<li class="ud-row${open ? ' has-course' : ''}" ${open ? 'tabindex="0" role="button" aria-expanded="false"' : ''}>${ICON[st] || ICON.notmet}<span class="ud-label">${esc(r.label)}</span>${courseLine(r)}</li>`;
   };
