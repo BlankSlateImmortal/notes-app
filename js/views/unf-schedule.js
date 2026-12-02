@@ -23,6 +23,7 @@ export function renderSchedule(el, { data }) {
     </article>`;
   function draw() {
     const list = classes();
+    const online = list.filter((m) => m.online); // Distance Learning classes sit in their own row under the week, not in the days
     el.innerHTML = `
     <div class="us">
       ${terms.length ? `<div class="us-terms" role="tablist" aria-label="Term">${terms.map((t) => `<button class="us-term${t === term ? ' is-on' : ''}" type="button" role="tab" aria-selected="${t === term}" data-term="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
@@ -31,8 +32,9 @@ export function renderSchedule(el, { data }) {
         ${DAYS.map(([k, name]) => `
         <div class="us-col" role="rowgroup">
           <div class="us-day" role="columnheader">${esc(name)}</div>
-          ${list.filter((m) => m.days.includes(k)).map(card).join('')}
+          ${list.filter((m) => !m.online && m.days.includes(k)).map(card).join('')}
         </div>`).join('')}
+        ${online.length ? `<div class="us-band" role="columnheader">Online</div>${online.map(card).join('')}` : ''}
       </div>
       ${list.length ? '' : `<p class="us-empty">No classes${terms.length ? ` for ${esc(term)}` : ''} yet. Add them under Edit → Schedule.</p>`}
     </div>`;
