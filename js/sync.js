@@ -6,12 +6,14 @@
 import { client, textToBytes } from './sync-gh.js';
 import {
   VAULTS_PATH, notePath, blobPath, blobMetaPath, idOfNote, idOfBlob, gitSha,
-  packNote, unpackNote, mergeNote, packVaults, unpackVaults, mergeVaults, packBlobMeta, unpackBlobRecord, planBlobs,
+  packNote, unpackNote, mergeNote, packVaults, unpackVaults, mergeVaults, packBlobMeta, unpackBlobMeta, unpackBlobRecord, planBlobs,
 } from './sync-model.js';
+import { gitMediaStore, mediaClass, tooBigMessage, wantsLazy, stubRecord, isStub } from './media-store.js';
 
 const STATE_KEY = 'sync-state';
 const BACKUP_KEY = 'sync-backup';
 export const BACKUPS_KEPT = 5;
+export const MEDIA_MODE_KEY = 'media-mode'; // 'auto' (phones fetch big audio when played) | 'all' | 'lazy'
 const SHARED_CONFIG_KEY = 'unf-sync'; // same repo + token as the School page, so a device is set up once
 
 export const isSetUp = (cfg) => !!(cfg && /^[\w.-]+\/[\w.-]+$/.test(cfg.repo || '') && cfg.token);
@@ -34,6 +36,8 @@ export async function dbLocal() {
     delBlob: (id) => db.del('blobs', id),
     backups: async () => ((await db.get('meta', BACKUP_KEY)) || {}).value || [],
     setBackups: (value) => db.put('meta', { key: BACKUP_KEY, value }),
+    mediaMode: async () => ((await db.get('meta', MEDIA_MODE_KEY)) || {}).value || 'auto',
+    isPhone: () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches && matchMedia('(max-width: 900px)').matches,
     outbox: () => db.all('outbox'),
     clearOutbox: async (maxSeq) => { for (const r of await db.all('outbox')) if (r.seq <= maxSeq) await db.del('outbox', r.seq); },
     changed: () => { for (const t of ['notes', 'vaults', 'blobs', 'outbox']) bus.dispatchEvent(new CustomEvent(t, { detail: {} })); },
@@ -49,7 +53,7 @@ const sameNote = async (a, b) => (await gitSha(packNote(a))) === (await gitSha(p
  * fails to download does not fail the run: it is simply fetched again next time.
  * Throws an Error with a plain message when it cannot sync (repo public, bad token, ...).
  */
-export async function syncAll({ local, gh, onProgress = () => {}, online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), now = () => new Date().toISOString(), tries = 3, wait = 1500 } = {}) {
+export async function syncAll({ local, gh, onProgress = () => {}, online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), now = () => new Date().toISOString(), tries = 3, wait = 1500, media = null } = {}) {
   local = local || await dbLocal();
   const cfg = await local.config();
   if (!isSetUp(cfg)) return { status: 'off' };
@@ -70,6 +74,8 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
   // Notes this run has already written here (path -> the repo version taken). The saved state only moves when a run finishes, so
   // without this a retry would see a pulled note as an edit made on this device and push it back: the ping-pong bug (2026-12-02).
   const pulledThisRun = {};
+  const mode = local.mediaMode ? await local.mediaMode() : 'all';
+  const phone = local.isPhone ? !!local.isPhone() : false;
   const pause = (ms) => (ms > 0 ? new Promise((res) => setTimeout(res, ms)) : null);
 
   try {
@@ -79,7 +85,7 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
 
     for (let attempt = 0; attempt < tries; attempt++) {
       if (attempt) await pause(wait * attempt);
-      const run = { status: 'synced', pulled: 0, pushed: 0, conflicts: 0, blobsUp: 0, blobsDown: 0, blobsFailed: 0 };
+      const run = { status: 'synced', pulled: 0, pushed: 0, conflicts: 0, blobsUp: 0, blobsDown: 0, blobsFailed: 0, blobsLazy: 0, tooBig: [] };
       let head = await gh.head(branch);
       if (!head) { await gh.seed(branch); head = await gh.head(branch); }
       const state = (await local.getState()) || { files: {}, blobKnown: [] };
@@ -140,9 +146,13 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
       /* ---- attachments ---- */
       const remoteBlobIds = new Set(Object.keys(files).map(idOfBlob).filter((id) => id && files[blobPath(id)]));
       const plan = planBlobs({ local: new Set(await local.blobIds()), remote: remoteBlobIds, deletedLocally, known: new Set(state.blobKnown || []) });
+      const bigUp = []; // big files each get their own commit, after the notes are safe (js/media-store.js)
       for (const id of plan.upload) {
         const rec = await local.getBlob(id);
-        if (!rec) continue;
+        if (!rec || isStub(rec)) continue; // a stub only stands for a file that is already in the repo
+        const cls = mediaClass(rec);
+        if (cls === 'toobig') { run.tooBig.push(tooBigMessage(rec)); continue; }
+        if (cls === 'own') { bigUp.push(id); continue; }
         changes[blobPath(id)] = await blobBytes(rec.blob);
         changes[blobMetaPath(id)] = packBlobMeta(rec);
         run.blobsUp++;
@@ -161,12 +171,27 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
           if (bytes === null) delete nextFiles[p]; else nextFiles[p] = await gitSha(bytes);
         }
       }
-      await local.setState({
+      const save = () => local.setState({
         head: newHead, files: nextFiles, blobKnown: Object.keys(nextFiles).map(idOfBlob).filter(Boolean),
         lastSyncedAt: now(), lastError: '',
       });
+      await save();
       await local.clearOutbox(maxSeq);
       if (run.pulled || run.conflicts || mv.added.length || plan.removeLocal.length || maxSeq) local.changed?.();
+
+      /* ---- big files up: one commit each; a failure leaves that file for the next run and never fails the notes ---- */
+      const store = media || gitMediaStore(gh, branch, { tries });
+      for (const id of bigUp) {
+        try {
+          const rec = await local.getBlob(id);
+          if (!rec || isStub(rec)) continue;
+          const out = await store.put(id, packBlobMeta(rec), await blobBytes(rec.blob));
+          for (const [p, bytes] of Object.entries(out.changes)) nextFiles[p] = await gitSha(bytes);
+          if (Object.keys(out.changes).length) newHead = out.head;
+          await save();
+          run.blobsUp++;
+        } catch { run.blobsFailed++; }
+      }
 
       /* ---- attachments to receive: after the notes are safe, one at a time ---- */
       let n = 0;
@@ -174,13 +199,17 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
         onProgress({ done: n, total: plan.download.length });
         try {
           const meta = await gh.blob(files[blobMetaPath(id)]);
-          const data = await gh.blob(files[blobPath(id)]);
-          await local.putBlob(unpackBlobRecord(meta, data));
-          run.blobsDown++;
+          const m = unpackBlobMeta(meta);
+          if (wantsLazy(m, mode, { phone })) { await local.putBlob(stubRecord(m)); run.blobsLazy++; } // fetched when played
+          else {
+            const data = await gh.blob(files[blobPath(id)]);
+            await local.putBlob(unpackBlobRecord(meta, data));
+            run.blobsDown++;
+          }
         } catch { run.blobsFailed++; } // fetched again next run
         n++;
       }
-      if (plan.download.length) { onProgress({ done: n, total: plan.download.length }); if (run.blobsDown) local.changed?.(); }
+      if (plan.download.length) { onProgress({ done: n, total: plan.download.length }); if (run.blobsDown || run.blobsLazy) local.changed?.(); }
       return run;
     }
     throw new Error('The data repo kept changing; try again in a moment.');

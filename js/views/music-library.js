@@ -5,8 +5,9 @@
 // video, the transport and the track list; under the record the liner note with moments, moods and crates. MP3s play here;
 // Spotify songs open in Spotify; links open the link. Import: MP3 files (tags and cover read from the file), links, and Spotify
 // liked songs or playlists through the Studio's Spotify sign-in.
-import { bus, listNotes, createNote, getNote, saveNote, deleteNote, addBlob, blobURL, listBlobs, getSetting, setSetting } from '../store.js';
+import { bus, listNotes, createNote, getNote, saveNote, deleteNote, addBlob, blobURL, getBlob, listBlobs, getSetting, setSetting } from '../store.js';
 import { esc, $, toast } from '../ui.js';
+import { mb } from '../media-store.js';
 import * as spotify from '../spotify.js';
 import { readID3 } from '../id3.js';
 import { parseLRC, lineAt, bands, needleRadius, fmtTime, youtubeId, MAX_MP3 } from '../music-model.js';
@@ -319,7 +320,13 @@ export async function render(root, { vault, noteId }, { show }) {
       audio.pause();
       audio.removeAttribute('src');
       cur = t;
-      if (playable(t)) { audio.src = await blobURL(t.audio); audio.load(); }
+      if (playable(t)) {
+        try {
+          const rec = await getBlob(t.audio);
+          if (rec?.remote && !rec.blob) toast('Downloading this song from your repo…'); // first play on a phone (fetch on play)
+          audio.src = await blobURL(t.audio); audio.load();
+        } catch (e) { toast(e.message || 'Could not load this song.'); }
+      }
     }
     drawDisc();
     renderList();
@@ -368,7 +375,7 @@ export async function render(root, { vault, noteId }, { show }) {
       <div id="md-impbody"></div>`;
     const body = $('#md-impbody', el);
     if (impTab === 'mp3') {
-      body.innerHTML = `<label class="md-drop" id="md-drop"><input type="file" accept="audio/mpeg,.mp3,audio/*" multiple hidden id="md-file"><b>DROP MP3s HERE OR TAP TO CHOOSE</b><span>TITLE, ARTIST, ALBUM AND COVER ARE READ FROM THE FILE. UP TO 100 MB EACH. THEY PLAY HERE AND SYNC TO YOUR PRIVATE REPO.</span></label><ol class="md-impres" id="md-impres"></ol>`;
+      body.innerHTML = `<label class="md-drop" id="md-drop"><input type="file" accept="audio/mpeg,.mp3,audio/*" multiple hidden id="md-file"><b>DROP MP3s HERE OR TAP TO CHOOSE</b><span>TITLE, ARTIST, ALBUM AND COVER ARE READ FROM THE FILE. UP TO 100 MB EACH. THEY PLAY HERE AND SYNC TO YOUR PRIVATE REPO (PHONES FETCH A SONG THE FIRST TIME IT PLAYS).</span></label><ol class="md-impres" id="md-impres"></ol>`;
       $('#md-file', body).addEventListener('change', (e) => importFiles([...e.target.files]));
       const drop = $('#md-drop', body);
       drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
@@ -400,11 +407,12 @@ export async function render(root, { vault, noteId }, { show }) {
       const li = document.createElement('li');
       res?.appendChild(li);
       if (!/audio|mpeg/.test(f.type) && !/\.mp3$/i.test(f.name)) { li.textContent = `${f.name}: NOT AN AUDIO FILE`; continue; }
-      if (f.size > MAX_MP3) { li.textContent = `${f.name}: OVER 100 MB, NOT IMPORTED`; continue; }
+      if (f.size > MAX_MP3) { li.textContent = `${f.name}: ${mb(f.size)}, OVER THE 100 MB LIMIT, NOT IMPORTED`; continue; }
       const tag = readID3(new Uint8Array(await f.slice(0, Math.min(f.size, 4 * 1024 * 1024)).arrayBuffer()));
       const len = await new Promise((r) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { r(isFinite(a.duration) ? Math.round(a.duration) : 0); URL.revokeObjectURL(a.src); }; a.onerror = () => r(0); a.src = URL.createObjectURL(f); });
       const n = await createNote(vault.id, { title: tag.title || f.name.replace(/\.[^.]+$/, ''), meta: { kind: 'track', src: 'mp3', artist: tag.artist, album: tag.album, year: tag.year, len, crates: into ? [into] : [] } });
       const b = await addBlob(n.id, f, { kind: 'audio', name: tag.title || f.name, duration: len });
+      import('../media-fetch.js').then((m) => m.requestPersistence()); // ask the browser not to evict imported songs
       n.meta.audio = b.id;
       if (tag.cover?.data?.length) { const c = await addBlob(n.id, new Blob([tag.cover.data], { type: tag.cover.mime }), { kind: 'image', name: 'cover' }); n.meta.cover = c.id; }
       await saveNote(n);

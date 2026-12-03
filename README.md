@@ -103,6 +103,13 @@ fine-grained token with Contents read/write on that repo only → Connect.
 - **What syncs:** notes (title, text, pictures, recordings, vault moves and deletes), the vault list, and attachments.
 - **How it merges:** note by note. If the same note was edited on both devices, the newer one wins and the older one is kept as a
   new "(other version)" note, so nothing is lost. A pull keeps the replaced versions for the last 5 runs (Undo in the Sync sheet).
+- **Big songs (MP3s):** each file of 1 MB or more is sent in its **own commit** after the notes, so a slow upload never holds notes
+  back and a failed one retries alone. Files **over 100 MB** are not synced (GitHub's limit): the Sync sheet says which, and the
+  file stays on that device. The code behind it is one small interface (`js/media-store.js`), so a storage bucket can replace the repo later.
+- **Phones fetch on play:** by default a phone keeps a big song only as a stub (title, cover, length) and downloads the file from
+  your repo the first time you play it, then keeps it. Computers keep every file. Change it per device in the Sync sheet (Automatic /
+  Keep every song here / Fetch when first played). The app also asks the browser to keep its files when space runs low, and the sheet shows
+  how much space it uses.
 - **When:** on open, when back online, and a few seconds after an edit. Changes made offline wait in the queue.
 - **What never syncs:** the Spotify settings and tokens, layout and sound settings, and the School data (grades and transcript
   use their own private file, in the same repo). The app refuses to sync to a public repo.

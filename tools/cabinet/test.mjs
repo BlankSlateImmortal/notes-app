@@ -375,6 +375,18 @@ scenario('hub controls: search, quick note, sound, sync', async () => {
   check('the sync tag says sync is off before it is set up', await evalJs(`document.querySelector('.sp-sync').classList.contains('sy-off')`));
   await evalJs(`document.querySelector('.sp-sync').click()`); await wait(500);
   check('the sync tag opens the sheet', await evalJs(`!!document.querySelector('.sy-sheet')`));
+  check('no media options before sync is set up', await evalJs(`!document.querySelector('#sy-media')`));
+  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
+  // media sync (2.4): a stub song with sync not connected gives a plain message instead of a broken player
+  const stubMsg = await evalJs(`(async()=>{ const db = await import('/js/db.js'); const s = await import('/js/store.js');
+    await db.put('blobs', { id: 'stub1', noteId: 'n', kind: 'audio', name: 'Song', type: 'audio/mpeg', blob: null, remote: true, size: 2000000, duration: 100, createdAt: 1 });
+    try { await s.blobURL('stub1'); return 'no error'; } catch (e) { return e.message; } })()`);
+  check('a song kept only in the repo says plainly when sync is not connected', /sync is not connected/.test(stubMsg), stubMsg);
+  await evalJs(`(async()=>{ const s = await import('/js/store.js'); await s.setSetting('unf-sync', { repo: 'me/notes-data', token: 'x' }); })()`);
+  await evalJs(`document.querySelector('.sp-sync').click()`); await wait(500);
+  check('once connected the sheet offers the big-song setting with storage info', await evalJs(`document.querySelectorAll('#sy-media option').length === 3 && /Songs over 100 MB/.test(document.querySelector('.sy-sheet').textContent)`));
+  await evalJs(`(()=>{ const m = document.querySelector('#sy-media'); m.value = 'lazy'; m.dispatchEvent(new Event('change', { bubbles: true })); })()`); await wait(400);
+  check('choosing "fetch when first played" is remembered', await evalJs(`(async()=>{ const s = await import('/js/store.js'); return (await s.getSetting('media-mode', 'auto')) === 'lazy'; })()`));
   await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
   await evalJs(`document.querySelector('[data-act=note]').click()`);
   check('+ NOTE makes a note in Writing', await waitFor(`location.hash.startsWith('#/v/writing/')`, 4000), await evalJs('location.hash'));

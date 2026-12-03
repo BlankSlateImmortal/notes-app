@@ -86,6 +86,7 @@ export function packBlobMeta(rec) {
   const { blob, ...meta } = rec;
   return textToBytes(stable({ ...meta, size: blob ? blob.size : undefined }));
 }
+export const unpackBlobMeta = (metaBytes) => JSON.parse(bytesToText(metaBytes));
 export function unpackBlobRecord(metaBytes, dataBytes) {
   const { size, ...meta } = JSON.parse(bytesToText(metaBytes));
   return { ...meta, blob: new Blob([dataBytes], { type: meta.type || 'application/octet-stream' }) };

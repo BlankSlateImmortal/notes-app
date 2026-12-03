@@ -4,7 +4,9 @@
 import { bus, pendingCount, getSetting, setSetting, saveNote } from './store.js';
 import { getSync, setSync, isSetUp } from './unf-sync.js';
 import { syncNow, syncStatus } from './sync-run.js';
-import { latestBackup, previewSync } from './sync.js';
+import { latestBackup, previewSync, MEDIA_MODE_KEY } from './sync.js';
+import { storageReport, requestPersistence, fetchAllStubs } from './media-fetch.js';
+import { mb } from './media-store.js';
 import * as db from './db.js';
 import { esc } from './ui.js';
 
@@ -19,7 +21,9 @@ export function summaryLine(s) {
   if (s.pushed) parts.push(`${plural(s.pushed, 'note')} sent`);
   if (s.blobsDown) parts.push(`${plural(s.blobsDown, 'attachment')} received`);
   if (s.blobsUp) parts.push(`${plural(s.blobsUp, 'attachment')} sent`);
+  if (s.blobsLazy) parts.push(`${plural(s.blobsLazy, 'song')} left in the repo until played`);
   if (s.blobsFailed) parts.push(`${plural(s.blobsFailed, 'attachment')} could not be fetched yet (it will try again)`);
+  for (const t of s.tooBig || []) parts.push(t);
   if (s.conflicts) parts.push(`${plural(s.conflicts, 'note')} edited on both sides: the older version was kept as "(other version)"`);
   return parts.length ? parts.join(' · ') : 'Nothing new on either side.';
 }
@@ -54,6 +58,8 @@ export async function openSyncPanel() {
     const pending = await pendingCount();
     const d = describe(st, pending, cfg);
     const on = isSetUp(cfg);
+    const mode = await getSetting(MEDIA_MODE_KEY, 'auto');
+    const sr = await storageReport();
     const line = summaryLine(st.summary);
     sheet.innerHTML = `
       <header><h2 id="sy-title">Sync</h2><button class="sy-x" type="button" data-sy="close" aria-label="Close">✕</button></header>
@@ -66,6 +72,13 @@ export async function openSyncPanel() {
         <button class="sy-btn" type="button" data-sy="save">${on ? 'Save and sync now' : 'Connect'}</button>
         ${on ? '<button class="sy-btn sy-btn--light" type="button" data-sy="now">Sync now</button><button class="sy-btn sy-btn--light" type="button" data-sy="off">Disconnect this device</button>' : ''}
       </div>
+      ${on ? `<label>Big songs on this device
+        <select id="sy-media">
+          <option value="auto"${mode === 'auto' ? ' selected' : ''}>Automatic: phones fetch a song when first played, computers keep every file</option>
+          <option value="all"${mode === 'all' ? ' selected' : ''}>Keep every song here (uses more space)</option>
+          <option value="lazy"${mode === 'lazy' ? ' selected' : ''}>Fetch each song when first played</option>
+        </select></label>
+      <p class="sy-hint">${sr.used != null ? `This app uses ${esc(mb(sr.used))}${sr.quota ? ` of about ${esc(mb(sr.quota))} available` : ''}. ` : ''}${sr.persisted ? 'The browser will keep these files when space runs low.' : sr.persisted === false ? 'The browser may clear these files if the device runs low on space. <button class="sy-btn sy-btn--light" type="button" data-sy="persist">Ask it to keep them</button>' : ''} Songs over 100 MB are not synced.</p>` : ''}
       ${backup ? `<div class="sy-row"><button class="sy-btn sy-btn--light" type="button" data-sy="undo">Undo the last sync's changes to ${plural(backup.notes.length, 'note')} (${esc(when(backup.at))})</button></div>` : ''}
       <details><summary>How to make the token</summary>
         <ol class="sy-hint">
@@ -118,6 +131,7 @@ export async function openSyncPanel() {
       }
       await run();
     } else if (act === 'now') await run();
+    else if (act === 'persist') { const ok = await requestPersistence(); await draw(val()); msg(ok ? 'Done: the browser will keep your files.' : 'The browser said no. Installing the app to the home screen usually helps.'); }
     else if (act === 'off') { await setSync({ token: '', sha: null }); await draw(); }
     else if (act === 'undo') {
       const all = await getSetting('sync-backup', []);
@@ -140,6 +154,15 @@ export async function openSyncPanel() {
     previousFocus?.focus?.();
   }
 
+  const onChange = async (e) => {
+    if (e.target.id !== 'sy-media') return;
+    await setSetting(MEDIA_MODE_KEY, e.target.value);
+    if (e.target.value === 'all') {
+      const r = await fetchAllStubs(({ done, total }) => msg(`Downloading songs… ${done}/${total}`));
+      msg(r.total ? (r.failed ? `${r.done} songs downloaded, ${r.failed} could not be (try again when online).` : `${r.done} songs downloaded.`) : 'Saved.');
+    } else msg('Saved.');
+  };
+  back.addEventListener('change', onChange);
   back.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey, true);
   bus.addEventListener('sync', onBus);

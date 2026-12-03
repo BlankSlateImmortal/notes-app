@@ -194,8 +194,12 @@ export async function deleteBlob(id) {
 
 export async function blobURL(id) {
   if (urls.has(id)) return urls.get(id);
-  const b = await db.get('blobs', id);
+  let b = await db.get('blobs', id);
   if (!b) return '';
+  if (b.remote && !b.blob) { // a big song kept only in the repo so far (media-fetch.js): download it now, once
+    const m = await import('./media-fetch.js');
+    b = await m.hydrate(id, await m.realDeps());
+  }
   const u = URL.createObjectURL(b.blob);
   urls.set(id, u);
   return u;

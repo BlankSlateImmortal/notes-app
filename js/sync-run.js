@@ -62,6 +62,7 @@ export function startAutoSync() {
   bus.addEventListener('outbox', () => r.soon());
   window.addEventListener('online', () => r.now());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.now(); });
+  import('./media-fetch.js').then((m) => m.requestPersistence()).catch(() => {}); // keep stored songs when space runs low
   r.now();
   return r;
 }

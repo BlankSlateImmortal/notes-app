@@ -7,10 +7,10 @@ a mockup says otherwise. Nothing here is built yet.
 
 ## Status (2026-12-03)
 
-**16 of 17 steps done (94%).** Picks made (W1 with the tape picture removed, W2, W3 with both voice-actor languages, Y1 with the
+**17 of 17 steps done (100%).** Picks made (W1 with the tape picture removed, W2, W3 with both voice-actor languages, Y1 with the
 corkboard, **M4 turntable** for Music; M1 rejected, M2 and M3 superseded by M4). Built: Writing room + canvas, TV/Movies watch lists
 with lookup, YouTube production desk with the corkboard, Music library on the turntable with the studio as its own section.
-**Left: 2.4 Media sync** (per-file commits, persistent storage, phone download-on-play). For now MP3s over 100 MB are refused at import.
+**2.4 Media sync is built** (per-file commits, 100 MB refusal, persistent storage, phone fetch-on-play, storage behind one interface).
 Prerequisite done (2026-12-03): the sync ping-pong bug is fixed (see Tweak log). Q4 decided: **fetch on play** on phones. 2.4 is
 ready for a Sonnet session.
 
@@ -99,7 +99,7 @@ title and picking what to keep.
   the songwriting studio stays as its own section.
 - [x] `Sonnet` **2.2 Library UI** per 0.2: folders, playlists, search, notes, a player for MP3s, links out for the rest.
 - [x] `Sonnet` **2.3 Import:** MP3s with ID3 tags and cover art, links, and Spotify playlists or liked songs through the existing login.
-- [ ] `Sonnet` **2.4 Media sync:** each large file in its own commit (not with the notes), refuse over 100 MB with a clear message,
+- [x] `Sonnet` **2.4 Media sync:** each large file in its own commit (not with the notes), refuse over 100 MB with a clear message,
   persistent storage request, download-on-play on phones if the user picks it (Q4, parked), storage behind one small interface so a bucket can replace it later.
 - [x] `Haiku` **2.5 Tests and a README section.**
 
@@ -135,3 +135,9 @@ title and picking what to keep.
   version. Fix in js/sync.js and js/sync-kv.js (Epitaph uses it): notes pulled in a run count as synced for its retries, and a branch
   read that is behind the last one seen (GitHub compare) is retried after a pause. Tests reproduce both. The data repo already held the
   laptop version (user's pick); its "(other version)" copy was already deleted. Q4: fetch on play.
+- 2026-12-03: 2.4 built (Sonnet). `js/media-store.js` (git store: put = own commit with retry, get; sizes: 1 MB own commit, 100 MB cap) and
+  `js/media-fetch.js` (hydrate a stub on first play, persistence request, storage report, fetch-all). `syncAll` sends big files after the
+  notes commit, one commit each, a failure only retries that file; files over 100 MB are listed in the run result and kept local. A
+  device in lazy mode (phones by default: coarse pointer and narrow screen) stores audio of 1 MB or more as a stub (`remote: true`, no
+  bytes); `blobURL` downloads it on first play. Sync sheet: per-device mode, space used, "ask the browser to keep them". Tests:
+  tests/media.test.mjs (11) plus 4 headless checks. Not tested against real GitHub or with a real phone: first real MP3 sync is the check.
