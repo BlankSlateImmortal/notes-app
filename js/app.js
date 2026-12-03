@@ -1,6 +1,6 @@
 // App shell: picks the room (view) for the current address and gives each
 // vault its own theme. Addresses: #/ (drawer), #/v/<vault>, #/v/<vault>/<note>.
-import { ensureVaults, getVault } from './store.js';
+import { ensureVaults, getVault, markOpened } from './store.js';
 import * as spotify from './spotify.js';
 import { toast, THEME_COLOR, ZOOMED_KEY } from './ui.js';
 
@@ -64,6 +64,7 @@ async function route() {
     if (!vault || vault.external) { location.hash = '#/'; return; }
     theme = vault.theme || 'writing';
     ctx = { vault, noteId: parts[2] ? decodeURIComponent(parts[2]) : null };
+    markOpened(vault.id).catch(() => {}); // plan 8.1: the space home ranks cabinets by this
   }
   // A room we didn't zoom into (a direct link, a recent note) drops the zoom memory: the way back is then a plain return.
   if (ctx.vault && zoomed && zoomed.id !== ctx.vault.id) { try { sessionStorage.removeItem(ZOOMED_KEY); } catch { /* ignore */ } }

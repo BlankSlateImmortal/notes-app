@@ -6,7 +6,8 @@ import { loadUnf } from '../unf.js';
 import { cumulative, creditsPercent } from '../unf-gpa.js';
 import { requirementsPercent } from '../unf-dw.js';
 import { unfToDashboard, isDemoCanvas } from '../unf-dashboard.js';
-import { listVaults, allNotes, pendingCount, bus, holdsNotes, getSetting, setSetting } from '../store.js';
+import { listVaults, allNotes, pendingCount, bus, holdsNotes, getSetting, setSetting, openedTimes } from '../store.js';
+import { groupCabinets, cabinetIdOf } from './orbit.js';
 
 const href = (v) => v.external || `#/v/${encodeURIComponent(v.id)}`;
 
@@ -18,7 +19,7 @@ function describe(v, counts, byVault) {
         : `${n} note${n === 1 ? '' : 's'}`;
   return {
     id: v.id, name: v.name, paperName: v.paperName || null, page: v.page ?? null, num: v.num, theme: v.theme || null, href: href(v),
-    external: !!v.external, holdsNotes: holdsNotes(v), noteCount: n, meta, children: [],
+    external: !!v.external, holdsNotes: holdsNotes(v), noteCount: n, meta, children: [], cabinet: cabinetIdOf(v),
     peek: holdsNotes(v) ? peekOf(v.theme, byVault[v.id] || []) : null, // the pull-up snippet (3.1)
   };
 }
@@ -64,7 +65,7 @@ async function gradePeeks() {
 
 /** Load everything the cabinet shows. */
 export async function loadCabinet() {
-  const [vaults, notes, pending, grades] = await Promise.all([listVaults(), allNotes(), pendingCount(), gradePeeks()]);
+  const [vaults, notes, pending, grades, openedAt] = await Promise.all([listVaults(), allNotes(), pendingCount(), gradePeeks(), openedTimes()]);
   const folders = buildFolders(vaults, notes);
   const put = (f) => {
     if (f.theme === 'grades') f.peek = { total: 0, recent: [], grades: grades.school };
@@ -72,7 +73,11 @@ export async function loadCabinet() {
     f.children.forEach(put);
   };
   folders.forEach(put);
-  return { vaults, notes, pending, folders };
+  // plan 8.1: the space home's orbits. Note edits count as activity too.
+  const noteTimes = {};
+  notes.forEach((n) => { noteTimes[n.vaultId] = Math.max(noteTimes[n.vaultId] || 0, n.updatedAt || 0); });
+  const cabinets = groupCabinets(folders, { openedAt, noteTimes });
+  return { vaults, notes, pending, folders, cabinets };
 }
 
 /** Call `cb` now and again whenever the vault list changes; returns an unsubscribe. */

@@ -211,7 +211,7 @@ folders ride its ring as moons (tap a moon = straight to that folder); black-and
 inside School changes** (papers, schedule, grades, degree evaluation; the file view `js/cabinet/file.js` stays as it is too).
 Fling/park, pan/zoom and the HUD picks are dropped (G1 has none of them).
 
-- [ ] `Sonnet` **8.1 Cabinets and activity:** each top-level vault gets a `cabinet` (default `life`; `epitaph` → `epitaph`); cabinets
+- [x] `Sonnet` **8.1 Cabinets and activity:** (done 2026-12-02 on Opus; opening times stay on the device, note edits sync) each top-level vault gets a `cabinet` (default `life`; `epitaph` → `epitaph`); cabinets
   list (id, name, num, order) in settings; 4-folder cap (a new vault goes in the first cabinet with room, else a new cabinet);
   record when each vault is opened (the router) so cabinets and folders can be ranked; pure helpers in `js/cabinet/orbit.js`,
   unit-tested; all of it rides the existing sync.

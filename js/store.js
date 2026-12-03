@@ -1,6 +1,7 @@
 // Vaults, notes, attachments and settings. Every change is also written to an
 // outbox so a later sync (GitHub) can send exactly what changed while offline.
 import * as db from './db.js';
+import { placeVault } from './cabinet/orbit.js';
 
 export const bus = new EventTarget();
 const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
@@ -101,6 +102,7 @@ export async function createVault(name, parentId = null) {
     order: Math.max(0, ...vaults.map((x) => x.order)) + 1,
     theme: parent?.theme || 'writing',
   };
+  if (!parent) v.cabinet = placeVault(vaults); // plan 8.1: 4 folders per cabinet, then a new cabinet
   await db.put('vaults', v);
   await queue('vault', v.id);
   emit('vaults');
@@ -215,3 +217,13 @@ export async function setSetting(key, value) {
   await db.put('meta', { key, value });
   emit('settings', { key });
 }
+
+/* ---------- activity (plan 8.1) ---------- */
+// When each vault was last opened, kept on this device (it would churn the synced vault list on every visit). The space home
+// ranks cabinets and folders by it, together with note edits, which do sync.
+export async function markOpened(id) {
+  const m = await getSetting('opened', {});
+  m[id] = Date.now();
+  await db.put('meta', { key: 'opened', value: m });
+}
+export const openedTimes = () => getSetting('opened', {});
