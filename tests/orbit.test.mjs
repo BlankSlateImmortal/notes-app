@@ -7,29 +7,40 @@ import { groupCabinets, placeVault, cabinetIdOf, lastActive, agoLabel, glowOf, M
 const F = (id, extra = {}) => ({ id, name: id, children: [], ...extra });
 const NOW = Date.UTC(2026, 11, 2);
 
-test('Epitaph gets its own cabinet, everything else starts in Life', () => {
-  assert.equal(cabinetIdOf({ id: 'epitaph' }), 'epitaph');
-  assert.equal(cabinetIdOf({ id: 'writing' }), 'life');
+test('Hobbies holds YouTube, Writing, Epitaph; Work holds Business; Lies holds School', () => {
+  assert.equal(cabinetIdOf({ id: 'epitaph' }), 'hobbies');
+  assert.equal(cabinetIdOf({ id: 'writing' }), 'hobbies');
+  assert.equal(cabinetIdOf({ id: 'business' }), 'work');
+  assert.equal(cabinetIdOf({ id: 'school' }), 'lies');
   assert.equal(cabinetIdOf({ id: 'x', cabinet: 'cab-3' }), 'cab-3');
+  assert.equal(cabinetIdOf({ id: 'x', cabinet: 'life' }), 'hobbies'); // renamed
 });
 
-test('folders group into cabinets; the one opened last is the inner orbit', () => {
+test('Lies is left out unless asked for', () => {
   const folders = [F('epitaph'), F('business'), F('youtube'), F('writing'), F('school')];
-  const cabs = groupCabinets(folders, { openedAt: { epitaph: NOW - DAY, writing: NOW - 3 * DAY } });
-  assert.deepEqual(cabs.map((c) => c.id), ['epitaph', 'life']);
+  assert.deepEqual(groupCabinets(folders).map((c) => c.id), ['hobbies', 'work']);
+  const all = groupCabinets(folders, { showHidden: true });
+  assert.deepEqual(all.map((c) => c.id), ['hobbies', 'work', 'lies']);
+  assert.deepEqual(all.find((c) => c.id === 'lies').folders.map((f) => f.id), ['school']);
+});
+
+test('the cabinet opened last is the inner orbit', () => {
+  const folders = [F('epitaph'), F('business'), F('youtube'), F('writing')];
+  const cabs = groupCabinets(folders, { openedAt: { business: NOW - DAY, writing: NOW - 3 * DAY } });
+  assert.deepEqual(cabs.map((c) => c.id), ['work', 'hobbies']);
   assert.deepEqual(cabs.map((c) => c.rank), [0, 1]);
-  assert.deepEqual(cabs[1].folders.map((f) => f.id), ['business', 'youtube', 'writing', 'school']);
+  assert.deepEqual(cabs[1].folders.map((f) => f.id), ['epitaph', 'youtube', 'writing']);
   assert.equal(cabs[1].last, NOW - 3 * DAY);
 });
 
 test('opening a cabinet without opening a folder still moves it inward', () => {
-  const cabs = groupCabinets([F('epitaph'), F('writing')], { openedAt: { writing: 5, 'cab:epitaph': 9 } });
-  assert.deepEqual(cabs.map((c) => c.id), ['epitaph', 'life']);
+  const cabs = groupCabinets([F('business'), F('writing')], { openedAt: { writing: 5, 'cab:work': 9 } });
+  assert.deepEqual(cabs.map((c) => c.id), ['work', 'hobbies']);
 });
 
-test('with nothing opened yet, the default order holds (Life first)', () => {
-  const cabs = groupCabinets([F('epitaph'), F('writing')]);
-  assert.deepEqual(cabs.map((c) => c.id), ['life', 'epitaph']);
+test('with nothing opened yet, the default order holds', () => {
+  const cabs = groupCabinets([F('business'), F('writing')]);
+  assert.deepEqual(cabs.map((c) => c.id), ['hobbies', 'work']);
 });
 
 test('activity counts sub-vault openings and note edits', () => {
@@ -42,17 +53,17 @@ test('activity counts sub-vault openings and note edits', () => {
 test('a cabinet never shows more than 4 folders; extras spill into a second one', () => {
   const folders = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => F(id));
   const cabs = groupCabinets(folders);
-  const life = cabs.filter((c) => c.id.startsWith('life'));
-  assert.deepEqual(life.map((c) => c.folders.length), [MAX_FOLDERS, 2]);
-  assert.equal(life[1].name, 'Life 2');
+  const hob = cabs.filter((c) => c.id.startsWith('hobbies'));
+  assert.deepEqual(hob.map((c) => c.folders.length), [MAX_FOLDERS, 2]);
+  assert.equal(hob[1].name, 'Hobbies 2');
   assert.ok(cabs.every((c) => c.folders.length <= MAX_FOLDERS));
 });
 
-test('a new vault goes in the first cabinet with room, never Epitaph, else a new cabinet', () => {
-  const base = [{ id: 'epitaph' }, { id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'm', parent: 'a' }];
-  assert.equal(placeVault(base), 'life');
-  assert.equal(placeVault([...base, { id: 'd' }]), 'cab-3');
-  assert.equal(placeVault([...base, { id: 'd' }, { id: 'e', cabinet: 'cab-3' }]), 'cab-3');
+test('a new folder goes in the first cabinet with room, never Lies, else a new cabinet', () => {
+  const base = [{ id: 'epitaph' }, { id: 'youtube' }, { id: 'writing' }, { id: 'business' }, { id: 'school' }, { id: 'm', parent: 'writing' }];
+  assert.equal(placeVault(base), 'hobbies');
+  const full = [...base, { id: 'a' }, { id: 'b', cabinet: 'work' }, { id: 'c', cabinet: 'work' }, { id: 'd', cabinet: 'work' }];
+  assert.equal(placeVault(full), 'cab-4');
 });
 
 test('labels and glow', () => {

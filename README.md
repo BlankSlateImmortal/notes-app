@@ -47,9 +47,9 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 The home is space, black and white (`js/cabinet/space.js`). Each **cabinet** is an orbit around
 a star, with its name scrolling round the ring; each folder in it is a **moon** on that ring. The
 cabinet you opened last sits on the inner orbit; moons are bright when their folder was used lately
-and faint when it has gone quiet. A cabinet holds 4 folders at most: **Life** holds Writing, YouTube,
-School and Business, and **Epitaph** has its own. A new folder goes into the first cabinet with room,
-or starts a new one.
+and faint when it has gone quiet. A cabinet holds 4 folders at most: **Hobbies** holds YouTube, Writing
+and Epitaph, and **Work** holds Business. A new folder goes into the first cabinet with room, or starts a
+new one. A third cabinet is hidden and only opens with its code; it is not described here.
 
 The panel on the right is the same thing as a list. Pick a cabinet and press OPEN CABINET (or click
 it again) to fly into it; click a folder there, or a moon, to go straight to that folder. SEARCH,

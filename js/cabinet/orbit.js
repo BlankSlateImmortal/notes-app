@@ -5,14 +5,22 @@
 export const MAX_FOLDERS = 4;
 export const DAY = 864e5;
 
-/** The cabinets every install starts with. Custom ones are made on demand (see placeVault). */
+/** The cabinets every install starts with (user, 2026-12-03). Lies is hidden: it shows only after its code, and only while you
+ *  are in it (js/cabinet/lies.js). Custom ones are made on demand (see placeVault). */
 export const CABINETS = [
-  { id: 'life', name: 'Life', num: '01' },
-  { id: 'epitaph', name: 'Epitaph', num: '02' },
+  { id: 'hobbies', name: 'Hobbies', num: '01' },
+  { id: 'work', name: 'Work', num: '02' },
+  { id: 'lies', name: 'Lies', num: '03', hidden: true },
 ];
+const HOME = { epitaph: 'hobbies', youtube: 'hobbies', writing: 'hobbies', business: 'work', school: 'lies' };
+const RENAMED = { life: 'hobbies' }; // earlier cabinet ids
 
-/** Which cabinet a top-level vault lives in. Epitaph has its own; everything else starts in Life. */
-export const cabinetIdOf = (v) => v.cabinet || (v.id === 'epitaph' ? 'epitaph' : 'life');
+/** Which cabinet a top-level vault lives in. */
+export const cabinetIdOf = (v) => {
+  const c = v.cabinet && v.cabinet !== 'epitaph' ? (RENAMED[v.cabinet] || v.cabinet) : null; // Epitaph's own cabinet is gone
+  return c || HOME[v.id] || 'hobbies';
+};
+export const isHidden = (id) => !!CABINETS.find((c) => c.id === id)?.hidden;
 
 const known = (id) => CABINETS.find((c) => c.id === id);
 /** A cabinet record for an id: the default ones by name, made ones as "Cabinet 03" and so on. */
@@ -32,14 +40,16 @@ export function lastActive(folder, openedAt = {}, noteTimes = {}) {
 
 /**
  * Group top-level folders (js/cabinet/model.js buildFolders) into cabinets.
+ * Hidden cabinets (Lies) and their folders are left out unless showHidden.
  * Returns cabinets, inner orbit first: [{ id, name, num, last, rank, folders: [{ ...folder, last }] }].
  * A cabinet holding more than 4 folders (old data, or a hand edit) spills the extras into "<id>-2", "<id>-3"… so none is ever lost.
  */
-export function groupCabinets(folders, { openedAt = {}, noteTimes = {} } = {}) {
+export function groupCabinets(folders, { openedAt = {}, noteTimes = {}, showHidden = false } = {}) {
   const by = new Map();
-  CABINETS.forEach((c) => by.set(c.id, []));
+  CABINETS.filter((c) => showHidden || !c.hidden).forEach((c) => by.set(c.id, []));
   folders.forEach((f) => {
-    const id = f.cabinet || cabinetIdOf(f);
+    const id = cabinetIdOf(f);
+    if (isHidden(id) && !showHidden) return;
     if (!by.has(id)) by.set(id, []);
     by.get(id).push({ ...f, last: lastActive(f, openedAt, noteTimes) });
   });
@@ -65,7 +75,7 @@ export function placeVault(vaults) {
   const top = vaults.filter((v) => !v.parent);
   const count = (id) => top.filter((v) => cabinetIdOf(v) === id).length;
   const ids = [...new Set([...CABINETS.map((c) => c.id), ...top.map(cabinetIdOf)])];
-  const roomy = ids.find((id) => id !== 'epitaph' && count(id) < MAX_FOLDERS);
+  const roomy = ids.find((id) => !isHidden(id) && count(id) < MAX_FOLDERS);
   if (roomy) return roomy;
   let n = CABINETS.length + 1;
   while (ids.includes(`cab-${n}`)) n++;

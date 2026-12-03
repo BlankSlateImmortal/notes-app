@@ -7,7 +7,8 @@ import { cumulative, creditsPercent } from '../unf-gpa.js';
 import { requirementsPercent } from '../unf-dw.js';
 import { unfToDashboard, isDemoCanvas } from '../unf-dashboard.js';
 import { listVaults, allNotes, pendingCount, bus, holdsNotes, getSetting, setSetting, openedTimes } from '../store.js';
-import { groupCabinets, cabinetIdOf } from './orbit.js';
+import { groupCabinets, cabinetIdOf, isHidden } from './orbit.js';
+import { isOpen as liesOpen } from './lies.js';
 
 const href = (v) => v.external || `#/v/${encodeURIComponent(v.id)}`;
 
@@ -76,8 +77,12 @@ export async function loadCabinet() {
   // plan 8.1: the space home's orbits. Note edits count as activity too.
   const noteTimes = {};
   notes.forEach((n) => { noteTimes[n.vaultId] = Math.max(noteTimes[n.vaultId] || 0, n.updatedAt || 0); });
-  const cabinets = groupCabinets(folders, { openedAt, noteTimes });
-  return { vaults, notes, pending, folders, cabinets };
+  // Lies' folders exist only while Lies is open (js/cabinet/lies.js), here and in the plain drawer alike.
+  const showHidden = liesOpen();
+  const cabinets = groupCabinets(folders, { openedAt, noteTimes, showHidden });
+  const shown = showHidden ? folders : folders.filter((f) => !isHidden(cabinetIdOf(f)));
+  const hiddenIds = new Set(folders.filter((f) => !shown.includes(f)).flatMap((f) => [f.id, ...f.children.map((c) => c.id)]));
+  return { vaults: vaults.filter((v) => !hiddenIds.has(v.id)), notes: notes.filter((n) => !hiddenIds.has(n.vaultId)), pending, folders: shown, cabinets };
 }
 
 /** Call `cb` now and again whenever the vault list changes; returns an unsubscribe. */

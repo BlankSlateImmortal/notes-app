@@ -6,6 +6,7 @@ import { esc } from '../ui.js';
 import { loadGsap, starsSVG, bridge } from './gsap.js';
 import { agoLabel, glowOf, daysSince } from './orbit.js';
 import { sound, isMuted, setMuted, loaded as soundLoaded } from './sound.js';
+import { prompt as liesPrompt, onTaps } from './lies.js';
 
 const RATIO = 0.3;
 const TILTS = [-14, 12, -24, 8, -18, 16];
@@ -32,6 +33,7 @@ export async function mountSpace(el, opts = {}) {
       <svg class="sp-rings" aria-hidden="true"><defs><radialGradient id="sp-glow"><stop offset="0" stop-color="#fff" stop-opacity="0.55"></stop><stop offset="0.35" stop-color="#fff" stop-opacity="0.12"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></radialGradient></defs>
         <circle class="sp-halo" r="120" fill="url(#sp-glow)"></circle><g class="sp-orbs"></g></svg>
       <svg class="sp-star" aria-hidden="true" viewBox="0 0 120 120">${STAR}</svg>
+      <button class="sp-star-hit" type="button" tabindex="-1" aria-hidden="true"></button>
       <div class="sp-moons"></div>
       <div class="sp-k sp-brand">VAULTS · CABINETS AS ORBITS</div>
       <div class="sp-recent" aria-label="Recent notes"></div>
@@ -60,6 +62,14 @@ export async function mountSpace(el, opts = {}) {
     moons: $('.sp-moons'), panel: $('.sp-panel'), cabs: $('.sp-cabs'), title: $('.sp-title'), meta: $('.sp-meta'), rows: $('.sp-rows'),
     fly: $('[data-act="fly"]'), flash: $('.sp-flash'), recent: $('.sp-recent'), sky: $('.sp-sky'), sync: $('.sp-sync'), sound: $('.sp-sound'),
   };
+  const starHit = el.querySelector('.sp-star-hit');
+  // Lies: tap the star 5 times for the hidden prompt; the right code reveals its orbit and flies you in (js/cabinet/lies.js)
+  const offTaps = onTaps(starHit, 5, async () => {
+    if (flying || intro) return;
+    g.fromTo(E.star, { scale: 1.25 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
+    if (await liesPrompt()) opts.onUnlock?.();
+  });
+  starHit.addEventListener('click', () => g.fromTo(E.star, { scale: 1.08 }, { scale: 1, duration: 0.25, overwrite: 'auto' }));
   let alive = true;
   let cabs = []; // [{ ...cabinet, rx, tilt, theta, phase, key, label, pos(), el: {orb, path, txt, tp}, moons: [el] }]
   let target = null;
@@ -81,6 +91,7 @@ export async function mountSpace(el, opts = {}) {
     E.rings.setAttribute('width', w); E.rings.setAttribute('height', h);
     E.halo.setAttribute('cx', geo.cx); E.halo.setAttribute('cy', geo.cy);
     E.star.style.left = `${geo.cx - 60}px`; E.star.style.top = `${geo.cy - 60}px`;
+    starHit.style.left = `${geo.cx - 36}px`; starHit.style.top = `${geo.cy - 36}px`;
     cabs.forEach((c) => { if (!flying) g.to(c, { rx: ringOf(c.rank), duration: 0.4, overwrite: 'auto' }); });
   }
   const ringOf = (rank) => {
@@ -257,6 +268,14 @@ export async function mountSpace(el, opts = {}) {
         pick(t);
       }
     },
+    /** Reveal-and-go: a cabinet that just appeared (Lies) swings out onto its ring, then the camera flies into it. */
+    flyTo(id, delay = 1.1) {
+      const c = cabs.find((x) => x.id === id);
+      if (!c || !alive) return;
+      target = null;
+      pick(c);
+      g.delayedCall(delay, () => { if (alive) fly(c); });
+    },
     setSync({ tone, text }) {
       E.sync.className = `sp-sync sy-${tone}`;
       E.sync.setAttribute('aria-label', `${text}. Open sync`);
@@ -268,6 +287,7 @@ export async function mountSpace(el, opts = {}) {
       loops.forEach((t) => t.kill());
       g.killTweensOf([E.star, E.halo, E.title, ...cabs]);
       ro.disconnect();
+      offTaps();
       document.removeEventListener('keydown', onKey);
     },
   };

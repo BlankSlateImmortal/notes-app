@@ -61,6 +61,8 @@ export async function render(root, ctx = {}) {
     onQuickNote: () => quickNote(),
     onSync: () => openSync(),
     onCabinet: (c) => { location.hash = `#/c/${encodeURIComponent(c.id)}`; },
+    // Lies' code was typed: show its orbit, then fly into it (it closes again once you leave it)
+    onUnlock: async () => { await renderDrawer(); cabinet?.flyTo?.('lies'); },
     // straight to a folder: a file (folders with papers) opens out of its cabinet; anything else is its room
     onFolder: (c, f) => { location.hash = f.children?.length ? `#/c/${encodeURIComponent(c.id)}/${encodeURIComponent(f.id)}` : f.href; },
   };
@@ -211,6 +213,11 @@ export async function render(root, ctx = {}) {
   window.addEventListener('online', onSyncChange);
   window.addEventListener('offline', onSyncChange);
 
+  // The plain drawer (no space home): tapping the title 5 times opens the same Lies prompt.
+  if (!space || !cabinet) {
+    const { prompt, onTaps } = await import('../cabinet/lies.js');
+    onTaps($('.d-brand b', root), 5, async () => { if (await prompt()) renderDrawer(); });
+  }
   const refresh = () => renderDrawer();
   bus.addEventListener('vaults', refresh);
   await renderDrawer();

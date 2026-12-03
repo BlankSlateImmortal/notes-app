@@ -53,6 +53,17 @@ body[data-home="orbit"] .d-form input, body[data-home="orbit"] .d-form select { 
 .sp-txt { fill: #f2f2f2; font: 800 12px 'Archivo', sans-serif; font-stretch: 125%; }
 .sp-star { position: absolute; width: 120px; height: 120px; overflow: visible; z-index: 2; fill: #fff; filter: drop-shadow(0 0 10px rgba(255, 255, 255, .9)); pointer-events: none; }
 .sp-moons { position: absolute; inset: 0; pointer-events: none; }
+.sp-star-hit { position: absolute; z-index: 4; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: default; -webkit-tap-highlight-color: transparent; }
+.sp-star-hit:focus { outline: none; }
+/* Lies' hidden prompt: one line, nothing else */
+.lies-prompt { position: fixed; inset: 0; z-index: 980; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .82); animation: lies-in .25s ease-out; }
+.lies-prompt.is-out { opacity: 0; transition: opacity .2s; }
+.lies-box { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(320px, calc(100vw - 48px)); }
+.lies-k { color: #9a9a9a; }
+.lies-in { width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 0; border-bottom: 1px solid #f2f2f2; background: transparent; color: #f2f2f2; text-align: center;
+  font: 400 20px 'JetBrains Mono', monospace; letter-spacing: .4em; outline: none; caret-color: #f2f2f2; }
+.lies-msg { min-height: 10px; color: #f2f2f2; }
+@keyframes lies-in { from { opacity: 0; } to { opacity: 1; } }
 .sp-moon { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: transparent; cursor: pointer;
   display: flex; align-items: center; justify-content: center; pointer-events: auto; color: #f2f2f2; }
 .sp-moon i { display: block; width: var(--s, 12px); height: var(--s, 12px); border-radius: 50%; background: #f2f2f2; opacity: var(--g, 1); transition: width .2s, height .2s; }

@@ -6,6 +6,15 @@ features, and adds **automatic time tracking** so work is recorded without loggi
 > **`docs/` is public**, like the whole repo. Weight, money and tax figures are private: they live on the device and sync only to the
 > private `notes-data` repo, never the public app repo, never in examples here.
 
+## Decided 2026-12-03 (user)
+
+- The tracker is its **own orbit, "Life"**, and it is the core the others draw from, so its ring is **always the innermost**
+  (pinned, never ranked by activity). Clicking it opens **an old CRT TV computer**, not a cabinet. It feeds the other orbits the way
+  Writing pushes into YouTube.
+- School's **Edit** page (terms, courses, Degree Works, sync) moves **inside the tracker**, in whatever form it takes, so the feature
+  stays hidden. Until the tracker exists it stays in School's file (which is behind Lies' code anyway).
+- Step 0.1's mockup is now the CRT computer (Opus), in the space home's black-and-white look.
+
 ## Status (2026-12-01)
 
 **0 of 17 steps done (0%).** Next: 0.1 (Opus mockup). Prerequisite for Phase 4: the sync ping-pong bug is fixed.

@@ -3,6 +3,8 @@
 import { ensureVaults, getVault, markOpened } from './store.js';
 import * as spotify from './spotify.js';
 import { toast, THEME_COLOR, ZOOMED_KEY } from './ui.js';
+import { cabinetIdOf, isHidden } from './cabinet/orbit.js';
+import * as lies from './cabinet/lies.js';
 
 export const APP_NAME = 'Vaults';
 
@@ -17,12 +19,21 @@ const views = {
 };
 
 let cleanup = null;
+
+// Is this address the Lies cabinet, or a page of a folder that lives in it?
+async function inLies(parts) {
+  if (parts[0] === 'c' && parts[1]) return isHidden(decodeURIComponent(parts[1]).replace(/-\d+$/, ''));
+  if (parts[0] !== 'v' || !parts[1]) return false;
+  let v = await getVault(decodeURIComponent(parts[1]));
+  for (let i = 0; v?.parent && i < 5; i++) v = await getVault(v.parent);
+  return !!v && isHidden(cabinetIdOf(v));
+}
 let inRoom = null; // { id, theme } of the vault room on screen, if any
 let routing = Promise.resolve();
 
 async function route() {
   let parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  const toDrawer = !(parts[0] === 'v' && parts[1]);
+  let toDrawer = !(parts[0] === 'v' && parts[1]);
   // 4.2: leaving a vault we zoomed into, for the cabinet: cover the screen in the room's colour at once, so tearing the room
   // down shows nothing; the cabinet shrinks this veil onto the vault's folder (or it is removed if no cabinet takes it).
   let zoomed = null;
@@ -32,6 +43,15 @@ async function route() {
     parts = ['c', zoomed.cab];
     history.replaceState(history.state, '', `#/c/${encodeURIComponent(zoomed.cab)}`);
   }
+  // Lies (js/cabinet/lies.js): its cabinet and its folders' pages open only after the code, and only while you stay in them.
+  if (await inLies(parts)) {
+    if (!lies.isOpen()) {
+      history.replaceState(history.state, '', '#/');
+      parts = [];
+      toDrawer = true;
+      zoomed = null;
+    }
+  } else lies.close();
   if (toDrawer && inRoom && zoomed && zoomed.id === inRoom.id && !window.__vaultsVeil
     && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     const veil = document.createElement('div');

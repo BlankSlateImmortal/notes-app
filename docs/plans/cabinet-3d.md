@@ -231,6 +231,12 @@ Fling/park, pan/zoom and the HUD picks are dropped (G1 has none of them).
 **Order with the rest of this plan:** 7.2 (feel pass) is for the current home; do it after Phase 8 instead, so the feel pass covers
 the home that ships. Phase 6 dark presets are unaffected (they live in the rooms).
 
+**Orbits rearranged (user, 2026-12-03):** Life → **Hobbies** (YouTube, Writing, Epitaph); **Work** (Business); **Lies** (School), a
+hidden cabinet: tap the star 5 times for a one-line prompt, set a code on first use (only a salted PBKDF2 hash is kept, per device),
+the right code reveals its ring and flies in; it stays open only while you are in it (its cabinet or its folders' pages), and its
+addresses send you home otherwise. Hiding, not encryption. Built in `js/cabinet/lies.js`, gated in the router. The **Life** name goes
+to the tracker (docs/plans/life-vault.md): its own orbit, always the innermost, opening a CRT computer instead of a cabinet.
+
 ## Resume protocol
 
 On "go" or "G": read this file, `git log` since the last ticked step and any tweak-log lines; say what changed since the plan
