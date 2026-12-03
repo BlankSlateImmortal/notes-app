@@ -19,10 +19,46 @@ features, and adds **automatic time tracking** so work is recorded without loggi
   off the dial (School's Edit) reached only by a typed command; phosphor white/amber/green.
 - 2026-12-03 verdict: screens and all three phosphor colours kept (so the colour stays a choice); the realistic TV frame rejected.
   Board 9.1 H3b offers stylised frames around the same screens: Slab, Glass, Terminal. Awaiting the pick.
+- 2026-12-03: **Glass** frame picked. The user asked that Life show **everything** the pinned tracker shows, tab for tab, and that the
+  Action Planner draw from the other orbits instead of copying them. Board 9.2 H3c (space-home canvas) is the full draft: channels =
+  the tracker's tabs, each with teletext-style pages (type a page number, a channel, or an entry like `meal …` / `weight …` /
+  `spent …`), plus a "fed by" panel per channel. Awaiting the user's verdict.
+
+## Pages (board 9.2, the full inventory of the pinned tracker)
+
+- **000 Today:** one line per channel plus today's auto-tracked time.
+- **Food 101–104:** calories and protein today vs targets with amount left, add meal, log weight · recent meals · trends (calories per
+  day with target line, weight) · by day (date, calories, protein, weight).
+- **Workout 201–204:** log (V-Taper / Calisthenics switch, Rx, last time, sets as you type; holds in seconds) · Cindy (pull/push/squat,
+  true sets, total sets, sets-per-day chart) · lift history (chart + table per exercise) · sessions.
+- **Money 301–306:** overview (countdown with live clock, six cash-flow figures) · three goals + $1M estimate · ledger month summary
+  (six figures, streams table, 6-month income vs spending) · spending by category vs budgets + transactions + quick add + CSV · tax
+  year · housing.
+- **Action 401–406:** skill hours (YouTube: Script Writing, Recording, Editing; Blender: Modeling / 3D, Animation; 10,000 h each) ·
+  videos from the YouTube orbit · one video (time per stage, title history, thumbnail versions, concept/channel/characters) · ideas
+  you keep playing with (by concept: ideas, posted, scrapped, avg hours; characters; channels) · channel stats (later) · Blender sessions.
+
+## Links (what feeds what)
+
+- **Action ← Hobbies · YouTube:** script time, stage changes, scrapped ideas, every title change, every thumbnail version, concept /
+  channel / characters tags. **← Hobbies · Writing:** pieces pushed into YouTube. **← laptop helper:** editing time per `~/YouTube`
+  folder, focused Blender time. **← YouTube channel (later):** views and likes per posted video, set against the hours it took.
+- **Money ← Work · Business:** profit and costs. **← Hobbies · YouTube:** AdSense / sponsor income once logged.
+- **Food, Workout:** fed by what you enter; they only link to each other (bodyweight, protein).
+
+## New steps the links need (added 2026-12-03)
+
+- [ ] `Sonnet` **2.6 YouTube orbit history:** keep a log on each video: stage changes with times, a **Scrapped** stage, title
+  history, thumbnail versions (keep old ones), and concept / channel / characters fields (the planner's lists: Experiment/Challenges,
+  Novelty, Satire & Comedy, Essay; Scribbles, Anovelty, LostInThoughtMindAdrift; Nov, UTLDC, Mute, BD).
+- [ ] `Sonnet` **2.7 Action pages read it:** 402–404 built from that log plus the tracked sessions (3.1, 3.2); no copying.
+- [ ] `Opus` **5.1 Connect the YouTube channel (later):** read-only YouTube Data/Analytics access for views and likes per video;
+  page 405 plots them against hours spent. Needs the user's go-ahead and a Google sign-in.
+
 
 ## Status (2026-12-01)
 
-**0 of 17 steps done (0%).** Next: 0.1 (Opus mockup). Prerequisite for Phase 4: the sync ping-pong bug is fixed.
+**0 of 20 steps done (0%).** Next: 0.1 (Opus mockup, board 9.2 awaiting verdict). Prerequisite for Phase 4: the sync ping-pong bug is fixed.
 
 ## Decided (user, 2026-12-01)
 
