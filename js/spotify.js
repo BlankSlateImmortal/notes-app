@@ -5,7 +5,8 @@
 // connection is back.
 import { getSetting, setSetting, getNote, saveNote, allNotes } from './store.js';
 
-const SCOPES = 'playlist-modify-private playlist-modify-public';
+// Library import (Music library, plan 2.3) reads liked songs and playlists; an older sign-in without these is asked to sign in again.
+const SCOPES = 'playlist-modify-private playlist-modify-public user-library-read playlist-read-private';
 const API = 'https://api.spotify.com/v1';
 
 export const redirectUri = () => location.origin + location.pathname;
@@ -77,6 +78,7 @@ async function api(path, opts = {}) {
     headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
   });
   if (res.status === 401) { await setSetting('spotify.tokens', null); throw new Error('NOT_CONNECTED'); }
+  if (res.status === 403) throw new Error('NEED_RECONNECT');
   if (!res.ok) throw new Error(`Spotify said ${res.status}`);
   return res.status === 204 ? null : res.json();
 }
@@ -126,4 +128,30 @@ export async function flushQueue() {
   if (!navigator.onLine || !(await isConnected())) return;
   const queued = (await allNotes()).filter((n) => n.meta?.bounceQueued);
   for (const n of queued) { try { await bounce(n.id); } catch { /* try again next time */ } }
+}
+
+/* ---------- library import (Music library) ---------- */
+const trackOf = (t) => (t && t.id ? {
+  title: t.name, artist: (t.artists || []).map((a) => a.name).join(', '), album: t.album?.name || '', year: t.album?.release_date ? +t.album.release_date.slice(0, 4) : null,
+  cover: t.album?.images?.[1]?.url || t.album?.images?.[0]?.url || '', url: t.external_urls?.spotify || `https://open.spotify.com/track/${t.id}`, spotifyId: t.id, len: Math.round((t.duration_ms || 0) / 1000),
+} : null);
+
+/** The user's playlists: [{ id, name, total }]. */
+export async function myPlaylists() {
+  const r = await api('/me/playlists?limit=50');
+  return (r?.items || []).filter(Boolean).map((p) => ({ id: p.id, name: p.name, total: p.tracks?.total || 0 }));
+}
+/** How many liked songs there are. */
+export async function likedCount() { return (await api('/me/tracks?limit=1'))?.total || 0; }
+/** Tracks from liked songs (id 'liked') or a playlist, up to max. */
+export async function tracksOf(id, max = 500) {
+  const out = [];
+  const step = id === 'liked' ? 50 : 100;
+  for (let off = 0; off < max; off += step) {
+    const r = await api(id === 'liked' ? `/me/tracks?limit=50&offset=${off}` : `/playlists/${encodeURIComponent(id)}/tracks?limit=100&offset=${off}`);
+    const items = (r?.items || []).map((i) => trackOf(i.track)).filter(Boolean);
+    out.push(...items);
+    if (!r?.next) break;
+  }
+  return out.slice(0, max);
 }

@@ -334,6 +334,34 @@ scenario('youtube: loose ideas pin to the corkboard and become videos', async ()
   noErrors('youtube loose');
 });
 
+scenario('music library: crates on the record, synced lyrics, moments, link import, studio switch', async () => {
+  await fresh('#/v/music');
+  check('Music opens on the library turntable', await waitFor(`!!document.querySelector('.md-rec') && document.body.dataset.musicSection === 'library'`, 5000));
+  await evalJs(`(async()=>{ const s=await import('/js/store.js'); const c=await s.createNote('music',{title:'Test crate',meta:{kind:'crate'}});
+    for (const t of ['Song One','Song Two','Song Three']) await s.createNote('music',{title:t,meta:{kind:'track',src:'link',artist:'Made-Up Band',url:'https://example.org',len:120,crates:[c.id],lyrics:{plain:'la la',from:'pasted'}}}); })()`);
+  await wait(1200);
+  check('every song is a groove and a row', await waitFor(`document.querySelectorAll('.md-trk').length === 3 && document.querySelectorAll('#md-disc text').length >= 4`, 3000), await evalJs(`document.querySelectorAll('.md-trk').length`));
+  await evalJs(`[...document.querySelectorAll('[data-crate]')].find((b)=>/TEST CRATE/.test(b.textContent)).click()`); await wait(500);
+  check('a crate is its own record', await evalJs(`/TEST CRATE/.test(document.querySelector('#md-side').textContent) && document.querySelectorAll('.md-trk').length === 3`));
+  await evalJs(`document.querySelectorAll('.md-trk')[1].click()`); await wait(500);
+  check('picking a row puts it on the slab', await evalJs(`document.querySelector('#md-title').textContent === 'SONG TWO'`));
+  await evalJs(`document.querySelector('[data-act=pastelyrics]').click()`); await wait(300);
+  await evalJs(`(()=>{ const t=document.querySelector('#md-pastef textarea'); t.value='[00:00.00] first made-up line\\n[00:05.00] second made-up line'; t.form.requestSubmit(); })()`); await wait(800);
+  check('pasted [mm:ss] lyrics are saved as synced lines', await evalJs(`(async()=>{ const s=await import('/js/store.js'); const n=(await s.listNotes('music')).find((x)=>x.title==='Song Two'); return n.meta.lyrics.synced.length===2 && document.querySelectorAll('#md-lines p').length===2; })()`));
+  await evalJs(`(()=>{ const i=document.querySelector('#md-addmo input'); i.value='the chorus'; i.form.requestSubmit(); })()`); await wait(700);
+  await evalJs(`(()=>{ const i=document.querySelector('#md-addmood input'); i.value='Rainy'; i.form.requestSubmit(); })()`); await wait(700);
+  check('moments and moods stick to the song', await evalJs(`/the chorus/.test(document.querySelector('#md-liner').textContent) && /RAINY/.test(document.querySelector('#md-liner').textContent)`));
+  await evalJs(`document.querySelector('[data-act=import]').click()`); await wait(300);
+  await evalJs(`document.querySelector('[data-imp=link]').click()`); await wait(300);
+  await evalJs(`(()=>{ const f=document.querySelector('#md-linkf'); f.url.value='https://youtu.be/abcdefghijk'; f.title.value='Linked Song'; f.artist.value='Example'; f.requestSubmit(); })()`); await wait(1000);
+  check('a link import lands in the open crate with its video', await evalJs(`(async()=>{ const s=await import('/js/store.js'); const n=(await s.listNotes('music')).find((x)=>x.title==='Linked Song'); return !!n && n.meta.crates.length===1 && n.meta.video.includes('abcdefghijk'); })()`));
+  await evalJs(`document.querySelector('[data-act=closeimp]').click(); document.querySelector('[data-act=studio]').click()`); await wait(1200);
+  check('STUDIO opens the song studio, without library songs in it', await waitFor(`!!document.querySelector('.m-page') && !/Song One/.test(document.querySelector('#m-browser').textContent)`, 3000));
+  await evalJs(`document.querySelector('[data-to-library]').click()`); await wait(1200);
+  check('and back to the library', await waitFor(`!!document.querySelector('.md-rec')`, 3000));
+  noErrors('music library');
+});
+
 scenario('hub controls: search, quick note, sound, sync', async () => {
   await fresh();
   await settle();
