@@ -1,7 +1,7 @@
 // Life's data: the same collections and fields as the user's "Daily Log + Life Plan" tracker (so an export of it imports as
-// it is), kept in this device's settings store. Settings never go to the outbox, so none of this leaves the device until the
-// Life sync step (docs/plans/life-vault.md 1.1) sends it to the private data repo.
-import { getSetting, setSetting, listNotes, getVault } from '../store.js';
+// it is), kept in this device's settings store. Settings never go to the notes outbox, so none of this leaves the device except through the
+// Life sync (js/life/sync.js, plan 1.1) sends it to the private data repo, one entry at a time.
+import { bus, getSetting, setSetting, listNotes, getVault } from '../store.js';
 import { TARGETS, PLAN_DEFAULTS, dayStr, addDays, cindyTrue, cindySets, PROGRAMS, cashFlow } from './defs.js';
 
 const KEYS = {
@@ -20,7 +20,11 @@ export async function loadLife() {
   }));
   return out;
 }
-export const save = (L, k) => setSetting(`life:${k}`, L[k]);
+/** Store one part of Life, then ask the sync runner to look in a few seconds (it listens for 'outbox'; Life has no outbox of its own). */
+export async function save(L, k) {
+  await setSetting(`life:${k}`, L[k]);
+  bus.dispatchEvent(new CustomEvent('outbox', { detail: { life: k } }));
+}
 
 /* ---------- food ---------- */
 export async function addMeal(L, { name, cal, protein, date = dayStr() }) {

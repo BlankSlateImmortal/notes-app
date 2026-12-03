@@ -58,13 +58,14 @@ features, and adds **automatic time tracking** so work is recorded without loggi
 
 ## Status (2026-12-03)
 
-**9 of 20 steps done (45%).** Built 2026-12-03: Life is the core orbit and opens the Glass CRT (board 9.2 H3c) at `#/life[/<page>]`,
+**12 of 20 steps done (60%).** Built 2026-12-03: Life is the core orbit and opens the Glass CRT (board 9.2 H3c) at `#/life[/<page>]`,
 with all 21 pages of the pinned tracker (000, 101–104, 201–204, 301–306, 401–406) on real entries, the prompt (page numbers, channels,
 `meal`, `weight`, quick-add money phrases, `log`, `set`, `budget`), and School's Edit off the dial behind the Lies code. The YouTube
 orbit now keeps each video's stage log (with a Scrapped stage), title history, thumbnail versions, script time (typing, 5-minute idle
 gaps left out) and concept / channel / characters; pages 402–404 read them. Code: `js/life/` (defs, data, pages), `js/views/life.js`,
-`css/life.css`. **Life entries are device-only until 1.1**, and start empty until the import (0.2, 1.2).
-Next: 1.1 (Life sync to `notes-data`), then 0.2 + 1.2 (bring the tracker's history over). Prerequisite for Phase 4: the sync ping-pong bug is fixed.
+`css/life.css`. 2026-12-03 (later): **0.2, 1.1 and 1.2 built.** The pinned tracker has a "Download all my data (JSON)" button (the user presses it once);
+Life syncs to `life.json` entry by entry (`js/life/sync.js`, `entries.js`); type `import` in Life for the preview-then-write import (`js/life/import.js`, page 900).
+Still to do by hand: press the tracker's button, import the file on the laptop, sync. Next: 4.1 phone switch, then Phase 3 (laptop helper), 4.2 tests and README. The sync ping-pong bug is fixed (prerequisite for Phase 4).
 
 ## Decided (user, 2026-12-01)
 
@@ -101,14 +102,14 @@ A web page can't see other programs or folders, so tracking has two parts:
 
 - [x] `Opus` **0.1 Mockup:** the Life vault in a look of its own (four folders, today's totals, the auto-tracked sessions timeline,
   Money's countdown). Publish and wait for the user's pick.
-- [ ] `Sonnet` **0.2 Export from the artifact:** add a "Download all my data (JSON)" button to the pinned artifact (it has none) that
+- [x] `Sonnet` **0.2 Export from the artifact:** add a "Download all my data (JSON)" button to the pinned artifact (it has none) that
   reads every collection and document it stores. The user downloads the file once. Nothing else in the artifact changes.
 
 ## Phase 1 — Data
 
-- [ ] `Sonnet` **1.1 Model:** one private Life store synced as its own file in `notes-data` (`life.json`, merged per entry like
+- [x] `Sonnet` **1.1 Model:** one private Life store synced as its own file in `notes-data` (`life.json`, merged per entry like
   `epitaph.json` via `sync-kv.js`), so a meal logged on the phone and a session from the laptop never overwrite each other.
-- [ ] `Sonnet` **1.2 Import** the artifact's JSON from 0.2, with a preview of counts (meals, weights, workouts, transactions, hours)
+- [x] `Sonnet` **1.2 Import** the artifact's JSON from 0.2, with a preview of counts (meals, weights, workouts, transactions, hours)
   before writing; safe to re-run.
 
 ## Phase 2 — The four folders (port, minus Claude)
@@ -147,3 +148,11 @@ A web page can't see other programs or folders, so tracking has two parts:
 - 2026-12-01: plan drafted from the user's answers (pinned tracker, no Claude features, automatic tracking, phone sync switch).
 - 2026-12-01: no DaVinci Resolve tracking on this laptop (it won't open); editing time comes from the YouTube folder watcher.
 - 2026-12-01: answers: new `~/YouTube` folder (one subfolder per video), scripts written in the app's YouTube vault, Blender tracked automatically.
+- 2026-12-03: 0.2/1.1/1.2 built (Sonnet). 0.2: button added to the pinned artifact (reads what the page already holds; saves through its
+  `downloads` capability as `daily-log-life-plan-<date>.json`, version 1: meals, weights, workouts, cindy, skillSessions, settings{targets,
+  lifePlan, taxTracker, housing}). 1.1: `life.json` through `sync-kv.js` with one key per entry (`meals/<id>`, `weights/<date>`, `tx/<id>` ...)
+  plus `targets`, `plan`, `taxcfg`; tombstones for deletes; untouched default settings never overwrite the repo's; Life saves ask the sync runner
+  to run; a pull refreshes an open Life screen. 1.2: parse, normalise (unreadable entries counted, not dropped silently), preview counts, write
+  only entries not already here, settings only while still default (or on request). Tests: tests/life-sync.test.mjs (11) + 5 headless checks.
+  Field names of the tracker's weights and meals docs were taken from Life's own model; the importer accepts `lb` or `weight` and reports anything
+  unreadable, so the first real file is the check.

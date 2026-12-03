@@ -49,7 +49,13 @@ let runner = null;
 export function autoSync() {
   if (runner) return runner;
   runner = createRunner({
-    run: (onProgress) => syncAll({ onProgress }),
+    run: async (onProgress) => {
+      const s = await syncAll({ onProgress });
+      if (s.status === 'synced') { // Life travels in its own file (js/life/sync.js); a problem there never fails the notes
+        try { const m = await import('./life/sync.js'); s.life = await m.syncLifeNow(); } catch (e) { s.lifeError = e.message; }
+      }
+      return s;
+    },
     emit: (detail) => bus.dispatchEvent(new CustomEvent('sync', { detail })),
     pending: pendingCount,
   });

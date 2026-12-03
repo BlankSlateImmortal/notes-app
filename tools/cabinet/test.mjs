@@ -288,6 +288,19 @@ scenario('life: the core orbit opens the Glass computer, every page draws, entri
   check('none of it goes to the sync outbox', stored === 0, String(stored));
   await type('nonsense words');
   check('an unknown line says so', await evalJs(`/NOT A PAGE OR COMMAND/.test(document.querySelector('.s-out').textContent)`));
+  // plan 1.2: the tracker's export comes in through the hidden P900 page, with a preview first
+  await type('import');
+  check('“import” opens the data page', await evalJs(`location.hash === '#/life/900' && !!document.querySelector('input[data-import]')`), await evalJs('location.hash'));
+  const exp = JSON.stringify({ app: 'daily-log-life-plan', version: 1, meals: [{ id: 'imp1', date: '2026-11-30', name: 'Made-up soup', cal: 410, protein: 20, ts: 1 }, { id: 'imp2', date: 'bad', cal: 1 }], weights: [{ date: '2026-11-30', lb: 175 }], workouts: [], cindy: [], skillSessions: [{ id: 'impk', skill: 'script', date: '2026-11-30', minutes: 30 }], settings: { housing: { properties: [] }, taxTracker: { transactions: [] } } });
+  const pick = (json) => evalJs(`(()=>{ const i=document.querySelector('input[data-import]'); const dt=new DataTransfer(); dt.items.add(new File([${JSON.stringify(json)}], 'export.json', { type: 'application/json' })); i.files=dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await pick('not json'); await wait(400);
+  check('a wrong file says so and writes nothing', await evalJs(`/NOT READABLE JSON/.test(document.querySelector('.s-body').textContent)`));
+  await pick(exp); await wait(500);
+  check('the preview shows counts and nothing is written yet', await evalJs(`/MADE-UP|IN FILE/.test(document.querySelector('.s-body').textContent) && /UNREADABLE/.test(document.querySelector('.s-body').textContent) && !/Made-up soup/i.test(JSON.stringify(document.querySelector('.lf').__lf.L.meals))`));
+  await evalJs(`document.querySelector('[data-do=importgo]').click()`); await wait(600);
+  check('IMPORT adds the new entries', await evalJs(`(async()=>{ const s = await import('/js/store.js'); const m = await s.getSetting('life:meals', []); const k = await s.getSetting('life:skills', []); return m.some(x=>x.id==='imp1') && k.some(x=>x.id==='impk') && !m.some(x=>x.id==='imp2'); })()`));
+  await pick(exp); await wait(500);
+  check('running it again finds nothing new', await evalJs(`/NOTHING NEW TO ADD/.test(document.querySelector('.s-body').textContent)`));
   await evalJs(`document.querySelector('.lf-back').click()`);
   check('◀ ORBITS goes home', await settle() && await evalJs(`location.hash === '#/' || location.hash === ''`));
   noErrors('life');

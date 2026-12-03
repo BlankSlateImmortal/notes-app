@@ -85,10 +85,9 @@ Going back from a room plays it all in reverse. Escape or Back puts a folder bac
 
 Everything is kept on the device in IndexedDB (notes, images, audio,
 settings). Life's entries (meals, weigh-ins, workouts, money) are device
-settings (`life:*`) and never enter the outbox; their own private sync is
-plan step 1.1 in docs/plans/life-vault.md. Every change is also written to an `outbox` store, ready for
-GitHub sync, which is not built yet. Until then, notes exist only in the
-browser they were written in.
+settings (`life:*`) and never enter the notes outbox: they sync on their own, as one private file
+(`life.json`) in the data repo, one entry per key (see Sync below). Notes changes are written to an
+`outbox` store and sent by the sync.
 
 `sw.js` caches the app and fonts so it opens with no connection. When you
 change a file, add it to `SHELL` in `sw.js` if it is new, and bump `VERSION`
@@ -111,6 +110,12 @@ fine-grained token with Contents read/write on that repo only → Connect.
   Keep every song here / Fetch when first played). The app also asks the browser to keep its files when space runs low, and the sheet shows
   how much space it uses.
 - **When:** on open, when back online, and a few seconds after an edit. Changes made offline wait in the queue.
+- **Life** (meals, weigh-ins, workouts, Cindy, skill sessions, the ledger, properties, your targets and plan figures) syncs in its own
+  private file, `life.json`, **one entry at a time**: a meal logged on the phone and a session from the laptop never overwrite each
+  other. The same entry edited on both devices keeps the newer edit. Deletes travel too. Your phosphor colour and chosen program stay on the device.
+  A device that has not touched its plan figures takes the repo's instead of pushing defaults over them.
+- **Bringing the old tracker in:** in the Daily Log + Life Plan press **Download all my data (JSON)**, then in Life type `import` at
+  the prompt (page 900), pick the file, check the counts, and press Import. Entries already here are never touched, so you can run it again.
 - **What never syncs:** the Spotify settings and tokens, layout and sound settings, and the School data (grades and transcript
   use their own private file, in the same repo). The app refuses to sync to a public repo.
 

@@ -162,3 +162,10 @@ body[data-theme="life"] { background: #050505; color: #f2f2f2; }
 @media (prefers-reduced-motion: reduce) { .lf-tick i { transition: none; } }
 /* the plain drawer (no space home) reaches Life from its header */
 .d-life { margin-left: 12px; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border: 1px solid currentColor; font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .14em; color: inherit; text-decoration: none; }
+
+/* import page (P900) */
+.s-body .lf-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; color: var(--ph); border-color: var(--ph); margin: 6px 8px 6px 0; flex: 0 1 auto; }
+.s-body .lf-btn:hover, .s-body .lf-btn:focus-visible { background: var(--ph); color: #050505; }
+.lf-file { cursor: pointer; }
+.lf-row-btns { display: flex; flex-wrap: wrap; margin-top: 8px; }
+.lf-bad { color: #ff8a7a; }

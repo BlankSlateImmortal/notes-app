@@ -3,6 +3,7 @@
 // X carries the extra data a page needs (YouTube videos, the chosen lift / video / month). Forms and taps call back with `api`.
 import { esc } from '../ui.js';
 import * as D from './data.js';
+import { applyImport, LABELS } from './import.js';
 import {
   PROGRAMS, LIFTS, short, dayStr, countdown, monthsToGoal, PLAN_GOAL, PLAN_KEYS, STREAMS, EXP_CATS, TX_LABEL,
   YT_SKILLS, BL_SKILLS, MASTERY, CONCEPTS, cindyTrue, cindySets, parseQuick,
@@ -386,6 +387,40 @@ page('406', 'BLENDER SESSIONS', {
   acts: { async delSkill(id, api) { api.L.skills = api.L.skills.filter((x) => x.id !== id); await D.save(api.L, 'skills'); return 'DELETED'; } },
 });
 
+/* ---------- 900 data in (off the dial: type IMPORT) ---------- */
+page('900', 'DATA · IMPORT FROM THE TRACKER', {
+  html(L, X) {
+    const here = [['MEALS', L.meals.length], ['WEIGH-INS', L.weights.length], ['WORKOUTS', L.workouts.length], ['CINDY', L.cindy.length], ['SESSIONS', L.skills.length], ['LEDGER', L.tax.transactions.length], ['PROPERTIES', L.housing.length]];
+    const imp = X.imp;
+    let h = `<p class="s-sub">BRING THE DAILY LOG + LIFE PLAN IN. IN THE TRACKER PRESS “DOWNLOAD ALL MY DATA (JSON)”, THEN PICK THAT FILE HERE. NOTHING IS WRITTEN UNTIL YOU SAY YES. RUN IT AGAIN ANY TIME: ENTRIES ALREADY HERE ARE NEVER TOUCHED.</p>`;
+    h += `<div class="s-box"><span class="s-l">ON THIS DEVICE NOW</span>${here.map(([a, n]) => `${a} ${n}`).join(' · ')}</div>`;
+    h += `<label class="lf-btn lf-file">CHOOSE THE EXPORT FILE<input type="file" accept=".json,application/json" data-import hidden></label>`;
+    if (imp?.error) h += `<p class="s-sub lf-bad">${U(imp.error)}</p>`;
+    if (imp?.preview) {
+      const p = imp.preview;
+      h += `<div class="s-h">${U(imp.name)}</div><table class="s-t"><tr><th class="l">WHAT</th><th>IN FILE</th><th>NEW</th><th>ALREADY HERE</th><th>DIFFERENT</th><th>UNREADABLE</th></tr>`
+        + p.rows.map((r) => `<tr><td class="l">${r.label}</td><td>${r.incoming}</td><td>${r.fresh}</td><td>${r.same}</td><td>${r.differ}</td><td>${r.skipped}</td></tr>`).join('') + '</table>';
+      h += `<p class="s-sub">“DIFFERENT” ENTRIES KEEP THE VERSION ALREADY HERE. ${p.settings.has && p.settings.differs ? (p.settings.defaults ? 'YOUR TARGETS, PLAN FIGURES AND TAX SETTINGS ARE STILL THE DEFAULTS, SO THE FILE’S ARE USED.' : 'YOU HAVE CHANGED YOUR TARGETS OR PLAN FIGURES HERE, SO THEY ARE KEPT UNLESS YOU CHOOSE TO REPLACE THEM.') : 'THE FILE HAS NO PLAN FIGURES.'}</p>`;
+      const fill = p.settings.has && p.settings.differs, ask = fill && !p.settings.defaults;
+      h += p.total || (fill && p.settings.defaults) ? `<div class="lf-row-btns"><button class="lf-btn" type="button" data-do="importgo" data-arg="keep">IMPORT ${p.total} NEW ENTR${p.total === 1 ? 'Y' : 'IES'}</button>${ask ? '<button class="lf-btn" type="button" data-do="importgo" data-arg="all">IMPORT AND REPLACE MY PLAN FIGURES</button>' : ''}<button class="lf-btn" type="button" data-do="importno">CANCEL</button></div>`
+        : `<p class="s-sub">NOTHING NEW TO ADD: EVERYTHING IN THE FILE IS ALREADY HERE.</p><div class="lf-row-btns">${ask ? '<button class="lf-btn" type="button" data-do="importgo" data-arg="all">REPLACE MY PLAN FIGURES FROM THE FILE</button>' : ''}<button class="lf-btn" type="button" data-do="importno">CLOSE</button></div>`;
+    }
+    if (imp?.done) h += `<div class="s-box"><span class="s-l">IMPORTED</span>${U(imp.done)}</div>`;
+    return h;
+  },
+  acts: {
+    async importgo(arg, api) {
+      const imp = api.X.imp;
+      if (!imp?.norm) return '';
+      const r = await applyImport(api.L, imp.norm, { replaceSettings: arg === 'all' }, D.save);
+      const n = Object.entries(r.added).map(([k, v]) => `${v} ${LABELS[k]}`).join(' · ');
+      api.X.imp = { done: `${n || 'NO NEW ENTRIES'}${r.settings ? ' · PLAN FIGURES' : ''}. IT SYNCS TO YOUR OTHER DEVICES WITH THE NEXT SYNC.` };
+      return 'IMPORTED';
+    },
+    async importno(_, api) { api.X.imp = null; return ''; },
+  },
+});
+
 /* ================= channels ================= */
 export const CHANNELS = [
   { no: '00', id: 'today', name: 'TODAY', key: ['today', 'home'], pages: ['000'], fed: [['ALL CHANNELS', 'one line each, plus the script time that counted itself today']] },
@@ -408,7 +443,8 @@ export function parseCommand(raw, L) {
   if (/^\d{3}$/.test(c)) return PAGES[c] ? { go: c } : { msg: `P${c}: NO SUCH PAGE` };
   const ch = CHANNELS.find((x) => x.key.includes(lc));
   if (ch) return { go: ch.pages[0] };
-  if (lc === 'help' || lc === '?') return { msg: 'PAGES 000 · 101–104 · 201–204 · 301–306 · 401–406 · OR: meal · weight · spent … · log … · set …' };
+  if (lc === 'import' || lc === 'data') return { go: '900' };
+  if (lc === 'help' || lc === '?') return { msg: 'PAGES 000 · 101–104 · 201–204 · 301–306 · 401–406 · OR: meal · weight · spent … · log … · set … · import' };
   let m;
   if ((m = lc.match(/^meal (.+?) (\d+) (\d+)(?: (\d{4}-\d{2}-\d{2}))?$/))) {
     const [, name, cal, pro, date] = m;

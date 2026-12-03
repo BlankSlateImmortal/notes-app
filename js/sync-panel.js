@@ -7,6 +7,7 @@ import { syncNow, syncStatus } from './sync-run.js';
 import { latestBackup, previewSync, MEDIA_MODE_KEY } from './sync.js';
 import { storageReport, requestPersistence, fetchAllStubs } from './media-fetch.js';
 import { mb } from './media-store.js';
+import { lifeSummary } from './life/sync.js';
 import * as db from './db.js';
 import { esc } from './ui.js';
 
@@ -24,6 +25,8 @@ export function summaryLine(s) {
   if (s.blobsLazy) parts.push(`${plural(s.blobsLazy, 'song')} left in the repo until played`);
   if (s.blobsFailed) parts.push(`${plural(s.blobsFailed, 'attachment')} could not be fetched yet (it will try again)`);
   for (const t of s.tooBig || []) parts.push(t);
+  if (s.life && (s.life.pushed || s.life.pulled || s.life.backups?.length)) parts.push(lifeSummary(s.life));
+  if (s.lifeError) parts.push(`Life data could not sync: ${s.lifeError}`);
   if (s.conflicts) parts.push(`${plural(s.conflicts, 'note')} edited on both sides: the older version was kept as "(other version)"`);
   return parts.length ? parts.join(' · ') : 'Nothing new on either side.';
 }
