@@ -11,7 +11,14 @@ function fakeRepo({ priv = true, empty = true } = {}) {
   if (!empty) { r.commits.c0 = { files: {} }; r.head = 'c0'; }
   r.client = () => ({
     async repoInfo() { return { private: r.priv, branch: 'main', empty: !r.head }; },
-    async head() { return r.head; },
+    async head() { if (r.staleHeads?.length) return r.staleHeads.shift(); return r.head; }, // GitHub's ref read can lag a push
+    async compare(base, head) { // like GET /compare/base...head
+      const up = (c) => { const s = []; for (let x = c; x; x = r.commits[x]?.parent) s.push(x); return s; };
+      if (base === head) return 'identical';
+      if (up(head).includes(base)) return 'ahead';
+      if (up(base).includes(head)) return 'behind';
+      return 'diverged';
+    },
     async seed() { r.commits.c0 = { files: { 'README.md': await gitSha(textToBytes('x')) } }; r.head = 'c0'; r.seeded = true; },
     async tree(c) { return c ? { treeSha: 't-' + c, files: { ...r.commits[c].files } } : { treeSha: null, files: {} }; },
     async blob(sha) { const b = r.blobs.get(sha); if (!b) throw new GhError('missing blob ' + sha, 404); return b; },
@@ -56,7 +63,7 @@ function device(name, repo = 'me/data') {
   d.edit = (id, patch, t) => { const n = d.notes.get(id); Object.assign(n, patch, { updatedAt: t }); d.outbox.push({ seq: ++d.seq, op: 'note', id }); };
   d.addBlob = (id, bytes, noteId = 'n1') => { d.blobs.set(id, { id, noteId, kind: 'audio', name: 'memo_01', type: 'audio/webm', blob: new Blob([bytes], { type: 'audio/webm' }), duration: 2, createdAt: 1 }); d.outbox.push({ seq: ++d.seq, op: 'blob', id }); };
   d.delBlobNow = (id) => { d.blobs.delete(id); d.outbox.push({ seq: ++d.seq, op: 'blob-delete', id }); };
-  d.sync = (repo, opts = {}) => syncAll({ local: d.api, gh: repo.client(), now: () => '2026-12-01T00:00:00Z', ...opts });
+  d.sync = (repo, opts = {}) => syncAll({ local: d.api, gh: repo.client(), now: () => '2026-12-01T00:00:00Z', wait: 0, ...opts });
   return d;
 }
 
@@ -183,6 +190,51 @@ test('the branch moving mid-run (another device pushed) is retried, not lost', a
     assert.equal(d.notes.get('n1').text, 'a2');
     assert.equal(d.notes.get('n9').text, 'new on b');
   }
+});
+
+test('ping-pong: a stale read of the branch never pushes an older version back (laptop version wins on both)', async () => {
+  const repo = fakeRepo();
+  const laptop = device('laptop'), phone = device('phone');
+  laptop.note('n1', { title: 'Maiden', text: 'start' }, 1);
+  await laptop.sync(repo); await phone.sync(repo);
+  phone.edit('n1', { text: '22:08-' }, 100); await phone.sync(repo);            // phone's (older) version
+  const old = repo.head;
+  await laptop.sync(repo);
+  laptop.edit('n1', { text: '22:08-22: -> At the end of the day' }, 119); await laptop.sync(repo); // laptop's (newer) version
+  // the next laptop run reads the old branch once (and has something of its own to send), then the real one
+  laptop.note('n2', { text: 'other' }, 120);
+  repo.staleHeads = [old];
+  await laptop.sync(repo, { wait: 0 });
+  await phone.sync(repo); await laptop.sync(repo); await phone.sync(repo);
+  for (const d of [laptop, phone]) assert.equal(d.notes.get('n1').text, '22:08-22: -> At the end of the day', d.name);
+  assert.equal(laptop.notes.size, 2, 'no "(other version)" copies');
+  assert.equal(phone.notes.size, 2);
+  const before = repo.commitsMade;
+  await laptop.sync(repo); await phone.sync(repo);
+  assert.equal(repo.commitsMade, before, 'settled: no more Sync commits');
+});
+
+test('a stale read with nothing to send does not roll the note back on this device', async () => {
+  const repo = fakeRepo();
+  const a = device('a');
+  a.note('n1', { text: 'v1' }, 1); await a.sync(repo);
+  const old = repo.head;
+  a.edit('n1', { text: 'v2' }, 2); await a.sync(repo);
+  repo.staleHeads = [old];
+  await a.sync(repo, { wait: 0 });
+  assert.equal(a.notes.get('n1').text, 'v2');
+});
+
+test('a retried run does not treat a note it pulled on the first try as an edit made here', async () => {
+  const repo = fakeRepo();
+  const a = device('a'), b = device('b');
+  a.note('n1', { text: 'v0' }, 1); await a.sync(repo); await b.sync(repo);
+  b.edit('n1', { text: 'v1' }, 10); await b.sync(repo);
+  a.note('n2', { text: 'mine' }, 11);
+  repo.beforeMove = async () => { b.edit('n1', { text: 'v2' }, 20); await b.sync(repo); }; // b edits again while a commits
+  await a.sync(repo);
+  assert.equal(a.notes.get('n1').text, 'v2');
+  assert.ok(![...a.notes.values()].some((n) => /other version/.test(n.title)), 'no conflict copy: a never edited n1');
 });
 
 test('outbox rows added during a run stay queued; acknowledged ones are cleared', async () => {

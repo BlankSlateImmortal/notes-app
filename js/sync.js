@@ -49,7 +49,7 @@ const sameNote = async (a, b) => (await gitSha(packNote(a))) === (await gitSha(p
  * fails to download does not fail the run: it is simply fetched again next time.
  * Throws an Error with a plain message when it cannot sync (repo public, bad token, ...).
  */
-export async function syncAll({ local, gh, onProgress = () => {}, online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), now = () => new Date().toISOString(), tries = 3 } = {}) {
+export async function syncAll({ local, gh, onProgress = () => {}, online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), now = () => new Date().toISOString(), tries = 3, wait = 1500 } = {}) {
   local = local || await dbLocal();
   const cfg = await local.config();
   if (!isSetUp(cfg)) return { status: 'off' };
@@ -67,18 +67,31 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
     await local.setBackups(all.slice(0, BACKUPS_KEPT));
   };
   
+  // Notes this run has already written here (path -> the repo version taken). The saved state only moves when a run finishes, so
+  // without this a retry would see a pulled note as an edit made on this device and push it back: the ping-pong bug (2026-12-02).
+  const pulledThisRun = {};
+  const pause = (ms) => (ms > 0 ? new Promise((res) => setTimeout(res, ms)) : null);
+
   try {
     const info = await gh.repoInfo();
     if (!info.private) throw new Error('That repo is public. Notes only sync to a private repo; make it private on GitHub first.');
     const branch = info.branch;
 
     for (let attempt = 0; attempt < tries; attempt++) {
+      if (attempt) await pause(wait * attempt);
       const run = { status: 'synced', pulled: 0, pushed: 0, conflicts: 0, blobsUp: 0, blobsDown: 0, blobsFailed: 0 };
       let head = await gh.head(branch);
       if (!head) { await gh.seed(branch); head = await gh.head(branch); }
-      const { treeSha, files } = await gh.tree(head);
       const state = (await local.getState()) || { files: {}, blobKnown: [] };
-      const base = state.files || {};
+      // GitHub can answer a ref read from a replica that hasn't seen the latest push yet. A branch older than the one this device
+      // last saw is that lag: merging against it would undo newer notes, so look again instead.
+      if (state.head && head !== state.head && gh.compare) {
+        let rel = null;
+        try { rel = await gh.compare(state.head, head); } catch { /* history rewritten or compare unavailable: trust the read */ }
+        if (rel === 'behind') continue;
+      }
+      const { treeSha, files } = await gh.tree(head);
+      const base = { ...(state.files || {}), ...pulledThisRun };
       const outbox = await local.outbox();
       const maxSeq = outbox.reduce((m, r) => Math.max(m, r.seq), 0);
       const deletedLocally = new Set(outbox.filter((r) => r.op === 'blob-delete').map((r) => r.id));
@@ -109,7 +122,7 @@ export async function syncAll({ local, gh, onProgress = () => {}, online = () =>
         if (r.take === 'remote') {
           // an edit made while this run was going wins the race: leave it for the next run
           const now2 = (await local.notes()).find((n) => n.id === id) || null;
-          if ((l ? lSha : null) === (now2 ? await gitSha(packNote(now2)) : null)) { if (l) await keepOld(l); await local.putNote(remote); run.pulled++; }
+          if ((l ? lSha : null) === (now2 ? await gitSha(packNote(now2)) : null)) { if (l) await keepOld(l); await local.putNote(remote); pulledThisRun[path] = remoteSha; run.pulled++; }
         } else if (r.take === 'local') {
           changes[path] = lBytes; run.pushed++;
         }

@@ -51,7 +51,12 @@ import { textToBytes } from '../js/sync-gh.js';
 function fakeKvRepo() {
   const r = { commits: {}, head: null, blobs: new Map(), n: 0 };
   r.gh = {
-    async head() { return r.head; },
+    async head() { if (r.staleHeads?.length) return r.staleHeads.shift(); return r.head; },
+    async compare(base, head) {
+      const up = (c) => { const s = []; for (let x = c; x; x = r.commits[x]?.parent) s.push(x); return s; };
+      if (base === head) return 'identical';
+      return up(head).includes(base) ? 'ahead' : up(base).includes(head) ? 'behind' : 'diverged';
+    },
     async tree(c) { return c ? { treeSha: 't' + c, files: { ...r.commits[c].files } } : { treeSha: null, files: {} }; },
     async blob(sha) { return r.blobs.get(sha); },
     async commit(parent, _t, changes) {
@@ -59,7 +64,11 @@ function fakeKvRepo() {
       for (const [p, bytes] of Object.entries(changes)) { const s = await gitSha(bytes); r.blobs.set(s, bytes); files[p] = s; }
       const id = 'c' + (++r.n); r.commits[id] = { files, parent }; return id;
     },
-    async moveBranch(_b, sha) { r.head = sha; return { ok: true }; },
+    async moveBranch(_b, sha) {
+      if (r.beforeMove) { const f = r.beforeMove; r.beforeMove = null; await f(); }
+      if (r.commits[sha].parent !== r.head) return { conflict: true };
+      r.head = sha; return { ok: true };
+    },
   };
   return r;
 }
@@ -106,4 +115,33 @@ test('kv run: a second run with no change makes no commit', async () => {
   const r = await syncKv({ gh: repo.gh, branch: 'main', source: a.src, now: () => 'x' });
   assert.equal(repo.head, head);
   assert.equal(r.pushed, 0);
+});
+
+const run = (repo, d) => syncKv({ gh: repo.gh, branch: 'main', source: d.src, now: () => 'x', wait: 0 });
+
+test('kv run: a stale read of the branch never rolls a value back or pushes it back', async () => {
+  const repo = fakeKvRepo();
+  const a = device('a'), b = device('b');
+  a.set('k', 'v1', '2026-12-01T00:00:00Z'); await run(repo, a); await run(repo, b);
+  const old = repo.head;
+  a.set('k', 'v2', '2026-12-02T00:00:00Z'); await run(repo, a);
+  a.set('other', 'x', '2026-12-02T01:00:00Z');
+  repo.staleHeads = [old];
+  await run(repo, a);
+  await run(repo, b); await run(repo, a);
+  assert.equal(a.keys.k.value, 'v2'); assert.equal(b.keys.k.value, 'v2');
+});
+
+test('kv run: a retry after a pull does not push the pulled value back', async () => {
+  const repo = fakeKvRepo();
+  const a = device('a'), b = device('b');
+  a.set('k', 'v0', '2026-12-01T00:00:00Z'); await run(repo, a); await run(repo, b);
+  b.set('k', 'v1', '2026-12-01T01:00:00Z'); await run(repo, b);
+  a.set('mine', 'm', '2026-12-01T02:00:00Z');
+  repo.beforeMove = async () => { b.set('k', 'v2', '2026-12-01T03:00:00Z'); await run(repo, b); };
+  const r = await run(repo, a);
+  assert.equal(a.keys.k.value, 'v2');
+  assert.equal(r.backups.length, 0, 'a never edited k, so nothing clashed');
+  await run(repo, b);
+  assert.equal(b.keys.mine.value, 'm');
 });

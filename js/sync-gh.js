@@ -110,6 +110,13 @@ export function client(cfg, f = (...a) => fetch(...a)) {
       return c.sha;
     },
 
+    /** How `head` relates to `base`: 'ahead' | 'behind' | 'identical' | 'diverged' (GitHub's compare). Used to spot a stale ref read. */
+    async compare(base, head) {
+      const res = await call('GET', `/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}?per_page=1`);
+      if (!res.ok) throw new GhError(explain(res.status), res.status);
+      return (await res.json()).status;
+    },
+
     /**
      * Point the branch at `commitSha`. Returns { ok: true } or { conflict: true } when it is not a fast-forward (somebody
      * pushed in between), so the caller pulls again and retries. First commit in an empty repo creates the ref.

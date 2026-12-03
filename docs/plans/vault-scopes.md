@@ -11,7 +11,8 @@ a mockup says otherwise. Nothing here is built yet.
 corkboard, **M4 turntable** for Music; M1 rejected, M2 and M3 superseded by M4). Built: Writing room + canvas, TV/Movies watch lists
 with lookup, YouTube production desk with the corkboard, Music library on the turntable with the studio as its own section.
 **Left: 2.4 Media sync** (per-file commits, persistent storage, phone download-on-play). For now MP3s over 100 MB are refused at import.
-Prerequisite still open: the sync ping-pong bug (one note flips between two devices) is fixed first. Q4 (phone storage) parked until 2.4.
+Prerequisite done (2026-12-03): the sync ping-pong bug is fixed (see Tweak log). Q4 decided: **fetch on play** on phones. 2.4 is
+ready for a Sonnet session.
 
 ## Purpose (user, 2026-12-01)
 
@@ -113,7 +114,8 @@ title and picking what to keep.
 2. **Music look: unique.** Not a Spotify copy and not just the DAW look reused; the 0.2 mockup proposes something of its own that still
    browses like Spotify.
 3. **TV shows:** the same scored list as Movies, built later (after Movies).
-4. **Phone storage (every MP3 everywhere vs fetch on play):** parked; decide before 2.4.
+4. **Phone storage (every MP3 everywhere vs fetch on play):** **fetch on play** (user, 2026-12-03): a phone downloads a song's MP3
+   the first time it is played and keeps it; laptops keep every file.
 5. **Movie scores:** one decimal (e.g. 7.3).
 
 ## Tweak log
@@ -128,3 +130,8 @@ title and picking what to keep.
 - 2026-12-03: picks made; M3 (Spotify-style captions) then M4 (turntable) drawn, M4 picked. Built 1.1–1.6 (Writing room + canvas, watch
   lists + lookup), 3.1–3.2 (YouTube desk + corkboard), 2.1–2.3 + 2.5 (Music library: track and crate notes, ID3 import, links, Spotify
   liked songs and playlists, LRCLIB synced lyrics cached in the note, YouTube video, liner notes, moments, moods). 2.4 still open.
+- 2026-12-03: ping-pong bug fixed (Opus). Cause: a sync run that pulled a note and then lost the commit race retried with the old saved
+  base, so the pulled note looked like a local edit and was pushed back; a lagging ref read (GitHub replica) made it push an OLDER
+  version. Fix in js/sync.js and js/sync-kv.js (Epitaph uses it): notes pulled in a run count as synced for its retries, and a branch
+  read that is behind the last one seen (GitHub compare) is retried after a pause. Tests reproduce both. The data repo already held the
+  laptop version (user's pick); its "(other version)" copy was already deleted. Q4: fetch on play.

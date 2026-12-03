@@ -50,21 +50,39 @@ export function mergeKv({ local, remote, base }) {
  * One run against the private repo. `source`: { file, read() -> {key: {value, at}}, write(key, value, at), base() / saveBase(obj) }.
  * `gh` is a js/sync-gh.js client. Returns { pushed, pulled, backups } and throws a plain Error on failure.
  */
-export async function syncKv({ gh, branch, source, now = () => new Date().toISOString() }) {
-  const head = await gh.head(branch);
-  const { treeSha, files } = await gh.tree(head);
-  const remote = files[source.file] ? unpackKv(await gh.blob(files[source.file])) : {};
-  const local = await source.read();
-  const base = (await source.base()) || {};
-  const m = mergeKv({ local, remote, base });
-  for (const k of m.takeRemote) await source.write(k, m.keys[k].value, m.keys[k].at);
-  const lines = m.keys;
-  if (m.pushLocal.length) {
-    const bytes = packKv(lines);
-    const sha = await gh.commit(head, treeSha, { [source.file]: bytes }, `Sync ${source.file} ${now()}`);
-    const moved = await gh.moveBranch(branch, sha, true);
-    if (moved.conflict) throw new Error('The data repo changed while syncing; try again.');
+export async function syncKv({ gh, branch, source, now = () => new Date().toISOString(), tries = 3, wait = 1500 }) {
+  const pause = (ms) => (ms > 0 ? new Promise((res) => setTimeout(res, ms)) : null);
+  for (let attempt = 0; attempt < tries; attempt++) {
+    if (attempt) await pause(wait * attempt);
+    const base = (await source.base()) || {};
+    const head = await gh.head(branch);
+    // A ref read can lag a push (GitHub replicas). A branch older than the one last synced would roll values back: look again.
+    if (base.__head && head !== base.__head && gh.compare) {
+      let rel = null;
+      try { rel = await gh.compare(base.__head, head); } catch { /* compare unavailable: trust the read */ }
+      if (rel === 'behind') continue;
+    }
+    const { treeSha, files } = await gh.tree(head);
+    const remote = files[source.file] ? unpackKv(await gh.blob(files[source.file])) : {};
+    const local = await source.read();
+    const m = mergeKv({ local, remote, base });
+    for (const k of m.takeRemote) await source.write(k, m.keys[k].value, m.keys[k].at);
+    const lines = m.keys;
+    let newHead = head;
+    if (m.pushLocal.length) {
+      const bytes = packKv(lines);
+      const sha = await gh.commit(head, treeSha, { [source.file]: bytes }, `Sync ${source.file} ${now()}`);
+      const moved = await gh.moveBranch(branch, sha, true);
+      if (moved.conflict) {
+        // values just pulled are now this device's copy: record them as synced, or the retry would push them back as edits
+        const pulled = Object.fromEntries(m.takeRemote.map((k) => [k, JSON.stringify(m.keys[k].value)]));
+        if (m.takeRemote.length) await source.saveBase({ ...base, ...pulled });
+        continue;
+      }
+      newHead = sha;
+    }
+    await source.saveBase({ ...Object.fromEntries(Object.entries(lines).map(([k, v]) => [k, JSON.stringify(v.value)])), __head: newHead });
+    return { pushed: m.pushLocal.length, pulled: m.takeRemote.length, backups: m.backups };
   }
-  await source.saveBase(Object.fromEntries(Object.entries(lines).map(([k, v]) => [k, JSON.stringify(v.value)])));
-  return { pushed: m.pushLocal.length, pulled: m.takeRemote.length, backups: m.backups };
+  throw new Error('The data repo changed while syncing; try again.');
 }
