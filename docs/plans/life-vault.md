@@ -16,7 +16,9 @@ features, and adds **automatic time tracking** so work is recorded without loggi
 - Step 0.1's mockup is now the CRT computer (Opus), in the space home's black-and-white look.
 - 0.1 mockup published 2026-12-03 (board 9.0 H3 on the space-home canvas): line-art CRT TV; power-on beam; channel knob +
   list (00 Today, 01 Food, 02 Training, 03 Money, 04 Practice); static between channels; a prompt that tunes by name; one channel
-  off the dial (School's Edit) reached only by a typed command; phosphor white/amber/green. Awaiting the user's verdict.
+  off the dial (School's Edit) reached only by a typed command; phosphor white/amber/green.
+- 2026-12-03 verdict: screens and all three phosphor colours kept (so the colour stays a choice); the realistic TV frame rejected.
+  Board 9.1 H3b offers stylised frames around the same screens: Slab, Glass, Terminal. Awaiting the pick.
 
 ## Status (2026-12-01)
 
