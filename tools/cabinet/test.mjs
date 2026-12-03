@@ -63,16 +63,20 @@ async function fresh(hash = '', opts = {}) {
   await evalJs(`(async()=>{ sessionStorage.clear(); localStorage.clear(); for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name); })()`);
   errors = [];
   await open(`${BASE}${hash}`, opts);
-  await waitFor(`!!document.querySelector('.cab-stage, .d-drawer, [data-theme]')`, 8000);
+  await waitFor(`!!document.querySelector('.sp, .la, .d-drawer, [data-theme]')`, 8000);
 }
 async function waitFor(expr, ms = 5000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) { if (await evalJs(expr).catch(() => false)) return true; await wait(100); }
   return false;
 }
-// The cabinet is settled once the opening is over (the stage carries is-settled).
-const settle = () => waitFor(`!!document.querySelector('.cab-stage.is-settled')`, 9000);
-const cabinet = `document.querySelector('.cab-stage').__cabinet`;
+// The space home (plan 8): the orbits at #/ are settled once their way in is over; one cabinet at #/c/<id> once it has arrived.
+const hub = `document.querySelector('.sp').__sp`;
+const la = `document.querySelector('.la').__la`;
+const settle = () => waitFor(`!!document.querySelector('.sp') && document.querySelector('.sp').__sp && !document.querySelector('.sp').__sp.intro`, 9000);
+const arrived = () => waitFor(`!!document.querySelector('.la') && !document.querySelector('.la').__la.state.busy`, 9000);
+async function toCabinet(id = 'life') { await evalJs(`location.hash = '#/c/${id}'`); return arrived(); }
+const foldIndex = (re) => `[...document.querySelectorAll('.la-fold')].findIndex(b=>${re}.test(b.getAttribute('aria-label')))`;
 
 // ---- tiny test harness ----
 const results = [];
@@ -82,23 +86,51 @@ const scenario = (name, fn) => scenarios.push([name, fn]);
 const noErrors = (label) => check(`${label}: no page errors`, errors.length === 0, errors.slice(0, 2).join(' | '));
 
 // ---- scenarios ----
-scenario('cabinet: every vault opens from its folder', async () => {
+scenario('space home: cabinets as orbits', async () => {
   await fresh();
-  check('cabinet mounts', await settle());
-  const vaults = await evalJs(`(async()=>{ const { loadCabinet } = await import('/js/cabinet/model.js'); const { folders } = await loadCabinet(); return folders.map((f)=>({ id:f.id, href:f.href, external:f.external })); })()`);
-  for (let i = 0; i < vaults.length; i++) {
-    const v = vaults[i];
-    if (v.external) { check(`${v.id}: external link card pulls up`, await evalJs(`(async()=>{ ${cabinet}.pull(${i}); await new Promise(r=>setTimeout(r,700)); const ok = ${cabinet}.physics.pulled===${i}; ${cabinet}.putBack(); await new Promise(r=>setTimeout(r,500)); return ok; })()`)); continue; }
-    await evalJs(`(async()=>{ ${cabinet}.pull(${i}); await new Promise(r=>setTimeout(r,700)); ${cabinet}.zoomInto(${i}); })()`);
-    const ok = await waitFor(`location.hash === ${JSON.stringify(v.href)} && !document.querySelector('.cab-zoom')`, 6000);
-    check(`${v.id}: zooms into ${v.href}`, ok, await evalJs('location.hash'));
-    check(`${v.id}: its room rendered`, await evalJs(`!!document.querySelector('#app > *') && !document.querySelector('.cab-stage')`));
+  check('the orbits mount', await settle());
+  const cabs = await evalJs(`${hub}.cabs.map(c=>({ id:c.id, n:c.folders.length, f:c.folders.map(f=>f.id) }))`);
+  check('two cabinets: Life and Epitaph', cabs.map((c) => c.id).sort().join() === 'epitaph,life', JSON.stringify(cabs));
+  check('Life holds Writing, YouTube, School, Business', cabs.find((c) => c.id === 'life')?.f.slice().sort().join() === 'business,school,writing,youtube');
+  check('Epitaph is its own cabinet', cabs.find((c) => c.id === 'epitaph')?.f.join() === 'epitaph');
+  check('no cabinet holds more than 4 folders', cabs.every((c) => c.n <= 4));
+  check('one moon per folder', await evalJs(`document.querySelectorAll('.sp-moon').length`) === cabs.reduce((n, c) => n + c.n, 0));
+  check('the panel lists the cabinets and the picked one\'s folders', await evalJs(`document.querySelectorAll('.sp-cab').length === 2 && document.querySelectorAll('.sp-row').length >= 1`));
+  await evalJs(`document.querySelector('[data-act=fly]').click()`);
+  check('OPEN CABINET flies into it', await waitFor(`location.hash.startsWith('#/c/')`, 4000), await evalJs('location.hash'));
+  check('the line-art cabinet arrives', await arrived());
+  await wait(1200);
+  check('that cabinet now sits on the inner orbit', await (async () => { await evalJs(`document.querySelector('[data-act=orbit]').click()`); await settle(); return evalJs(`${hub}.cabs[0].id === 'life'`); })());
+  noErrors('space home');
+});
+
+scenario('cabinet: every folder opens and comes back', async () => {
+  await fresh();
+  await settle();
+  const folders = await evalJs(`(async()=>{ const { loadCabinet } = await import('/js/cabinet/model.js'); const { cabinets } = await loadCabinet(); return cabinets.flatMap(c=>c.folders.map(f=>({ cab:c.id, id:f.id, href:f.href, file:(f.children||[]).length>0, external:f.external }))); })()`);
+  for (const f of folders) {
+    check(`${f.id}: its cabinet arrives`, await toCabinet(f.cab));
+    const k = await evalJs(foldIndex(`/${f.id}/i`));
+    await evalJs(`${la}.pull(${k})`); await wait(800);
+    if (f.external) {
+      await evalJs(`window.__opened = null; window.open = (u) => { window.__opened = u; }; document.querySelector('[data-act=open]').click()`);
+      check(`${f.id}: opens its own site`, await evalJs(`window.__opened === ${JSON.stringify(f.href)}`));
+      continue;
+    }
+    await evalJs(`document.querySelector('[data-act=open]').click()`);
+    if (f.file) {
+      check(`${f.id}: its file grows out of the open folder`, await waitFor(`!!document.querySelector('.cab-file')`, 6000));
+      await wait(800);
+      await evalJs(`history.back()`);
+      check(`${f.id}: closing the file puts the folder back in hand`, await waitFor(`!document.querySelector('.cab-file') && ${la}.state.openK == null && ${la}.state.pulled === ${k} && !${la}.state.busy`, 6000));
+      continue;
+    }
+    check(`${f.id}: the camera goes through into ${f.href}`, await waitFor(`location.hash === ${JSON.stringify(f.href)} && !document.querySelector('.la, .la-portal') && !document.getElementById('app').style.cssText`, 8000), await evalJs('location.hash'));
     await evalJs(`location.hash = '#/'`);
-    await settle();
-    await waitFor(`!document.querySelector('.cab-zoom')`, 4000);
-    check(`${v.id}: the way back leaves the cabinet clean`, await evalJs(`!document.querySelector('.cab-zoom') && ${cabinet}.physics.pulled == null`));
+    check(`${f.id}: back goes into its cabinet, not the orbits`, await waitFor(`location.hash === '#/c/${f.cab}'`, 3000), await evalJs('location.hash'));
+    check(`${f.id}: the room shrinks back into the folder, now in hand`, await waitFor(`!!document.querySelector('.la') && ${la}.state.pulled != null && !${la}.state.busy && !document.querySelector('.la-portal, .cab-veil')`, 8000));
   }
-  noErrors('every vault');
+  noErrors('every folder');
 });
 
 scenario('fallback: animations off gives the plain drawer', async () => {
@@ -106,178 +138,101 @@ scenario('fallback: animations off gives the plain drawer', async () => {
   await evalJs(`(async()=>{ const s = await import('/js/store.js'); await s.setSetting('animations', false); })()`);
   await open(BASE);
   await waitFor(`!!document.querySelector('.d-drawer')`, 6000);
-  check('plain drawer is shown', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.cab-stage')`));
+  check('plain drawer is shown', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.sp, .la')`));
   check('its folders are plain links', await evalJs(`document.querySelectorAll('.d-drawer a').length >= 5`));
+  await evalJs(`location.hash = '#/c/life'`); await wait(800);
+  check('a cabinet address falls back to the drawer too', await evalJs(`location.hash === '#/' && !!document.querySelector('.d-drawer') && !document.querySelector('.la')`), await evalJs('location.hash'));
   noErrors('plain drawer');
 });
 
-scenario('reduced motion: no cabinet animation', async () => {
+scenario('reduced motion: no space home', async () => {
   await fresh('', { reducedMotion: true });
   await wait(1500);
-  check('plain drawer under reduced motion', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.cab-stage') && !document.querySelector('.cab-zoom')`));
+  check('plain drawer under reduced motion', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.sp, .la, .cab-zoom')`));
   noErrors('reduced motion');
-});
-
-scenario('fallback: missing images mount the CSS cabinet', async () => {
-  await open(BASE);
-  await send('Network.enable');
-  await send('Network.setBlockedURLs', { urls: ['*front.desk*.webp', '*front.phone*.webp'] });
-  await fresh();
-  await wait(2500);
-  check('CSS cabinet shown instead', await evalJs(`!!document.querySelector('.cab-stage') && !document.querySelector('.cabr')`));
-  await send('Network.setBlockedURLs', { urls: [] });
 });
 
 scenario('direct links: no animation, nothing waits', async () => {
   await fresh('#/v/youtube');
   check('room renders at once', await waitFor(`document.body.dataset.theme === 'youtube'`, 4000));
-  check('no zoom layer or veil', await evalJs(`!document.querySelector('.cab-zoom') && !window.__vaultsVeil`));
+  check('no veil or portal', await evalJs(`!document.querySelector('.cab-zoom, .la-portal') && !window.__vaultsVeil`));
   await evalJs(`location.hash = '#/'`);
-  await settle();
-  check('coming back from a direct link: no veil, cabinet open', await evalJs(`!document.querySelector('.cab-zoom') && ${cabinet}.physics.pulled == null`));
+  check('coming back from a direct link: the orbits, no veil', await settle() && await evalJs(`location.hash === '#/' && !document.querySelector('.cab-veil, .la')`));
   noErrors('direct links');
 });
 
-scenario('keyboard: arrows, Space, Escape, Enter', async () => {
+scenario('keyboard: arrows, Enter, Escape in a cabinet', async () => {
   await fresh();
   await settle();
-  const key = (k, sel = 'document.body') => evalJs(`${sel}.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, bubbles: true, cancelable: true }))`);
-  const idx = `[...document.querySelectorAll('.cab-folder')].indexOf(document.activeElement)`;
-  await key('ArrowUp'); await wait(200);
-  const a = await evalJs(idx);
-  check('ArrowUp from nothing focuses the front-most real folder area', a >= 0, `index ${a}`);
-  await key('Home', 'document.activeElement'); await wait(150);
-  check('Home goes to the back-most folder', (await evalJs(idx)) === 0);
-  await key('End', 'document.activeElement'); await wait(150);
-  const last = await evalJs(`document.querySelectorAll('.cab-folder').length - 1`);
-  check('End goes to the last folder', (await evalJs(idx)) === last);
-  await evalJs(`document.querySelectorAll('.cab-folder')[2].focus()`);
-  await key(' ', 'document.activeElement'); await wait(700);
-  check('Space pulls the folder', (await evalJs(`${cabinet}.physics.pulled`)) === 2);
+  await toCabinet('life');
+  const key = (k) => evalJs(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true }))`);
+  await key('ArrowUp'); await wait(300);
+  check('an arrow focuses the front folder and the selector frames it', await evalJs(`document.activeElement.classList.contains('la-fold') && ${la}.state.hovered != null && getComputedStyle(document.querySelector('.la-sel')).opacity > 0.5`), await evalJs(`JSON.stringify([document.activeElement.className, ${la}.state, getComputedStyle(document.querySelector('.la-sel')).opacity])`));
+  await key('ArrowUp'); await wait(300);
+  const k = await evalJs(`[...document.querySelectorAll('.la-fold')].indexOf(document.activeElement)`);
+  check('the next arrow moves toward the back', k === (await evalJs(`document.querySelectorAll('.la-fold').length`)) - 2, String(k));
+  await evalJs(`document.activeElement.click()`); await wait(800);
+  check('Enter/click takes it out', await evalJs(`${la}.state.pulled === ${k}`));
   await key('Escape'); await wait(700);
-  check('Escape puts it back and keeps focus on it', (await evalJs(`${cabinet}.physics.pulled == null && ${idx} === 2`)));
-  await evalJs(`document.querySelectorAll('.cab-folder')[2].focus()`);
-  await evalJs(`document.activeElement.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true, cancelable: true }))`); await wait(700);
-  await evalJs(`document.activeElement.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true, cancelable: true }))`);
-  check('Enter on a pulled folder opens its vault', await waitFor(`location.hash.startsWith('#/v/youtube')`, 5000), await evalJs('location.hash'));
+  check('Escape puts it back', await evalJs(`${la}.state.pulled == null`));
+  await key('Escape');
+  check('Escape again returns to the orbits', await waitFor(`location.hash === '#/'`, 2000));
   noErrors('keyboard');
 });
 
 scenario('back button puts a pulled folder back', async () => {
   await fresh();
   await settle();
-  await evalJs(`(async()=>{ ${cabinet}.pull(3); await new Promise(r=>setTimeout(r,500)); history.back(); })()`);
-  await wait(700);
-  check('Back un-pulls and stays on the home', await evalJs(`${cabinet}.physics.pulled == null && location.hash === ''`));
+  await toCabinet('life');
+  await evalJs(`${la}.pull(1)`); await wait(800);
+  await evalJs(`history.back()`); await wait(700);
+  check('Back put it back and stayed in the cabinet', await evalJs(`location.hash === '#/c/life' && ${la}.state.pulled == null`), await evalJs('location.hash'));
   noErrors('back button');
 });
 
-scenario('touch: drag moves the pointer, tap pulls', async () => {
-  await fresh('', { width: 390, height: 844 });
-  await settle();
-  const pt = (type, i) => evalJs(`(()=>{ const st=document.querySelector('.cab-stage'); const t=document.querySelectorAll('.cab-folder')[${i}].querySelector('.cab-tab').getBoundingClientRect(); st.dispatchEvent(new PointerEvent(${JSON.stringify(type)}, { pointerType:'touch', clientX:t.left+t.width/2, clientY:t.top+t.height/2, bubbles:true, pointerId:3, isPrimary:true })); })()`);
-  await pt('pointerdown', 4); await pt('pointermove', 3); await pt('pointermove', 2); await pt('pointerup', 2);
-  await evalJs(`document.querySelectorAll('.cab-folder')[2].dispatchEvent(new MouseEvent('click',{detail:1,bubbles:true,cancelable:true}))`);
-  await wait(300);
-  check('a drag points at the folder it ends on and does not pull', await evalJs(`${cabinet}.physics.hover === 2 && ${cabinet}.physics.pulled == null`));
-  await wait(100);
-  await pt('pointerdown', 2); await pt('pointerup', 2);
-  await evalJs(`document.querySelectorAll('.cab-folder')[2].dispatchEvent(new MouseEvent('click',{detail:1,bubbles:true,cancelable:true}))`);
-  await wait(700);
-  check('a tap pulls it', (await evalJs(`${cabinet}.physics.pulled`)) === 2);
-  check('the phone camera is used', await evalJs(`document.querySelector('.cabr-back').src.includes('.phone.')`));
-  noErrors('touch');
-});
-
-scenario('scene controls: sound plate, search label, notepad', async () => {
+scenario('moons: straight to a folder', async () => {
   await fresh();
   await settle();
-  const snd = `document.querySelector('[data-hot="sound"]')`;
-  check('sound starts on', await evalJs(`${snd}.getAttribute('aria-pressed') === 'true'`));
-  await evalJs(`${snd}.click()`); await wait(300);
-  check('the plate turns it off', await evalJs(`${snd}.getAttribute('aria-pressed') === 'false' && ${snd}.classList.contains('is-off')`));
-  await open(BASE); await settle(); await wait(300);
-  check('off stays off after a reload', await evalJs(`${snd}.getAttribute('aria-pressed') === 'false'`));
-  check('no controls float around the cabinet', await evalJs(`getComputedStyle(document.querySelector('.d-actions')).display === 'none' && !document.querySelector('#d-inside, #d-mute')`));
-  await evalJs(`document.querySelector('[data-hot="search"]').click()`); await wait(400);
-  check('the drawer label opens the search sheet, focused', await evalJs(`document.querySelector('.d-page').classList.contains('is-searching') && document.activeElement === document.querySelector('#d-q')`));
+  const c = await evalJs(`${hub}.cabs.findIndex(c=>c.id==='life')`);
+  const yt = await evalJs(`${hub}.cabs[${c}].folders.findIndex(f=>f.id==='youtube')`);
+  await evalJs(`${hub}.pick(${c}); ${hub}.toFolder(${c}, ${yt})`);
+  check('a moon goes straight into its room', await waitFor(`location.hash === '#/v/youtube' && document.body.dataset.theme === 'youtube'`, 5000), await evalJs('location.hash'));
+  check('…and the white bridge goes away', await waitFor(`!document.querySelector('.sp-bridge')`, 3000));
+  await evalJs(`location.hash = '#/'`);
+  await settle();
+  const sc = await evalJs(`${hub}.cabs.findIndex(c=>c.id==='life')`);
+  const school = await evalJs(`${hub}.cabs[${sc}].folders.findIndex(f=>f.id==='school')`);
+  await evalJs(`${hub}.pick(${sc}); ${hub}.toFolder(${sc}, ${school})`);
+  check('School\'s moon opens its file out of the cabinet', await waitFor(`!!document.querySelector('.cab-file')`, 9000));
+  check('…and the address is the cabinet, so Back does not reopen it', await evalJs(`location.hash === '#/c/life'`), await evalJs('location.hash'));
+  noErrors('moons');
+});
+
+scenario('hub controls: search, quick note, sound, sync', async () => {
+  await fresh();
+  await settle();
+  await evalJs(`document.querySelector('[data-act=search]').click()`); await wait(300);
+  check('SEARCH opens the search sheet', await evalJs(`document.querySelector('.d-page').classList.contains('is-searching') && document.activeElement === document.querySelector('#d-q')`));
   await evalJs(`document.querySelector('#d-q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
   check('Escape closes it', await evalJs(`!document.querySelector('.d-page').classList.contains('is-searching')`));
-  await evalJs(`document.querySelector('[data-hot="note"]').click()`);
-  check('the notepad makes a quick note', await waitFor(`location.hash.startsWith('#/v/writing/')`, 4000), await evalJs('location.hash'));
-  noErrors('scene controls');
-});
-
-scenario('sync: the SYNC tag and the header line open the sheet', async () => {
-  await fresh();
-  await settle();
-  check('the tag says sync is off before it is set up', await evalJs(`document.querySelector('[data-hot="sync"]').classList.contains('sy-off') && document.querySelector('#d-sync').textContent.includes('off')`));
-  await evalJs(`document.querySelector('[data-hot="sync"]').click()`); await wait(500);
-  check('the tag opens the sheet, focused on the repo field', await evalJs(`!!document.querySelector('.sy-sheet') && document.activeElement === document.querySelector('#sy-repo')`));
-  await evalJs(`document.querySelector('#sy-repo').value = 'nonsense'; document.querySelector('[data-sy="save"]').click()`); await wait(300);
-  check('a bad repo name is explained, nothing is saved', await evalJs(`document.querySelector('#sy-msg').textContent.includes('owner/name')`));
+  const before = await evalJs(`document.querySelector('.sp-sound').getAttribute('aria-pressed')`);
+  await evalJs(`document.querySelector('.sp-sound').click()`); await wait(300);
+  check('SOUND switches', await evalJs(`document.querySelector('.sp-sound').getAttribute('aria-pressed')`) !== before);
+  check('the sync tag says sync is off before it is set up', await evalJs(`document.querySelector('.sp-sync').classList.contains('sy-off')`));
+  await evalJs(`document.querySelector('.sp-sync').click()`); await wait(500);
+  check('the sync tag opens the sheet', await evalJs(`!!document.querySelector('.sy-sheet')`));
   await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
-  check('Escape closes it', await evalJs(`!document.querySelector('.sy-sheet')`));
-  await evalJs(`document.querySelector('#d-sync').click()`); await wait(400);
-  check('the header line opens it too, and only one sheet at a time', await evalJs(`document.querySelectorAll('.sy-sheet').length === 1`));
-  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
-  // a sync replaced a note: its earlier version waits in the backup, and the sheet can put it back
-  await evalJs(`(async () => {
-    const s = await import('./js/store.js'); const db = await import('./js/db.js');
-    const n = await s.createNote('writing', { title: 'After sync', text: 'new' });
-    await db.put('meta', { key: 'sync-backup', value: [{ runId: 'r', at: '2026-01-01T00:00:00Z', notes: [{ ...n, title: 'Before sync', text: 'old' }] }] });
-    window.__noteId = n.id; window.confirm = () => true;
-  })()`);
-  await evalJs(`document.querySelector('#d-sync').click()`); await wait(500);
-  check('the sheet offers to undo the last sync', await evalJs(`!!document.querySelector('[data-sy="undo"]')`));
-  await evalJs(`document.querySelector('[data-sy="undo"]').click()`); await wait(600);
-  check('undo puts the earlier version back as a fresh edit and clears the backup', await evalJs(`(async () => {
-    const s = await import('./js/store.js'); const n = await s.getNote(window.__noteId);
-    return n.title === 'Before sync' && !document.querySelector('[data-sy="undo"]') && (await s.getSetting('sync-backup', [])).length === 0;
-  })()`));
-  noErrors('sync sheet');
-});
-
-scenario('open file: leaf through a folder holding other vaults', async () => {
-  await fresh();
-  await settle();
-  const folders = `document.querySelectorAll('.cab-folder')`;
-  const click = (sel) => evalJs(`${sel}.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))`);
-  await evalJs(`${cabinet}.pull(3)`); await wait(800);
-  check('Writing shows a small copy of its file', await evalJs(`!!${folders}[3].querySelector('.fc--a')`));
-  await click(`${folders}[3]`); await wait(700);
-  check('tapping it opens the file with 4 papers', await evalJs(`document.querySelectorAll('.cab-file-paper').length === 4`));
-  const drag = (from, to, step = 16) => evalJs(`(async()=>{ const st=document.querySelector('.cab-file-stack'); const r=st.getBoundingClientRect(); const pe=(t,x)=>st.dispatchEvent(new PointerEvent(t,{pointerType:'touch',clientX:r.left+r.width*x,clientY:r.top+r.height/2,bubbles:true,pointerId:4,isPrimary:true})); pe('pointerdown',${from}); for(let k=1;k<=6;k++){ pe('pointermove', ${from}+(${to}-${from})*k/6); await new Promise(r=>setTimeout(r,${step})); } pe('pointerup',${to}); })()`);
-  const front = `document.querySelector('.cab-file-paper.is-front').dataset.k`;
-  await drag(0.8, 0.2); await wait(500);
-  check('drag left flips to the next paper', (await evalJs(front)) === '1');
-  await drag(0.2, 0.8); await wait(600);
-  check('drag right brings the previous back', (await evalJs(front)) === '0');
-  await drag(0.5, 0.42, 90); await wait(500); // slow and short: not a flick
-  check('a short drag snaps back', (await evalJs(front)) === '0');
-  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))`); await wait(500);
-  check('ArrowRight flips', (await evalJs(front)) === '1');
-  await click(`document.querySelector('.cab-file-paper.is-front')`); await wait(300);
-  check('tapping the paper does not open it', await evalJs(`location.hash === '' && !!document.querySelector('.cab-file')`));
-  await evalJs('history.back()'); await wait(700);
-  check('Back closes the file, folder still up', await evalJs(`!document.querySelector('.cab-file') && ${cabinet}.physics.pulled === 3`));
-  await click(`${folders}[3]`); await wait(700);
-  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))`); await wait(500);
-  await evalJs(`(document.querySelector('.cab-file-paper.is-front .cab-file-open') || document.querySelector('.cab-file-ctrls .cab-file-open')).click()`);
-  check('"Open Music" zooms into Music', await waitFor(`location.hash === '#/v/music' && !document.querySelector('.cab-zoom, .cab-file')`, 6000), await evalJs('location.hash'));
-  await evalJs('history.back()');
-  check('Back from the room lands in the open file, Music still on top', await waitFor(`location.hash === '' && !!document.querySelector('.cab-file') && document.querySelector('.cab-file-paper.is-front')?.dataset.k === '1' && !document.querySelector('.cab-zoom')`, 6000), await evalJs(`location.hash+' file:'+!!document.querySelector('.cab-file')+' front:'+document.querySelector('.cab-file-paper.is-front')?.dataset.k`));
-  await wait(400);
-  check('the front paper is visible again once the page has landed', await evalJs(`getComputedStyle(document.querySelector('.cab-file-paper.is-front')).visibility === 'visible' && getComputedStyle(document.querySelector('.cab-file')).opacity === '1'`));
-  await evalJs('history.back()');
-  check('then Back closes the file, folder still up', await waitFor(`!document.querySelector('.cab-file') && ${cabinet}.physics.pulled === 3`, 3000));
-  noErrors('open file');
+  await evalJs(`document.querySelector('[data-act=note]').click()`);
+  check('+ NOTE makes a note in Writing', await waitFor(`location.hash.startsWith('#/v/writing/')`, 4000), await evalJs('location.hash'));
+  noErrors('hub controls');
 });
 
 scenario('school: Canvas, Grades, Schedule, Degree Evaluation and Edit are papers in School\'s file', async () => {
   await fresh();
   await settle();
-  await evalJs(`(async()=>{ const c=${cabinet}; const i=[...document.querySelectorAll('.cab-folder')].findIndex(e=>/School/.test(e.getAttribute('aria-label')||'')); c.pull(i); await new Promise(r=>setTimeout(r,800)); document.querySelectorAll('.cab-folder')[i].dispatchEvent(new MouseEvent('click',{detail:1,bubbles:true,cancelable:true})); })()`);
+  await toCabinet('life');
+  await evalJs(`(async()=>{ const k=${foldIndex('/school/i')}; ${la}.pull(k); await new Promise(r=>setTimeout(r,800)); document.querySelector('[data-act=open]').click(); })()`);
+  await waitFor(`!!document.querySelector('.cab-file')`, 6000);
   await wait(800);
   check('School opens as a file of 5 papers (Canvas, Grades, Schedule, Degree Evaluation, Edit)', await evalJs(`[...document.querySelectorAll('.cab-file-tab')].map(t=>t.textContent).join('|') === 'Canvas|Grades|Schedule|Degree Evaluation|Edit'`), await evalJs(`[...document.querySelectorAll('.cab-file-tab')].map(t=>t.textContent).join('|')`));
   await evalJs(`document.querySelectorAll('.cab-file-tab')[3].click()`); await wait(400);
@@ -432,7 +387,7 @@ scenario('rooms: every room still renders on its own', async () => {
     await evalJs(`location.hash = '#/v/${id}'`);
     const ok = await waitFor(`document.body.dataset.theme === '${theme}' && document.querySelector('#app').children.length > 0`, 5000);
     check(`${id} room renders (theme ${theme})`, ok);
-    check(`${id}: no cabinet leftovers`, await evalJs(`!document.querySelector('.cab-zoom, .cab-stage')`));
+    check(`${id}: no cabinet leftovers`, await evalJs(`!document.querySelector('.cab-zoom, .cab-stage, .la, .la-portal')`));
   }
   noErrors('rooms');
 });

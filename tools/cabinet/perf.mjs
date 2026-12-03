@@ -1,4 +1,4 @@
-// Frame-timing check for the cabinet's animations (plan 7.2), desktop and a 4x-slowed CPU (a stand-in for a phone).
+// Frame-timing check for the space home's animations (plans 7.2, 8.7), desktop and a 4x-slowed CPU (a stand-in for a phone).
 // Same server/CDP setup as test.mjs. Needs chromium on PATH; Node 22+ (global WebSocket, fetch).
 //   node tools/cabinet/test.mjs            run everything
 //   node tools/cabinet/test.mjs keyboard   only scenarios whose name contains "keyboard"
@@ -63,17 +63,15 @@ async function fresh(hash = '', opts = {}) {
   await evalJs(`(async()=>{ sessionStorage.clear(); localStorage.clear(); for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name); })()`);
   errors = [];
   await open(`${BASE}${hash}`, opts);
-  await waitFor(`!!document.querySelector('.cab-stage, .d-drawer, [data-theme]')`, 8000);
+  await waitFor(`!!document.querySelector('.sp, .la, .d-drawer, [data-theme]')`, 8000);
 }
 async function waitFor(expr, ms = 5000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) { if (await evalJs(expr).catch(() => false)) return true; await wait(100); }
   return false;
 }
-// The cabinet is settled once the opening is over (the stage carries is-settled).
-const settle = () => waitFor(`!!document.querySelector('.cab-stage.is-settled')`, 9000);
-const cabinet = `document.querySelector('.cab-stage').__cabinet`;
-
+const settle = () => waitFor(`!!document.querySelector('.sp') && document.querySelector('.sp').__sp && !document.querySelector('.sp').__sp.intro`, 9000);
+const arrived = () => waitFor(`!!document.querySelector('.la') && !document.querySelector('.la').__la.state.busy`, 9000);
 
 // Sample frame intervals with rAF while `action` runs for `ms`, in the page.
 async function frames(action, ms) {
@@ -89,14 +87,18 @@ for (const [label, rate, w, h] of [['desktop', 1, 1280, 900], ['phone (4x slower
   if (process.env.PRELOAD) { await evalJs(`Promise.all(["400 21px 'Pixelify Sans'","700 18px 'Silkscreen'","500 21px 'Barlow'","700 22px 'Barlow Condensed'","400 19px 'IBM Plex Mono'","700 16px 'Space Mono'","800 22px 'Inter Tight'","500 19px 'Geist'","700 18px 'Geist'"].map(f=>document.fonts.load(f))).then(()=>1)`); await wait(1500); }
   await send('Emulation.setCPUThrottlingRate', { rate });
   await wait(300);
-  const c = `document.querySelector('.cab-stage').__cabinet`;
+  const la = `document.querySelector('.la').__la`;
   const r = {};
-  r.sweep = await frames(`(async()=>{ for (let k=0;k<3;k++) for (let i=0;i<6;i++){ ${c}.point(i); await new Promise(r=>setTimeout(r,40)); } })()`, 1400);
-  r.pull = await frames(`${c}.pull(2)`, 900);
-  r.putBack = await frames(`${c}.putBack()`, 900);
-  await evalJs(`${c}.pull(2)`); await wait(800);
-  r.zoomIn = await frames(`${c}.zoomInto(2)`, 1600);
-  r.wayBack = await frames(`location.hash='#/'`, 2000);
+  r.hubIdle = await frames('0', 1500);
+  r.flyIn = await frames(`document.querySelector('[data-act=fly]').click()`, 4200);
+  await arrived();
+  r.sweep = await frames(`(async()=>{ for (let k=0;k<3;k++) for (let i=0;i<4;i++){ ${la}.hover(i); await new Promise(r=>setTimeout(r,90)); } ${la}.hover(null); })()`, 1400);
+  const yt = await evalJs(`[...document.querySelectorAll('.la-fold')].findIndex(b=>/youtube/i.test(b.getAttribute('aria-label')))`);
+  r.pull = await frames(`${la}.pull(${yt})`, 900);
+  r.putBack = await frames(`${la}.putBack()`, 900);
+  await evalJs(`${la}.pull(${yt})`); await wait(800);
+  r.openRoom = await frames(`${la}.open()`, 5600);
+  r.wayBack = await frames(`location.hash='#/'`, 4200);
   await send('Emulation.setCPUThrottlingRate', { rate: 1 });
   out.push([label, r]);
 }

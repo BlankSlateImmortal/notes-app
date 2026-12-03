@@ -42,26 +42,37 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 | Business | grey grid paper, mono | entries with notes, Money/Want/Time verdict, plan checklist, links, map view |
 | Music | dark recording session | songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer |
 
-## The cabinet home
+## The space home
 
-The home is a 3D filing cabinet (`js/cabinet/`). Click a folder to pull it up and see a
-preview of the vault; click the preview to zoom into the vault; Escape or Back puts it
-back. Arrow keys, Space and Enter work too, and a finger can drag along the tabs on a phone.
-A folder that holds other vaults (School, Writing) opens as a file: swipe the papers
-sideways (or use ←/→) to leaf through, and press "Open …" to go into the one in front.
+The home is space, black and white (`js/cabinet/space.js`). Each **cabinet** is an orbit around
+a star, with its name scrolling round the ring; each folder in it is a **moon** on that ring. The
+cabinet you opened last sits on the inner orbit; moons are bright when their folder was used lately
+and faint when it has gone quiet. A cabinet holds 4 folders at most: **Life** holds Writing, YouTube,
+School and Business, and **Epitaph** has its own. A new folder goes into the first cabinet with room,
+or starts a new one.
 
-The controls live on the cabinet: the drawer's "VAULTS" label opens search, the notepad on
-the lid makes a quick note, and the SOUND plate above the drawer switches sound on and off.
+The panel on the right is the same thing as a list. Pick a cabinet and press OPEN CABINET (or click
+it again) to fly into it; click a folder there, or a moon, to go straight to that folder. SEARCH,
++ NOTE, + FOLDER, SOUND and the SYNC tag are at the bottom of the panel. Recent notes are along the
+bottom of the screen.
 
-- **Sound:** the SOUND plate on the cabinet mutes and unmutes the sounds. Sounds are made
+Inside a cabinet (`js/cabinet/lineart.js`, address `#/c/<cabinet>`) the cabinet is drawn in white
+lines. Point at a folder and a selector frames its tab; click to take it half out, and click again
+(or OPEN) to open it. It lifts, turns on its side, opens like a book, and its page is a window into
+what it opens: the room itself, which then fills the screen. A folder that holds other vaults (School,
+Writing) opens its file instead: leaf through the papers sideways (or with ←/→) and press "Open …".
+Going back from a room plays it all in reverse. Escape or Back puts a folder back; Escape again, or
+◀ ORBIT, returns to the orbits. Arrow keys move along the folders.
+
+- **Sound:** SOUND in the panel mutes and unmutes the sounds. Sounds are made
   in the browser (`js/cabinet/sound.js`), so there are no files to download, they never
   play before your first tap, and they stop while the tab is hidden.
-- **Turning animations off:** the cabinet is replaced by the plain drawer when your device
+- **Turning animations off:** the space home is replaced by the plain drawer when your device
   asks for reduced motion (the system "reduce motion" setting), when the browser has no CSS
   3D, or when the `animations` setting is off. That setting has no button yet; to set it
   from the browser's developer console, run
   `(await import('/js/store.js')).setSetting('animations', false)` and reload.
-- **Offline:** the cabinet images, clips and scripts are in `sw.js`'s `SHELL`, so the home
+- **Offline:** the scripts, styles and animation library (GSAP, in `assets/vendor/`) are in `sw.js`'s `SHELL`, so the home
   works with no connection after one online visit.
 - **GPA tests:** `node --test tests/unf-gpa.test.mjs` checks the School GPA math (made-up data).
 - **Tests:** `node tools/cabinet/test.mjs` runs the headless checks (needs `chromium` and
@@ -81,7 +92,7 @@ so installed copies pick up the change.
 ## Sync (phone + laptop)
 
 Every vault syncs through a **private** GitHub repo (for example `notes-data`), so the same notes, pictures and recordings appear on each device.
-Set it up once per device: the SYNC tag on the cabinet lid (or the status line under the title) → paste the repo as `owner/name` and a
+Set it up once per device: the SYNC tag in the space home's panel → paste the repo as `owner/name` and a
 fine-grained token with Contents read/write on that repo only → Connect.
 
 - **What syncs:** notes (title, text, pictures, recordings, vault moves and deletes), the vault list, and attachments.

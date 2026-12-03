@@ -216,17 +216,17 @@ Fling/park, pan/zoom and the HUD picks are dropped (G1 has none of them).
   record when each vault is opened (the router) so cabinets and folders can be ranked; pure helpers in `js/cabinet/orbit.js`,
   unit-tested; all of it rides the existing sync.
 - [x] `Haiku` **8.2 GSAP in the repo:** (done 2026-12-02; GSAP 3.15.1, free standard license) vendor `gsap.min.js` + ScrambleText under `assets/vendor/`, cache them in `sw.js`.
-- [ ] `Opus` **8.3 Space hub (H1):** `js/cabinet/space.js`: star, one orbit per cabinet with its name scrolling round it, folder
+- [x] `Opus` **8.3 Space hub (H1):** (done 2026-12-02) `js/cabinet/space.js`: star, one orbit per cabinet with its name scrolling round it, folder
   moons, the side panel; phone layout (panel becomes a bottom sheet); keyboard and screen-reader order follows the rings; reduced
   motion = still rings.
-- [ ] `Opus` **8.4 Line-art cabinet (H2):** `js/cabinet/lineart.js`: the 3D CSS cabinet with the cabinet's folders, bracket selector,
+- [x] `Opus` **8.4 Line-art cabinet (H2):** (done 2026-12-02; 2D stage scale on small screens, since GSAP's world scale is 2D) `js/cabinet/lineart.js`: the 3D CSS cabinet with the cabinet's folders, bracket selector,
   hover push, held pull, the arrival; touch and keyboard; replaces the rendered cabinet on the path (its files stay for now).
-- [ ] `Opus` **8.5 Into a folder and back:** pull up → quarter turn → open → the portal shows the real thing (the file view for
+- [x] `Opus` **8.5 Into a folder and back:** (done 2026-12-02; the cabinet lives on <body> so it outlives the route; back from a room → `#/c/<cab>`) pull up → quarter turn → open → the portal shows the real thing (the file view for
   folders with papers, the room for single ones) and grows to full screen; the way back plays it in reverse (the router's veil).
-- [ ] `Sonnet` **8.6 Wire-up:** home = space hub → cabinet → folder; search, quick note, sync and sound move to the hub's panel;
+- [x] `Sonnet` **8.6 Wire-up:** (done 2026-12-02 on Opus) home = space hub → cabinet → folder; search, quick note, sync and sound move to the hub's panel;
   the plain drawer stays the fallback; old CSS cabinet out of the path.
-- [ ] `Sonnet` **8.7 Tests, perf and offline:** extend `tools/cabinet/test.mjs` and `perf.mjs`; bump `sw.js` VERSION.
-- [ ] `Haiku` **8.8 Docs:** README section on the space home.
+- [x] `Sonnet` **8.7 Tests, perf and offline:** (done 2026-12-02 on Opus: 129/129 headless, perf p50 16.7 ms desktop and 4× CPU, sw v47) extend `tools/cabinet/test.mjs` and `perf.mjs`; bump `sw.js` VERSION.
+- [x] `Haiku` **8.8 Docs:** (done 2026-12-02) README section on the space home.
 
 **Order with the rest of this plan:** 7.2 (feel pass) is for the current home; do it after Phase 8 instead, so the feel pass covers
 the home that ships. Phase 6 dark presets are unaffected (they live in the rooms).
