@@ -495,6 +495,28 @@ scenario('unf degree evaluation and schedule views', async () => {
   noErrors('degree and schedule views');
 });
 
+scenario('writing: menu bar, shelf, page tools and a canvas that saves and plays', async () => {
+  await fresh('#/v/writing');
+  await waitFor(`!!document.querySelector('.wo-bar')`, 5000);
+  check('menu bar and shelf are there', await evalJs(`document.querySelectorAll('.wo-menu').length === 4 && document.querySelectorAll('.wo-ico').length === 4`));
+  await evalJs(`(async()=>{ const s=await import('/js/store.js'); const a=await s.createNote('writing',{title:'Logbook',html:'<p>x</p>',text:'x'}); await s.createNote('writing',{title:'Keeper',html:'<h3>One</h3><p>See <a href="#/v/writing/'+a.id+'">Logbook</a></p>',text:'See Logbook',meta:{tags:['ghost'],goal:100}}); location.hash='#/v/writing/'+a.id; })()`);
+  await wait(900);
+  check('a note linked from another lists it under LINKS HERE', await waitFor(`/KEEPER/.test(document.querySelector('#w-links')?.textContent || '')`, 3000), await evalJs(`document.querySelector('#w-links')?.textContent`));
+  await evalJs(`document.querySelector('[data-act=newcanvas]').click()`);
+  await waitFor(`!!document.querySelector('.cv-port')`, 3000);
+  await evalJs(`(()=>{ const port=document.querySelector('.cv-port'); const r=port.getBoundingClientRect(); const tap=(tool,x,y)=>{ document.querySelector('[data-tool='+tool+']').click(); for (const t of ['pointerdown','pointerup']) port.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:r.left+x,clientY:r.top+y,pointerId:1})); }; tap('frame',200,200); tap('frame',520,200); tap('sticky',800,200); const f=document.querySelectorAll('[data-f=line]'); f[0].value='Bell at night'; f[0].dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('[data-tool=link]').click(); for (const c of document.querySelectorAll('.cv-frame')) { const b=c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:b.left+30,clientY:b.top+60,pointerId:2})); } })()`);
+  await wait(1100);
+  const meta = JSON.parse(await evalJs(`(async()=>{ const s=await import('/js/store.js'); const n=(await s.listNotes('writing')).find((x)=>x.meta?.kind==='canvas'); return JSON.stringify({ c: n.meta.canvas.cards.length, e: n.meta.canvas.edges.length, t: n.text }); })()`));
+  check('the canvas saves its cards and arrow', meta.c === 3 && meta.e === 1, JSON.stringify(meta));
+  check('canvas text is searchable', /Bell at night/.test(meta.t));
+  await evalJs(`document.querySelector('[data-cv=play]').click()`); await wait(300);
+  check('PLAY opens the animatic on frame 1', await evalJs(`/FRAME 1 \\/ 2/.test(document.querySelector('.cv-play')?.textContent || '')`));
+  await evalJs(`document.querySelector('[data-p=close]').click()`);
+  await evalJs(`document.querySelector('[data-cv=yt]').click()`); await wait(600);
+  check('→ YOUTUBE makes a video idea with the frames as beats', await evalJs(`(async()=>{ const s=await import('/js/store.js'); return (await s.listNotes('youtube')).some((n)=>/BEAT 1/.test(n.html)); })()`));
+  noErrors('writing canvas');
+});
+
 scenario('rooms: every room still renders on its own', async () => {
   await fresh();
   const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', 'unf-grades': 'unf', 'unf-schedule': 'unf', unf: 'unf', 'unf-edit': 'unf' };

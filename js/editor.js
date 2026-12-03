@@ -17,7 +17,7 @@ function walk(node) {
       }
       for (const a of [...c.attributes]) {
         const keep = (c.tagName === 'IMG' && (a.name === 'data-blob' || a.name === 'alt'))
-          || (c.tagName === 'A' && a.name === 'href' && /^https?:/i.test(a.value));
+          || (c.tagName === 'A' && a.name === 'href' && /^(https?:|#\/v\/)/i.test(a.value));
         if (!keep) c.removeAttribute(a.name);
       }
       walk(c);

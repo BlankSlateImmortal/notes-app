@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v51';
+const VERSION = 'v52';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -63,6 +63,8 @@ const SHELL = [
   './assets/cabinet/opening.desk.webm',
   './assets/cabinet/opening.phone.webm',
   './js/views/writing.js',
+  './js/views/writing-chrome.js',
+  './js/views/canvas.js',
   './js/views/youtube.js',
   './js/views/business.js',
   './js/views/music.js',
