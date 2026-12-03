@@ -313,7 +313,7 @@ scenario('youtube: each video keeps its history for Life', async () => {
   await evalJs(`(()=>{ const t=document.querySelector('.yt-title'); t.value='First title'; t.dispatchEvent(new Event('input', { bubbles: true })); })()`); await wait(2800);
   await evalJs(`(()=>{ const t=document.querySelector('.yt-title'); t.value='Better title'; t.dispatchEvent(new Event('input', { bubbles: true })); })()`); await wait(2800);
   await evalJs(`(()=>{ const s=document.querySelector('[data-tag=concept]'); s.value='Novelty'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  await evalJs(`(()=>{ const s=document.querySelector('#yt-stage'); s.value='scrapped'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`); await wait(900);
+  await evalJs(`document.querySelector('[data-stage=scrapped]').click()`); await wait(900);
   const meta = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const n = (await s.listNotes('youtube'))[0]; return JSON.stringify(n.meta); })()`);
   const m = JSON.parse(meta);
   check('title history kept', m.titles?.map((t) => t.t).join('|') === 'First title|Better title', meta);
@@ -322,6 +322,16 @@ scenario('youtube: each video keeps its history for Life', async () => {
   await evalJs(`location.hash = '#/life/402'`); await waitFor(`!!document.querySelector('.lf')`, 5000); await wait(1900);
   check('Life\'s video list shows it, struck through as scrapped', await evalJs(`!!document.querySelector('.s-t tr.x') && /BETTER TITLE/.test(document.querySelector('.s-body').textContent)`));
   noErrors('youtube history');
+});
+
+scenario('youtube: loose ideas pin to the corkboard and become videos', async () => {
+  await fresh('#/v/youtube');
+  await waitFor(`!!document.querySelector('.yt-cork')`, 5000);
+  await evalJs(`(()=>{ const i=document.querySelector('#yt-jot-in'); i.value='Rate every bench'; i.form.requestSubmit(); })()`); await wait(700);
+  check('a jotted idea is a slip, not a video', await evalJs(`/Rate every bench/.test(document.querySelector('#yt-cork').textContent) && !/Rate every bench/.test(document.querySelector('#yt-list').textContent)`));
+  await evalJs(`document.querySelector('[data-promote]').click()`); await wait(900);
+  check('MAKE IT A VIDEO puts it in IDEA', await evalJs(`/Rate every bench/.test(document.querySelector('#yt-list').textContent) && document.querySelector('[data-stage=idea]').classList.contains('is-on')`));
+  noErrors('youtube loose');
 });
 
 scenario('hub controls: search, quick note, sound, sync', async () => {

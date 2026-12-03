@@ -147,7 +147,7 @@ const MIN = 60000;
 export async function videos() {
   const v = await getVault('youtube');
   if (!v) return [];
-  const notes = await listNotes('youtube');
+  const notes = (await listNotes('youtube')).filter((n) => !n.meta?.loose); // loose corkboard ideas are not videos yet
   return notes.map((n) => {
     const m = n.meta || {};
     const log = Array.isArray(m.log) ? m.log : [];
