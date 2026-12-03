@@ -277,11 +277,47 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
     onFlip?.();
     busy = false;
   }
-  const flip = (dir) => (dir > 0 ? next() : prev());
+  // ---- Writing (every file but School's): the same leafing, driven by GSAP (user, 2026-12-03) ----
+  // The throw keeps the swipe's speed, the paper that leaves slides back in under the stack instead of jumping there, and a
+  // new flip finishes the one in flight at once, so quick flips chain instead of being dropped. School keeps the code above.
+  const G = !unf && window.gsap && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? window.gsap : null;
+  let inFlight = null;
+  const finish = () => { if (inFlight) { inFlight.progress(1); inFlight = null; } };
+  // seconds to cover `dist` px: from the release speed (px/ms) when there is one, kept between quick and calm
+  const dur = (dist, v = 0) => Math.max(0.16, Math.min(0.42, v ? Math.abs(dist) / (Math.abs(v) * 1000) * 2 : 0.34));
+  const gPlace = (pe, x) => G.set(pe, { x: x / K, rotation: tilt(x) });
+  function gNext(v = 0) {
+    finish();
+    const pe = front();
+    const from = (G.getProperty(pe, 'x') || 0) * K;
+    const tl = G.timeline({ onComplete: () => { G.set(pe, { clearProps: 'transform' }); if (inFlight === tl) inFlight = null; } });
+    inFlight = tl;
+    tl.to(pe, { x: -OFF() / K, rotation: tilt(-OFF()), duration: dur(OFF() + from, v), ease: 'power2.out' })
+      // tucked under: it goes to the back of the stack and slides in under the others
+      .add(() => { idx = (idx + 1) % n; paint(); onFlip?.(); })
+      .to(pe, { x: 0, rotation: 0, duration: 0.42, ease: 'power3.out' });
+  }
+  function gPrev(fromX = -OFF(), v = 0) {
+    finish();
+    const j = (idx - 1 + n) % n;
+    const pe = paperEls[j];
+    idx = j;
+    paint(); // on top now, so it comes in over the stack
+    onFlip?.();
+    const tl = G.timeline({ onComplete: () => { G.set(pe, { clearProps: 'transform' }); if (inFlight === tl) inFlight = null; } });
+    inFlight = tl;
+    tl.fromTo(pe, { x: fromX / K, rotation: tilt(fromX) }, { x: 0, rotation: 0, duration: dur(fromX, v), ease: 'power3.out' });
+  }
+  function gSnap(pe, x = 0) { // let go too early: it settles back where it was
+    inFlight = G.to(pe, { x: x / K, rotation: tilt(x), duration: 0.38, ease: 'back.out(1.6)', onComplete: () => { if (!x) G.set(pe, { clearProps: 'transform' }); inFlight = null; } });
+    return inFlight;
+  }
+  const flip = (dir) => (G ? (dir > 0 ? gNext() : gPrev()) : dir > 0 ? next() : prev());
 
   let drag = null;
   stack.addEventListener('pointerdown', (e) => {
     if (busy || e.button > 0 || e.target.closest('button')) return;
+    if (G) finish();
     drag = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, horiz: null, id: e.pointerId, back: null };
     try { stack.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
   });
@@ -291,14 +327,15 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
     if (drag.horiz == null && Math.hypot(dx, dy) > 6) drag.horiz = Math.abs(dx) > Math.abs(dy);
     if (!drag.horiz) return;
     drag.dx = dx;
+    const put = G ? (pe, x) => (x == null ? G.set(pe, { clearProps: 'transform' }) : gPlace(pe, x)) : (pe, x) => place(pe, x, false);
     if (dx <= 0) {
-      if (drag.back) { place(drag.back, null, false); drag.back.style.zIndex = ''; paint(); drag.back = null; }
-      place(front(), dx, false);
+      if (drag.back) { put(drag.back, null); drag.back.style.zIndex = ''; paint(); drag.back = null; }
+      put(front(), dx);
     } else {
       // dragging right pulls the previous paper in from the left, under the finger
-      place(front(), null, false);
+      put(front(), null);
       if (!drag.back) { drag.back = paperEls[(idx - 1 + n) % n]; drag.back.style.zIndex = String(n + 1); }
-      place(drag.back, -OFF() + dx, false);
+      put(drag.back, -OFF() + dx);
     }
   });
   const endDrag = async (e) => {
@@ -308,6 +345,12 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
     if (!horiz) return;
     const v = dx / Math.max(1, performance.now() - t); // px per ms
     const go = Math.abs(dx) > W() * 0.28 || Math.abs(v) > 0.45;
+    if (G) {
+      if (dx < 0) { if (go) gNext(v); else gSnap(front()); } else if (back) {
+        if (go) gPrev(-OFF() + dx, v); else gSnap(back, -OFF()).eventCallback('onComplete', () => { G.set(back, { clearProps: 'transform' }); back.style.zIndex = ''; paint(); inFlight = null; });
+      }
+      return;
+    }
     if (dx < 0) {
       if (go) next(); else { place(front(), 0, true); settle(front()); }
     } else if (back) {
@@ -317,12 +360,12 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
   stack.addEventListener('pointerup', endDrag);
   stack.addEventListener('pointercancel', endDrag);
 
-  const pick = (k) => { if (busy || k === idx) return; idx = k; paint(); onFlip?.(); };
+  const pick = (k) => { if (G) finish(); if (busy || k === idx) return; idx = k; paint(); onFlip?.(); };
   tabs.forEach((t) => t.addEventListener('click', () => pick(Number(t.dataset.k))));
   el.querySelectorAll('.cab-file-flag').forEach((t) => t.addEventListener('click', () => pick(Number(t.dataset.k))));
   el.querySelector('.cab-file-prev').addEventListener('click', () => flip(-1));
   el.querySelector('.cab-file-next').addEventListener('click', () => flip(1));
-  opens.forEach((b) => b.addEventListener('click', () => { if (!busy) onOpen?.(papers[idx], front().getBoundingClientRect()); }));
+  opens.forEach((b) => b.addEventListener('click', () => { if (G) finish(); if (!busy) onOpen?.(papers[idx], front().getBoundingClientRect()); }));
   el.querySelector('.cab-file-x').addEventListener('click', () => close());
   el.querySelector('.cab-file-back')?.addEventListener('click', () => close());
   el.querySelector('.cab-file-scrim').addEventListener('click', () => close());
@@ -355,6 +398,7 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
   async function close({ animate = true } = {}) {
     if (closed) return;
     closed = true;
+    if (G) finish();
     document.removeEventListener('keydown', onKey, true);
     removeEventListener('resize', fit);
     if (animate && unf && el.animate) {
