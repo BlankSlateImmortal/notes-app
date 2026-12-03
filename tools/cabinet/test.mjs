@@ -306,6 +306,31 @@ scenario('life: the core orbit opens the Glass computer, every page draws, entri
   noErrors('life');
 });
 
+scenario('life: tracked sessions from the laptop helper can be reviewed and count in skill hours', async () => {
+  await fresh();
+  const t = Date.now() - 3600000;
+  await evalJs(`(async()=>{ const s = await import('/js/store.js'); const d = new Date(${t}); const date = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    await s.setSetting('life:tracked', [
+      { id: 'trk-f-aa-demo', source: 'files', skill: 'editing', project: 'demo-video', date, start: ${t}, end: ${t} + 30*60000, minutes: 30, events: 5 },
+      { id: 'trk-f-bb-demo', source: 'files', skill: 'editing', project: 'demo-video', date, start: ${t} + 40*60000, end: ${t} + 55*60000, minutes: 15, events: 3 },
+      { id: 'trk-b-cc', source: 'blender', skill: 'modeling', project: '(outside YouTube)', file: 'scene', date, start: ${t} + 100*1000, end: ${t} + 20*60000, minutes: 20 }]); })()`);
+  await evalJs(`location.hash = '#/life/407'`);
+  await waitFor(`!!document.querySelector('.lf')`, 5000); await wait(1900);
+  check('P407 lists the sessions with their labels', await evalJs(`document.querySelectorAll('.lf-trk tr').length >= 4 && /DEMO-VIDEO/i.test(document.querySelector('.s-body').innerHTML) && /THIS WEEK, TRACKED/.test(document.querySelector('.s-body').textContent)`));
+  check('Action channel now has 7 pages', await evalJs(`document.querySelectorAll('.lf-pages .lf-row').length === 7`));
+  await evalJs(`(()=>{ const s=[...document.querySelectorAll('select[data-change=trkskill]')].find(x=>x.dataset.arg==='trk-f-aa-demo'); s.value='recording'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`); await wait(500);
+  const skill = await evalJs(`(async()=>{ const s = await import('/js/store.js'); return (await s.getSetting('life:tracked', [])).find(x=>x.id==='trk-f-aa-demo').skill; })()`);
+  check('relabelling a session saves', skill === 'recording', skill);
+  await evalJs(`document.querySelector('[data-do=trkmerge][data-arg=trk-f-bb-demo]').click()`); await wait(500);
+  const merged = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const t = await s.getSetting('life:tracked', []); return JSON.stringify(t.filter(x=>!x.hidden).map(x=>[x.id,x.minutes])); })()`);
+  check('MERGE folds a session into the one before it (same kind only)', /"trk-f-aa-demo",45/.test(merged) && /"trk-b-cc",20/.test(merged), merged);
+  await evalJs(`document.querySelector('.lf').__lf.show('401', { quiet: true })`); await wait(300);
+  check('skill hours (P401) include the tracked time', await evalJs(`/RECORDING/.test(document.querySelector('.s-body').textContent) && /MODELING/.test(document.querySelector('.s-body').textContent)`));
+  await evalJs(`document.querySelector('.lf').__lf.show('406', { quiet: true })`); await wait(300);
+  check('P406 lists tracked Blender sessions', await evalJs(`/SCENE/.test(document.querySelector('.s-body').textContent) && /TRACKED BY THE LAPTOP HELPER/.test(document.querySelector('.s-body').textContent)`));
+  noErrors('life tracked');
+});
+
 scenario('life: School\'s Edit is off the dial, behind the Lies code', async () => {
   await fresh();
   await evalJs(`(async()=>{ const l = await import('/js/cabinet/lies.js'); await l.setCode('made-up-test-code'); })()`);

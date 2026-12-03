@@ -169,3 +169,10 @@ body[data-theme="life"] { background: #050505; color: #f2f2f2; }
 .lf-file { cursor: pointer; }
 .lf-row-btns { display: flex; flex-wrap: wrap; margin-top: 8px; }
 .lf-bad { color: #ff8a7a; }
+
+/* tracked sessions (P407) */
+.lf-trk td { vertical-align: middle; }
+.lf-trk select, .lf-proj { min-height: 30px; max-width: 190px; box-sizing: border-box; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--ph) 45%, transparent); background: transparent; color: var(--ph); font: 400 16px 'VT323', monospace; }
+.lf-trk select option { background: #050505; color: var(--ph); }
+.lf-proj { width: 120px; }
+.lf-trk .lf-b { min-height: 28px; font-size: 15px; }

@@ -165,6 +165,12 @@ export async function render(root, { page }) {
   });
   E.body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr[data-do]')) e.target.click(); });
   E.body.addEventListener('change', async (e) => {
+    const ch = e.target.dataset?.change; // a select or text box on a page that saves when changed (P407)
+    if (ch) {
+      const fn = PAGES[pg].acts?.[ch];
+      if (fn) { const msg = await fn(e.target.dataset.arg, api, e.target.value); if (msg) say(msg); draw(); }
+      return;
+    }
     if (e.target.matches('input[data-import]')) { // the tracker's export file: read it, show counts, write nothing yet
       const f = e.target.files?.[0];
       if (!f) return;

@@ -4,6 +4,7 @@
 import { esc } from '../ui.js';
 import * as D from './data.js';
 import { applyImport, LABELS } from './import.js';
+import * as T from './tracked.js';
 import {
   PROGRAMS, LIFTS, short, dayStr, countdown, monthsToGoal, PLAN_GOAL, PLAN_KEYS, STREAMS, EXP_CATS, TX_LABEL,
   YT_SKILLS, BL_SKILLS, MASTERY, CONCEPTS, cindyTrue, cindySets, parseQuick,
@@ -381,10 +382,45 @@ page('405', 'CHANNEL · VIEWS VS TIME (LATER)', {
 page('406', 'BLENDER SESSIONS', {
   html(L) {
     const s = L.skills.filter((x) => x.skill === 'modeling' || x.skill === 'animation').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
-    return `<p class="s-sub">LOGGED ON P401 FOR NOW · THE LAPTOP HELPER (PLAN STEP 3.2) WILL ADD FOCUSED BLENDER TIME BY ITSELF</p>`
+    const t = T.visible(L).filter((x) => x.source === 'blender').slice(0, 14);
+    return `<p class="s-sub">LOGGED BY HAND ON P401 · THE LAPTOP HELPER ADDS FOCUSED BLENDER TIME BY ITSELF (EDIT OR DELETE IT ON P407)</p>`
+      + (t.length ? `<div class="s-l">TRACKED BY THE LAPTOP HELPER</div><table class="s-t"><tr><th>DATE</th><th class="l">FILE</th><th class="l">VIDEO</th><th class="l">SKILL</th><th>TIME</th></tr>${t.map((x) => `<tr><td>${short(x.date)}</td><td class="l">${U(x.file) || '—'}</td><td class="l">${U(x.project)}</td><td class="l">${U(BL_SKILLS.find((b) => b.id === x.skill)?.name || x.skill)}</td><td>${D.fmtH(x.minutes * 60000)}</td></tr>`).join('')}</table><div class="s-l">LOGGED BY HAND</div>` : '')
       + (s.length ? `<table class="s-t"><tr><th>DATE</th><th class="l">FILE</th><th class="l">SKILL</th><th>TIME</th><th></th></tr>${s.map((x) => `<tr><td>${short(x.date)}</td><td class="l">${U(x.video) || '—'}</td><td class="l">${U(BL_SKILLS.find((b) => b.id === x.skill)?.name)}</td><td>${D.fmtH(x.minutes * 60000)}</td><td>${del('delSkill', x.id)}</td></tr>`).join('')}</table>` : empty('NO BLENDER TIME YET.'));
   },
   acts: { async delSkill(id, api) { api.L.skills = api.L.skills.filter((x) => x.id !== id); await D.save(api.L, 'skills'); return 'DELETED'; } },
+});
+const ALL_SKILLS = [...YT_SKILLS, ...BL_SKILLS];
+const hhmm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+page('407', 'TRACKED SESSIONS · REVIEW', {
+  html(L, X) {
+    const all = T.byDay(L), shown = X.trkDays || 7, days = all.slice(0, shown);
+    const wk = T.hours(L, dayStr(new Date(Date.now() - 6 * 864e5)));
+    const tot = Object.entries(wk).map(([k, v]) => `${U(ALL_SKILLS.find((s) => s.id === k)?.name || k)} ${D.fmtH(v * 3600000)}`).join(' · ');
+    const gone = T.hiddenCount(L);
+    let h = `<p class="s-sub">WHAT THE LAPTOP HELPER RECORDED: WORK IN ~/YOUTUBE AND FOCUSED BLENDER TIME. IT COUNTS IN SKILL HOURS (P401). FIX A LABEL, FOLD A SESSION INTO THE ONE BEFORE IT, OR DELETE IT.</p>`;
+    h += `<div class="s-box"><span class="s-l">THIS WEEK, TRACKED</span>${tot || 'NOTHING YET'}</div>`;
+    if (!all.length) return h + empty('NO SESSIONS YET · INSTALL THE HELPER ON THE LAPTOP (tools/tracker/README.md), THEN SYNC');
+    for (const [day, list] of days) {
+      const mins = list.reduce((n, s) => n + s.minutes, 0);
+      h += `<div class="s-h">${short(day)} · ${D.fmtH(mins * 60000)}</div><table class="s-t lf-trk"><tr><th>TIME</th><th class="l">WHAT</th><th class="l">SKILL</th><th>MIN</th><th></th></tr>`;
+      const first = new Set(['files', 'blender'].map((k) => list.filter((s) => s.source === k).sort((a, b) => a.start - b.start)[0]?.id)); // the first of each kind has nothing before it to merge into
+      h += list.map((s) => `<tr><td>${hhmm(s.start)}–${hhmm(s.end)}</td><td class="l"><span class="s-dim">${s.source === 'blender' ? 'BLENDER' : 'FILES'}</span> <input class="lf-proj" value="${esc(s.project)}" maxlength="60" data-change="trkproj" data-arg="${esc(s.id)}" aria-label="Project">${s.file ? ` <span class="s-dim">${U(s.file)}</span>` : ''}</td>`
+        + `<td class="l"><select data-change="trkskill" data-arg="${esc(s.id)}" aria-label="Skill">${ALL_SKILLS.map((k) => `<option value="${k.id}"${k.id === s.skill ? ' selected' : ''}>${U(k.name)}</option>`).join('')}</select></td><td>${s.minutes}</td>`
+        + `<td>${first.has(s.id) ? '' : `<button type="button" class="lf-b" data-do="trkmerge" data-arg="${esc(s.id)}" title="Fold into the session before it">↑ MERGE</button>`}${del('trkdel', s.id)}</td></tr>`).join('');
+      h += '</table>';
+    }
+    if (all.length > shown) h += `<button type="button" class="lf-b" data-do="trkmore">SHOW OLDER DAYS (${all.length - shown} MORE)</button> `;
+    if (gone) h += `<button type="button" class="lf-b" data-do="trkundo">UNDELETE ${gone} SESSION${gone === 1 ? '' : 'S'}</button>`;
+    return h;
+  },
+  acts: {
+    async trkdel(id, api) { if (T.hide(api.L, id)) await D.save(api.L, 'tracked'); return 'DELETED'; },
+    async trkmerge(id, api) { const r = T.mergeUp(api.L, id); if (!r) return 'NOTHING OF THE SAME KIND BEFORE IT TODAY'; await D.save(api.L, 'tracked'); return `MERGED · NOW ${r.minutes} MIN`; },
+    async trkundo(_, api) { const n = T.restoreAll(api.L); if (n) await D.save(api.L, 'tracked'); return `${n} BACK`; },
+    async trkmore(_, api) { api.X.trkDays = (api.X.trkDays || 7) + 14; return ''; },
+    async trkskill(id, api, v) { if (T.relabel(api.L, id, { skill: v })) await D.save(api.L, 'tracked'); return 'SAVED'; },
+    async trkproj(id, api, v) { if (T.relabel(api.L, id, { project: v })) await D.save(api.L, 'tracked'); return 'SAVED'; },
+  },
 });
 
 /* ---------- 900 data in (off the dial: type IMPORT) ---------- */
@@ -427,7 +463,7 @@ export const CHANNELS = [
   { no: '01', id: 'food', name: 'FOOD', key: ['food'], pages: ['101', '102', '103', '104'], fed: [['ITSELF', 'meals and weigh-ins you enter'], ['NOT LINKED', 'no other orbit feeds food']] },
   { no: '02', id: 'workout', name: 'WORKOUT', key: ['workout', 'training'], pages: ['201', '202', '203', '204'], fed: [['ITSELF', 'sets saved as you type'], ['NOT LINKED', 'no other orbit feeds workouts']] },
   { no: '03', id: 'money', name: 'MONEY', key: ['money'], pages: ['301', '302', '303', '304', '305', '306'], fed: [['ITSELF', 'the ledger, quick add, your plan figures'], ['WORK · BUSINESS', 'its income and costs, entered as Online Business'], ['HOBBIES · YOUTUBE', 'AdSense / sponsors, entered as YouTube']] },
-  { no: '04', id: 'action', name: 'ACTION', key: ['action', 'planner', 'practice'], pages: ['401', '402', '403', '404', '405', '406'], fed: [['HOBBIES · YOUTUBE', 'script time, stages, scrapped, titles, thumbnails, concept / channel / characters'], ['HOBBIES · WRITING', 'pieces moved into YouTube'], ['LATER', '~/YouTube editing time, Blender focus time, channel views']] },
+  { no: '04', id: 'action', name: 'ACTION', key: ['action', 'planner', 'practice'], pages: ['401', '402', '403', '404', '405', '406', '407'], fed: [['HOBBIES · YOUTUBE', 'script time, stages, scrapped, titles, thumbnails, concept / channel / characters'], ['HOBBIES · WRITING', 'pieces moved into YouTube'], ['LAPTOP HELPER', '~/YouTube editing time and focused Blender time, as sessions you can fix on P407'], ['LATER', 'channel views']] },
 ];
 export const channelOf = (pg) => CHANNELS.findIndex((c) => c.pages.includes(pg));
 
@@ -444,7 +480,7 @@ export function parseCommand(raw, L) {
   const ch = CHANNELS.find((x) => x.key.includes(lc));
   if (ch) return { go: ch.pages[0] };
   if (lc === 'import' || lc === 'data') return { go: '900' };
-  if (lc === 'help' || lc === '?') return { msg: 'PAGES 000 · 101–104 · 201–204 · 301–306 · 401–406 · OR: meal · weight · spent … · log … · set … · import' };
+  if (lc === 'help' || lc === '?') return { msg: 'PAGES 000 · 101–104 · 201–204 · 301–306 · 401–407 · OR: meal · weight · spent … · log … · set … · import' };
   let m;
   if ((m = lc.match(/^meal (.+?) (\d+) (\d+)(?: (\d{4}-\d{2}-\d{2}))?$/))) {
     const [, name, cal, pro, date] = m;

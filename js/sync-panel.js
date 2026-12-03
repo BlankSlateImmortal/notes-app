@@ -25,7 +25,7 @@ export function summaryLine(s) {
   if (s.blobsLazy) parts.push(`${plural(s.blobsLazy, 'song')} left in the repo until played`);
   if (s.blobsFailed) parts.push(`${plural(s.blobsFailed, 'attachment')} could not be fetched yet (it will try again)`);
   for (const t of s.tooBig || []) parts.push(t);
-  if (s.life && (s.life.pushed || s.life.pulled || s.life.backups?.length)) parts.push(lifeSummary(s.life));
+  if (s.life && (s.life.pushed || s.life.pulled || s.life.backups?.length || s.life.tracked)) parts.push(lifeSummary(s.life));
   if (s.lifeError) parts.push(`Life data could not sync: ${s.lifeError}`);
   if (s.conflicts) parts.push(`${plural(s.conflicts, 'note')} edited on both sides: the older version was kept as "(other version)"`);
   return parts.length ? parts.join(' · ') : 'Nothing new on either side.';

@@ -6,6 +6,8 @@
 // Device preferences (the phosphor colour, the chosen program) stay on the device.
 import { syncKv } from '../sync-kv.js';
 import { flatten, applyEntries, isDefaultSingle, TOMB, isTomb } from './entries.js';
+import { newSessions } from './tracked.js';
+import { bytesToText } from '../sync-gh.js';
 
 export const LIFE_FILE = 'life.json';
 export const BASE_KEY = 'life:sync-base'; // key -> JSON of each value at the last sync (+ __at, __head)
@@ -62,6 +64,28 @@ export function lifeSource(deps) {
   };
 }
 
+/**
+ * Copy sessions the laptop helper wrote (tracker/<host>.json) into Life as `tracked` entries this device does not have yet.
+ * Runs after the Life sync, so edits already made elsewhere are in before anything is added. Returns how many were added.
+ */
+export async function pullTracker({ gh, branch, deps }) {
+  const head = await gh.head(branch);
+  if (!head) return 0;
+  const { files } = await gh.tree(head);
+  const sessions = [];
+  for (const [p, sha] of Object.entries(files)) {
+    if (!/^tracker\/[^/]+\.json$/.test(p)) continue;
+    try { const j = JSON.parse(bytesToText(await gh.blob(sha))); if (Array.isArray(j.sessions)) sessions.push(...j.sessions); } catch { /* an unreadable file is skipped, not fatal */ }
+  }
+  const L = await deps.load();
+  const fresh = newSessions(L, sessions);
+  if (!fresh.length) return 0;
+  const touched = applyEntries(L, Object.fromEntries(fresh.map((s) => [`tracked/${s.id}`, s])));
+  for (const name of touched) await deps.store(name, L);
+  deps.notify?.(fresh.map((s) => `tracked/${s.id}`));
+  return fresh.length;
+}
+
 /** What a run did, in words for the Sync sheet: "3 entries sent, 1 received". */
 export function lifeSummary(r) {
   if (!r) return '';
@@ -69,6 +93,7 @@ export function lifeSummary(r) {
   if (r.pushed) p.push(`${r.pushed} Life ${r.pushed === 1 ? 'entry' : 'entries'} sent`);
   if (r.pulled) p.push(`${r.pulled} received`);
   if (r.backups?.length) p.push(`${r.backups.length} edited on both devices (the newer one was kept)`);
+  if (r.tracked) p.push(`${r.tracked} tracked ${r.tracked === 1 ? 'session' : 'sessions'} from the laptop helper`);
   return p.join(', ');
 }
 
@@ -85,14 +110,17 @@ export async function syncLifeNow({ gh = null, branch = null } = {}) {
     if (!info.private) throw new Error('That repo is public. Life data only syncs to a private repo.');
     branch = info.branch;
   }
-  const source = lifeSource({
+  const deps = {
     load: data.loadLife,
     store: (name, L) => store.setSetting(`life:${name}`, L[name]), // straight to settings: a pull must not trigger another sync
     get: (k) => store.getSetting(k, null),
     set: (k, v) => store.setSetting(k, v),
     notify: (keys) => store.bus.dispatchEvent(new CustomEvent('life', { detail: { keys } })),
-  });
-  return syncKv({ gh, branch, source });
+  };
+  const r = await syncKv({ gh, branch, source: lifeSource(deps) });
+  const tracked = await pullTracker({ gh, branch, deps }); // the laptop helper's sessions; they sync to the other devices with life.json
+  if (tracked) store.bus.dispatchEvent(new CustomEvent('outbox', { detail: { life: 'tracked' } })); // new entries to send on the next run
+  return { ...r, tracked };
 }
 
 export { isTomb };

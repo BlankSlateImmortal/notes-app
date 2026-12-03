@@ -71,7 +71,7 @@ const existing = (L, name) => new Map((SPECS[name].get(L) || []).map((x) => [ent
 
 /** Counts per collection against what is already here: { rows: [{ name, label, incoming, fresh, same, differ, skipped }], settings } */
 export function previewImport(L, norm) {
-  const rows = Object.keys(SPECS).map((name) => {
+  const rows = Object.keys(LABELS).map((name) => {
     const have = existing(L, name);
     let fresh = 0, same = 0, differ = 0;
     for (const x of norm[name]) {
@@ -89,7 +89,7 @@ export function previewImport(L, norm) {
  */
 export async function applyImport(L, norm, { replaceSettings = false } = {}, save) {
   const changes = {}, added = {};
-  for (const name of Object.keys(SPECS)) {
+  for (const name of Object.keys(LABELS)) {
     const have = existing(L, name);
     for (const x of norm[name]) { const k = entryKey(name, x); if (!have.has(k)) { changes[k] = structuredClone(x); added[name] = (added[name] || 0) + 1; } }
   }

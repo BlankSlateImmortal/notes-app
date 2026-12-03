@@ -3,9 +3,10 @@
 // Life sync (js/life/sync.js, plan 1.1) sends it to the private data repo, one entry at a time.
 import { bus, getSetting, setSetting, listNotes, getVault } from '../store.js';
 import { TARGETS, PLAN_DEFAULTS, dayStr, addDays, cindyTrue, cindySets, PROGRAMS, cashFlow } from './defs.js';
+import { hours as trackedHours } from './tracked.js';
 
 const KEYS = {
-  meals: [], weights: [], workouts: [], cindy: [], skills: [], housing: [],
+  meals: [], weights: [], workouts: [], cindy: [], skills: [], housing: [], tracked: [],
   targets: TARGETS, plan: PLAN_DEFAULTS, tax: { transactions: [], defaultRate: 27.5, budgets: {}, taxStart: 1 },
   prefs: { program: 'vtaper', phosphor: 'white' },
 };
@@ -163,12 +164,13 @@ export async function videos() {
     };
   }).sort((a, b) => b.updated - a.updated);
 }
-/** Hours per skill: script time comes from the YouTube orbit by itself; the rest from logged sessions. */
+/** Hours per skill: script time comes from the YouTube orbit by itself; editing and Blender also from the laptop helper's sessions; the rest from logged sessions. */
 export function skillHours(L, vids, { days = null, today = dayStr() } = {}) {
   const since = days ? addDays(today, -(days - 1)) : '0000';
   const h = {};
   L.skills.filter((x) => (x.date || '') >= since).forEach((x) => { h[x.skill] = (h[x.skill] || 0) + (+x.minutes || 0) / 60; });
   vids.forEach((v) => Object.entries(v.scriptDays).forEach(([d, ms]) => { if (d >= since) h.script = (h.script || 0) + ms / 3600000; }));
+  Object.entries(trackedHours(L, since)).forEach(([k, v]) => { h[k] = (h[k] || 0) + v; }); // what the laptop helper recorded
   return h;
 }
 export async function addSkill(L, { skill, minutes, video = '', date = dayStr(), type = '' }) {

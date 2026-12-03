@@ -43,7 +43,7 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 | Business | grey grid paper, mono | entries with notes, Money/Want/Time verdict, plan checklist, links, map view |
 | Music · Library | the turntable: flat black, white, red | the crate is a record, a groove per song, the needle follows what's playing; MP3s play here (tags and cover read from the file, 100 MB max), Spotify songs and links open out; synced lyrics from LRCLIB (saved for offline) or pasted, the music video from a YouTube link, liner notes, moments, moods, crates; import MP3s, links, Spotify liked songs and playlists |
 | Music · Studio | dark recording session | your own songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer; demos also play on the turntable |
-| Life (the core orbit) | Glass CRT, white / amber / green phosphor | the Daily Log + Life Plan tracker as 21 teletext pages: Food, Workout, Money, Action; a prompt for pages and entries (`meal oats 520 32`, `weight 180`, `spent 42 on software`); Action reads script time, stages, titles and thumbnails from the YouTube room |
+| Life (the core orbit) | Glass CRT, white / amber / green phosphor | the Daily Log + Life Plan tracker as 22 teletext pages: Food, Workout, Money, Action (with the laptop helper's tracked sessions on P407); a prompt for pages and entries (`meal oats 520 32`, `weight 180`, `spent 42 on software`); Action reads script time, stages, titles and thumbnails from the YouTube room |
 
 ## The space home
 
@@ -115,6 +115,7 @@ fine-grained token with Contents read/write on that repo only → Connect.
   private file, `life.json`, **one entry at a time**: a meal logged on the phone and a session from the laptop never overwrite each
   other. The same entry edited on both devices keeps the newer edit. Deletes travel too. Your phosphor colour and chosen program stay on the device.
   A device that has not touched its plan figures takes the repo's instead of pushing defaults over them.
+- **Laptop-tracked time:** the helper's sessions come into Life on the next sync; Life → Action → P407 lists them by day (relabel, merge, delete) and their minutes count in skill hours.
 - **Bringing the old tracker in:** in the Daily Log + Life Plan press **Download all my data (JSON)**, then in Life type `import` at
   the prompt (page 900), pick the file, check the counts, and press Import. Entries already here are never touched, so you can run it again.
 - **What never syncs:** the Spotify settings and tokens, layout and sound settings, and the School data (grades and transcript

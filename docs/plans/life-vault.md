@@ -58,7 +58,7 @@ features, and adds **automatic time tracking** so work is recorded without loggi
 
 ## Status (2026-12-03)
 
-**14 of 19 steps done (74%)** (4.1 dropped). Built 2026-12-03: Life is the core orbit and opens the Glass CRT (board 9.2 H3c) at `#/life[/<page>]`,
+**15 of 19 steps done (79%)** (4.1 dropped). Left: 4.2 (tests + README for the whole vault) and 5.1 (YouTube channel, later). Built 2026-12-03: Life is the core orbit and opens the Glass CRT (board 9.2 H3c) at `#/life[/<page>]`,
 with all 21 pages of the pinned tracker (000, 101–104, 201–204, 301–306, 401–406) on real entries, the prompt (page numbers, channels,
 `meal`, `weight`, quick-add money phrases, `log`, `set`, `budget`), and School's Edit off the dial behind the Lies code. The YouTube
 orbit now keeps each video's stage log (with a Scrapped stage), title history, thumbnail versions, script time (typing, 5-minute idle
@@ -128,7 +128,7 @@ A web page can't see other programs or folders, so tracking has two parts:
   with a quiet-gap rule, and (b) reads Hyprland's focus events to record focused, non-idle **Blender** time. Writes sessions to
   `notes-data` with the same token the app uses (kept outside the repo). No Resolve tracking.
 - [x] `Haiku` **3.3 Autostart:** a systemd user unit, plus install/uninstall notes in the README.
-- [ ] `Sonnet` **3.4 Review in Practice:** tracked sessions listed by day, relabel, merge, delete; totals feed the skill hours.
+- [x] `Sonnet` **3.4 Review in Practice:** tracked sessions listed by day, relabel, merge, delete; totals feed the skill hours.
 
 ## Phase 4 — Sync roles
 
@@ -163,3 +163,8 @@ A web page can't see other programs or folders, so tracking has two parts:
   works under systemd), a systemd user unit with install.sh / uninstall.sh, README. Token in ~/.config/vaults-tracker (mode 600), never in the repo.
   Tests: tests/tracker.test.mjs (12) and a real smoke run against a scratch folder. Not verified live: the Blender focus path (needs a real Blender
   window) and the install (needs the token). Session shape: { id, source: files|blender, skill: editing|modeling, project, file?, date, start, end, minutes }.
+- 2026-12-03: 3.4 built (Sonnet). `js/life/tracked.js` (pure: newSessions, relabel, hide, restoreAll, mergeUp, hours, byDay); `tracked` is a Life collection
+  (entries.js SPECS, data.js KEYS) so edits sync per entry; `pullTracker` in js/life/sync.js copies new sessions from every `tracker/*.json` into Life after the
+  Life sync, and never re-adds a session that is hidden or edited here. P407 TRACKED SESSIONS (Action channel, now 7 pages): by day, relabel skill / project,
+  MERGE (into the previous session of the same kind and day), delete = hide, UNDELETE, older days. P406 also lists tracked Blender sessions; `skillHours`
+  (P000, P401) adds the visible tracked minutes by skill. Tests: tests/life-tracked.test.mjs (7) + 5 headless checks (211 total).
