@@ -288,6 +288,8 @@ scenario('life: the core orbit opens the Glass computer, every page draws, entri
   check('none of it goes to the sync outbox', stored === 0, String(stored));
   await type('nonsense words');
   check('an unknown line says so', await evalJs(`/NOT A PAGE OR COMMAND/.test(document.querySelector('.s-out').textContent)`));
+  await type('help');
+  check('“help” opens the help page: commands, what is tracked, how to check the helper', await evalJs(`location.hash === '#/life/990' && document.querySelector('.s-body').textContent.includes('~/YOUTUBE') && /journalctl/.test(document.querySelector('.s-body').textContent) && /P407/.test(document.querySelector('.s-body').textContent)`), await evalJs('location.hash'));
   // plan 1.2: the tracker's export comes in through the hidden P900 page, with a preview first
   await type('import');
   check('“import” opens the data page', await evalJs(`location.hash === '#/life/900' && !!document.querySelector('input[data-import]')`), await evalJs('location.hash'));

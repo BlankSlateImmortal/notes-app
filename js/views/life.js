@@ -52,7 +52,7 @@ export async function render(root, { page }) {
       <div class="lf-fed"></div>
       <div class="lf-k lf-h">PHOSPHOR</div>
       <div class="lf-phs">${PH.map((p) => `<button type="button" class="lf-btn" data-ph="${p}">${p.toUpperCase()}</button>`).join('')}</div>
-      <p class="lf-k lf-note">SAVED ON THIS DEVICE · SYNCS TO YOUR PRIVATE REPO WITH THE REST (SYNC TAG ON THE ORBITS HOME) · TYPE IMPORT TO BRING THE OLD TRACKER IN</p>
+      <p class="lf-k lf-note">SAVED ON THIS DEVICE · SYNCS TO YOUR PRIVATE REPO WITH THE REST (SYNC TAG ON THE ORBITS HOME) · TYPE HELP FOR COMMANDS AND WHAT IS TRACKED · IMPORT TO BRING THE OLD TRACKER IN</p>
     </aside>
   </div>`;
 
@@ -92,7 +92,7 @@ export async function render(root, { page }) {
     root.querySelectorAll('.lf-tick').forEach((b, i) => { b.classList.toggle('on', i === ci); b.setAttribute('aria-current', i === ci ? 'true' : 'false'); });
     E.pages.innerHTML = c ? c.pages.map((p) => `<a class="lf-row${p === pg ? ' on' : ''}" href="#/life/${p}"${p === pg ? ' aria-current="page"' : ''}><span>${p}</span><b>${esc(PAGES[p].title)}</b></a>`).join('') : '<p class="lf-k">OFF THE DIAL</p>';
     E.fed.innerHTML = c ? c.fed.map(([a, b]) => `<div><i>${esc(a)}</i><span>${esc(b)}</span></div>`).join('') : '';
-    const name = `LIFE · ${c ? c.name : pg === '900' ? 'DATA' : 'EDIT'}`;
+    const name = `LIFE · ${c ? c.name : pg === '900' ? 'DATA' : pg === '990' ? 'HELP' : 'EDIT'}`;
     if (E.title.dataset.t !== name) {
       E.title.dataset.t = name;
       if (g && window.ScrambleTextPlugin && !reduced()) g.to(E.title, { overwrite: true, duration: 0.5, scrambleText: { text: name, chars: '✦·+*.', speed: 0.7 } });

@@ -423,6 +423,33 @@ page('407', 'TRACKED SESSIONS · REVIEW', {
   },
 });
 
+/* ---------- 990 help (type HELP) ---------- */
+page('990', 'HELP · COMMANDS AND WHAT IS TRACKED', {
+  html(L) {
+    const n = T.visible(L).length;
+    return `<div class="s-h">TYPE AT THE PROMPT</div><div class="s-pre">`
+      + `000 · 101–104 · 201–204 · 301–306 · 401–407    A PAGE\nfood · workout · money · action                  A CHANNEL\n`
+      + `meal eggs and toast 520 32                       A MEAL (NAME, KCAL, PROTEIN)\nweight 180                                       TODAY’S WEIGHT\n`
+      + `spent 42 on software · got paid 250 for editing  THE LEDGER (ASKS FIRST)\nlog recording 45 ep-07 · log modeling 30         TIME BY HAND\n`
+      + `set calories 2600 · set reserve 27.5 · budget food 200\nimport                                           BRING THE OLD TRACKER IN (P900)\n`
+      + `help                                             THIS PAGE</div>`
+      + `<div class="s-h">WHAT TRACKS ITSELF</div><div class="s-pre">`
+      + `SCRIPTING   THE APP’S YOUTUBE ROOM: WHILE A SCRIPT IS OPEN AND YOU TYPE. IDLE OVER 5 MIN, OR UNDER 1 MIN, DOESN’T COUNT.\n`
+      + `EDITING     THE LAPTOP HELPER WATCHES THE REAL FOLDER ~/YOUTUBE. ONE SUBFOLDER PER VIDEO (~/YOUTUBE/EP-07): SAVES, EXPORTS AND\n            NEW CLIPS THERE MAKE A SESSION. IT ENDS AFTER 10 QUIET MIN. ONE STRAY CHANGE IS NOT A SESSION.\n`
+      + `BLENDER     THE HELPER COUNTS TIME WITH BLENDER FOCUSED AND YOU ACTIVE (CURSOR MOVING OR SAVING). A STILL MOUSE LOOKS IDLE.\n`
+      + `NOT TRACKED RECORDING ITSELF, OR WORK OUTSIDE ~/YOUTUBE. LOG IT BY HAND (log … ON P401).</div>`
+      + `<div class="s-h">WHERE IT SHOWS</div><div class="s-pre">`
+      + `P407  THE HELPER’S SESSIONS BY DAY: FIX THE SKILL OR VIDEO, MERGE, DELETE (${n} NOW). ARRIVE ON THE NEXT SYNC.\n`
+      + `P401  SKILL HOURS (SCRIPT + HELPER + BY HAND) · P406 BLENDER · P402–404 VIDEOS AND IDEAS FROM THE YOUTUBE ROOM</div>`
+      + `<div class="s-h">IF NOTHING SHOWS UP · IN A TERMINAL</div><div class="s-pre">`
+      + `node ~/Projects/notes-app/tools/tracker/tracker.mjs status       IS IT SET UP, HOW MANY SESSIONS\n`
+      + `systemctl --user status vaults-tracker                         IS IT RUNNING\n`
+      + `journalctl --user -u vaults-tracker -f                         WATCH IT WORK\n`
+      + `systemctl --user restart vaults-tracker                        AFTER CHANGING ITS SETTINGS\n`
+      + `MORE: tools/tracker/README.md IN THE NOTES-APP REPO</div>`;
+  },
+});
+
 /* ---------- 900 data in (off the dial: type IMPORT) ---------- */
 page('900', 'DATA · IMPORT FROM THE TRACKER', {
   html(L, X) {
@@ -480,7 +507,7 @@ export function parseCommand(raw, L) {
   const ch = CHANNELS.find((x) => x.key.includes(lc));
   if (ch) return { go: ch.pages[0] };
   if (lc === 'import' || lc === 'data') return { go: '900' };
-  if (lc === 'help' || lc === '?') return { msg: 'PAGES 000 · 101–104 · 201–204 · 301–306 · 401–407 · OR: meal · weight · spent … · log … · set … · import' };
+  if (lc === 'help' || lc === '?' || lc === 'tracking' || lc === 'tracker') return { go: '990' };
   let m;
   if ((m = lc.match(/^meal (.+?) (\d+) (\d+)(?: (\d{4}-\d{2}-\d{2}))?$/))) {
     const [, name, cal, pro, date] = m;

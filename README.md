@@ -115,6 +115,7 @@ fine-grained token with Contents read/write on that repo only → Connect.
   private file, `life.json`, **one entry at a time**: a meal logged on the phone and a session from the laptop never overwrite each
   other. The same entry edited on both devices keeps the newer edit. Deletes travel too. Your phosphor colour and chosen program stay on the device.
   A device that has not touched its plan figures takes the repo's instead of pushing defaults over them.
+- **Help:** type `help` at the Life prompt (page 990) for the commands, what tracks itself, where it shows, and how to check the laptop helper.
 - **Laptop-tracked time:** the helper's sessions come into Life on the next sync; Life → Action → P407 lists them by day (relabel, merge, delete) and their minutes count in skill hours.
 - **Bringing the old tracker in:** in the Daily Log + Life Plan press **Download all my data (JSON)**, then in Life type `import` at
   the prompt (page 900), pick the file, check the counts, and press Import. Entries already here are never touched, so you can run it again.
