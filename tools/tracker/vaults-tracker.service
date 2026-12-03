@@ -1,0 +1,11 @@
+[Unit]
+Description=Vaults tracker (YouTube folder and Blender time)
+After=network-online.target
+
+[Service]
+ExecStart=@NODE@ @DIR@/tracker.mjs run
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=default.target

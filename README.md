@@ -78,6 +78,7 @@ Going back from a room plays it all in reverse. Escape or Back puts a folder bac
 - **Offline:** the scripts, styles and animation library (GSAP, in `assets/vendor/`) are in `sw.js`'s `SHELL`, so the home
   works with no connection after one online visit.
 - **GPA tests:** `node --test tests/unf-gpa.test.mjs` checks the School GPA math (made-up data).
+- **Laptop tracker:** `tools/tracker/` records YouTube-folder work and focused Blender time as sessions in the private data repo; setup, install and uninstall are in `tools/tracker/README.md`.
 - **Tests:** `node tools/cabinet/test.mjs` runs the headless checks (needs `chromium` and
   Node 22 or later). Add `keyboard` or another word after it to run only matching checks.
 

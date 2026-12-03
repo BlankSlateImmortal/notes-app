@@ -58,7 +58,7 @@ features, and adds **automatic time tracking** so work is recorded without loggi
 
 ## Status (2026-12-03)
 
-**12 of 20 steps done (60%).** Built 2026-12-03: Life is the core orbit and opens the Glass CRT (board 9.2 H3c) at `#/life[/<page>]`,
+**14 of 19 steps done (74%)** (4.1 dropped). Built 2026-12-03: Life is the core orbit and opens the Glass CRT (board 9.2 H3c) at `#/life[/<page>]`,
 with all 21 pages of the pinned tracker (000, 101–104, 201–204, 301–306, 401–406) on real entries, the prompt (page numbers, channels,
 `meal`, `weight`, quick-add money phrases, `log`, `set`, `budget`), and School's Edit off the dial behind the Lies code. The YouTube
 orbit now keeps each video's stage log (with a Scrapped stage), title history, thumbnail versions, script time (typing, 5-minute idle
@@ -124,15 +124,15 @@ A web page can't see other programs or folders, so tracking has two parts:
 ## Phase 3 — Automatic tracking
 
 - [x] `Sonnet` **3.1 In-app scripting sessions** in the YouTube vault (rules above), saved to Life → Practice.
-- [ ] `Sonnet` **3.2 Laptop helper:** `tools/tracker/` (a) watches `~/YouTube`, grouping file activity into sessions per project subfolder
+- [x] `Sonnet` **3.2 Laptop helper:** `tools/tracker/` (a) watches `~/YouTube`, grouping file activity into sessions per project subfolder
   with a quiet-gap rule, and (b) reads Hyprland's focus events to record focused, non-idle **Blender** time. Writes sessions to
   `notes-data` with the same token the app uses (kept outside the repo). No Resolve tracking.
-- [ ] `Haiku` **3.3 Autostart:** a systemd user unit, plus install/uninstall notes in the README.
+- [x] `Haiku` **3.3 Autostart:** a systemd user unit, plus install/uninstall notes in the README.
 - [ ] `Sonnet` **3.4 Review in Practice:** tracked sessions listed by day, relabel, merge, delete; totals feed the skill hours.
 
 ## Phase 4 — Sync roles
 
-- [ ] `Sonnet` **4.1 Phone switch:** a clear Sync on/off switch on the phone, plus "Sync once" (syncs, then turns itself off). The laptop
+- [-] `Sonnet` **4.1 Phone switch (DROPPED 2026-12-03 by the user: Life and notes now merge entry by entry, so the phone can sync all the time):** a clear Sync on/off switch on the phone, plus "Sync once" (syncs, then turns itself off). The laptop
   keeps auto-sync. Needs the ping-pong bug fixed first.
 - [ ] `Haiku` **4.2 Tests and README section** for the whole vault.
 
@@ -156,3 +156,10 @@ A web page can't see other programs or folders, so tracking has two parts:
   only entries not already here, settings only while still default (or on request). Tests: tests/life-sync.test.mjs (11) + 5 headless checks.
   Field names of the tracker's weights and meals docs were taken from Life's own model; the importer accepts `lb` or `weight` and reports anything
   unreadable, so the first real file is the check.
+- 2026-12-03: 4.1 dropped (user: "we don't need the sync button if the files don't rewrite each other"). 3.2 + 3.3 built (Sonnet; 3.3 was tagged Haiku,
+  it was a few small files). `tools/tracker/`: core.mjs (file sessions: gap 10 min, +2 min tail, lone touch dropped, noise filtered; Blender: focused AND
+  active, cursor polled every 5 s while focused, idle limit 3 min, alt-tab gap 5 min), push.mjs (one file, `tracker/<host>.json`, retried, never drops
+  sessions already in the repo), tracker.mjs (setup / run / status; fs.watch recursive; Hyprland socket2 events found by scanning the runtime dir so it
+  works under systemd), a systemd user unit with install.sh / uninstall.sh, README. Token in ~/.config/vaults-tracker (mode 600), never in the repo.
+  Tests: tests/tracker.test.mjs (12) and a real smoke run against a scratch folder. Not verified live: the Blender focus path (needs a real Blender
+  window) and the install (needs the token). Session shape: { id, source: files|blender, skill: editing|modeling, project, file?, date, start, end, minutes }.
