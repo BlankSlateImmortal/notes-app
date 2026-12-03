@@ -215,7 +215,7 @@ Fling/park, pan/zoom and the HUD picks are dropped (G1 has none of them).
   list (id, name, num, order) in settings; 4-folder cap (a new vault goes in the first cabinet with room, else a new cabinet);
   record when each vault is opened (the router) so cabinets and folders can be ranked; pure helpers in `js/cabinet/orbit.js`,
   unit-tested; all of it rides the existing sync.
-- [ ] `Haiku` **8.2 GSAP in the repo:** vendor `gsap.min.js` + ScrambleText under `assets/vendor/`, cache them in `sw.js`.
+- [x] `Haiku` **8.2 GSAP in the repo:** (done 2026-12-02; GSAP 3.15.1, free standard license) vendor `gsap.min.js` + ScrambleText under `assets/vendor/`, cache them in `sw.js`.
 - [ ] `Opus` **8.3 Space hub (H1):** `js/cabinet/space.js`: star, one orbit per cabinet with its name scrolling round it, folder
   moons, the side panel; phone layout (panel becomes a bottom sheet); keyboard and screen-reader order follows the rings; reduced
   motion = still rings.
