@@ -37,10 +37,12 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 | Vault | Look | Tools |
 |---|---|---|
 | Drawer (home) | card-catalog drawer, a folder tab per vault | search every vault, quick note, new vault, recent notes |
-| Writing (+ TV shows, Movies, new vaults) | 1-bit pixel windows | rich text, images, voice memos, send to another vault |
-| YouTube | peach + cream retro windows | idea → script → film → edit → posted (or scrapped) pipeline, history per video for Life, thumbnail, voice memo, progress, upload countdown |
+| Writing (+ new vaults) | 1-bit pixel windows with a menu bar | rich text, headings, images, voice memos, links between notes, outline, tags, word goal, send to another vault; **canvases** (one per idea): text, stickies, checklists, note cards, images, storyboard frames, groups and arrows, played as an animatic or sent to YouTube as beats |
+| TV shows, Movies | Writing look, watch-list layout | status tabs, scores to one decimal, episodes, dates, rewatches, thoughts, characters with Japanese + English voice actors; look up a title on AniList, TVmaze or TMDB (free key, typed once) and keep only the fields you tick |
+| YouTube | peach + cream retro windows, film-strip pipeline | idea → script → film → edit → posted (or scrapped) stepper, history per video for Life, beats from bold words, thumbnail versions, every recording, progress meters, upload countdown, a corkboard of loose ideas that need no stage until they become a video |
 | Business | grey grid paper, mono | entries with notes, Money/Want/Time verdict, plan checklist, links, map view |
-| Music | dark recording session | songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer |
+| Music · Library | the turntable: flat black, white, red | the crate is a record, a groove per song, the needle follows what's playing; MP3s play here (tags and cover read from the file, 100 MB max), Spotify songs and links open out; synced lyrics from LRCLIB (saved for offline) or pasted, the music video from a YouTube link, liner notes, moments, moods, crates; import MP3s, links, Spotify liked songs and playlists |
+| Music · Studio | dark recording session | your own songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer; demos also play on the turntable |
 | Life (the core orbit) | Glass CRT, white / amber / green phosphor | the Daily Log + Life Plan tracker as 21 teletext pages: Food, Workout, Money, Action; a prompt for pages and entries (`meal oats 520 32`, `weight 180`, `spent 42 on software`); Action reads script time, stages, titles and thumbnails from the YouTube room |
 
 ## The space home
@@ -110,6 +112,8 @@ fine-grained token with Contents read/write on that repo only → Connect.
 Music → playlist → SET UP SPOTIFY. Make a free app at
 developer.spotify.com, add the address shown as a Redirect URI, and paste the
 Client ID. Offline bounces wait in a queue and send when you reconnect.
+The Library's IMPORT → SPOTIFY reads liked songs and playlists; if you signed in
+before it existed, it asks you to sign in once more for the extra read access.
 
 ## Files
 
