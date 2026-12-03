@@ -1,0 +1,29 @@
+// Canvas notes (plan 1.5): the pure parts, kept apart so tests can run without a browser.
+
+/** All the words on a canvas, for search. */
+export function canvasText(c) {
+  return (c?.cards || []).map((k) => [k.text, k.title, k.line, k.shot, ...(k.items || []).map((i) => i.t)].filter(Boolean).join(' ')).join('\n');
+}
+
+/** Frames in play order: by group (left to right), then left to right, then top to bottom. */
+export function frameOrder(c) {
+  const cards = c?.cards || [];
+  const groups = cards.filter((k) => k.type === 'group');
+  const groupOf = (f) => groups.find((g) => f.x >= g.x && f.y >= g.y && f.x + f.w <= g.x + g.w && f.y + f.h <= g.y + g.h);
+  return cards.filter((k) => k.type === 'frame').map((f) => ({ f, g: groupOf(f) }))
+    .sort((a, b) => ((a.g?.x ?? a.f.x) - (b.g?.x ?? b.f.x)) || (a.f.x - b.f.x) || (a.f.y - b.f.y)).map((o) => o.f);
+}
+
+/** The side of each card an arrow leaves and enters, from where the cards sit relative to each other. */
+export function route(a, b) {
+  const ac = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+  const bc = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  const dx = bc.x - ac.x;
+  const dy = bc.y - ac.y;
+  if (Math.abs(dx) * (a.h + b.h) >= Math.abs(dy) * (a.w + b.w)) {
+    const s = Math.sign(dx) || 1;
+    return { x1: ac.x + s * a.w / 2, y1: ac.y, x2: bc.x - s * b.w / 2, y2: bc.y, h: true, s };
+  }
+  const s = Math.sign(dy) || 1;
+  return { x1: ac.x, y1: ac.y + s * a.h / 2, x2: bc.x, y2: bc.y - s * b.h / 2, h: false, s };
+}

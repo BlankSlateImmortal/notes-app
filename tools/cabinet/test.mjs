@@ -517,6 +517,24 @@ scenario('writing: menu bar, shelf, page tools and a canvas that saves and plays
   noErrors('writing canvas');
 });
 
+scenario('watch list: TV shows and Movies score, sort and track titles', async () => {
+  await fresh('#/v/movies');
+  check('Movies opens as a watch list in the Writing look', await waitFor(`!!document.querySelector('.wl') && document.body.dataset.theme === 'writing'`, 5000));
+  for (const [title, score] of [['Film A', '7.2'], ['Film B', '9.1']]) {
+    await evalJs(`(()=>{ document.querySelector('#wl-q').value=${JSON.stringify(title)}; })()`);
+    await evalJs(`(async()=>{ const s=await import('/js/store.js'); const n=await s.createNote('movies',{title:${JSON.stringify(title)},meta:{kind:'watch',status:'plan',score:null,eps:0,format:'MOVIE'}}); location.hash='#/v/movies/'+n.id; })()`);
+    await wait(900);
+    await evalJs(`(()=>{ const r=document.querySelector('#wl-score'); r.value='${score}'; r.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await wait(800);
+  }
+  check('the list ranks by score', await waitFor(`[...document.querySelectorAll('.wl-row .wl-t')].map((e)=>e.firstChild.textContent).join('|') === 'Film B|Film A'`, 3000), await evalJs(`[...document.querySelectorAll('.wl-row .wl-t')].map((e)=>e.firstChild.textContent).join('|')`));
+  check('mean score shows one decimal pair', await evalJs(`/8\\.15/.test(document.querySelector('#wl-stats').textContent)`));
+  await evalJs(`(()=>{ const s=document.querySelector('#wl-status'); s.value='completed'; s.dispatchEvent(new Event('change',{bubbles:true})); })()`); await wait(900);
+  const m = JSON.parse(await evalJs(`(async()=>{ const s=await import('/js/store.js'); const n=(await s.listNotes('movies')).find((x)=>x.title==='Film B'); return JSON.stringify(n.meta); })()`));
+  check('completing a title sets the finish date', m.status === 'completed' && /^\d{4}-\d\d-\d\d$/.test(m.finished || ''), JSON.stringify(m));
+  noErrors('watch list');
+});
+
 scenario('rooms: every room still renders on its own', async () => {
   await fresh();
   const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', 'unf-grades': 'unf', 'unf-schedule': 'unf', unf: 'unf', 'unf-edit': 'unf' };

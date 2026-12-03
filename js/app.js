@@ -12,6 +12,7 @@ export const APP_NAME = 'Vaults';
 const views = {
   drawer: () => import('./views/drawer.js'),
   writing: () => import('./views/writing.js'),
+  watch: () => import('./views/watch.js'),
   youtube: () => import('./views/youtube.js'),
   business: () => import('./views/business.js'),
   music: () => import('./views/music.js'),
@@ -106,7 +107,8 @@ async function route() {
   document.body.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLOR[theme] || '#ffffff';
   document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.cabinet ? `Cabinet · ${APP_NAME}` : theme === 'life' ? `Life · ${APP_NAME}` : APP_NAME;
-  const mod = await views[theme]();
+  // TV shows and Movies keep the Writing look but open as watch lists (plan 1.1–1.4).
+  const mod = await views[ctx.vault && ['tv', 'movies'].includes(ctx.vault.id) ? 'watch' : theme]();
   cleanup = (await mod.render(root, ctx)) || null;
   // The cabinet's zoom into a vault (plan 4.1) waits for this before it fades away to show the room.
   window.dispatchEvent(new CustomEvent('vaults:routed', { detail: { theme } }));
