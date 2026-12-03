@@ -14,6 +14,9 @@ features, and adds **automatic time tracking** so work is recorded without loggi
 - School's **Edit** page (terms, courses, Degree Works, sync) moves **inside the tracker**, in whatever form it takes, so the feature
   stays hidden. Until the tracker exists it stays in School's file (which is behind Lies' code anyway).
 - Step 0.1's mockup is now the CRT computer (Opus), in the space home's black-and-white look.
+- 0.1 mockup published 2026-12-03 (board 9.0 H3 on the space-home canvas): line-art CRT TV; power-on beam; channel knob +
+  list (00 Today, 01 Food, 02 Training, 03 Money, 04 Practice); static between channels; a prompt that tunes by name; one channel
+  off the dial (School's Edit) reached only by a typed command; phosphor white/amber/green. Awaiting the user's verdict.
 
 ## Status (2026-12-01)
 
