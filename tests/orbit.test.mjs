@@ -22,6 +22,11 @@ test('folders group into cabinets; the one opened last is the inner orbit', () =
   assert.equal(cabs[1].last, NOW - 3 * DAY);
 });
 
+test('opening a cabinet without opening a folder still moves it inward', () => {
+  const cabs = groupCabinets([F('epitaph'), F('writing')], { openedAt: { writing: 5, 'cab:epitaph': 9 } });
+  assert.deepEqual(cabs.map((c) => c.id), ['epitaph', 'life']);
+});
+
 test('with nothing opened yet, the default order holds (Life first)', () => {
   const cabs = groupCabinets([F('epitaph'), F('writing')]);
   assert.deepEqual(cabs.map((c) => c.id), ['life', 'epitaph']);
@@ -56,5 +61,5 @@ test('labels and glow', () => {
   assert.equal(agoLabel(NOW - 120 * DAY, NOW), 'DORMANT');
   assert.equal(agoLabel(0, NOW), 'DORMANT');
   assert.ok(glowOf(NOW, NOW) > glowOf(NOW - 20 * DAY, NOW));
-  assert.equal(glowOf(0, NOW), 0.18);
+  assert.equal(glowOf(0, NOW), 0.4);
 });

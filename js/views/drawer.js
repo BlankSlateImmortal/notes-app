@@ -1,6 +1,6 @@
 // Home: the vault drawer, search across every vault, quick note, recent notes.
 import {
-  listVaults, createNote, createVault, search, bus, holdsNotes, pendingCount,
+  listVaults, createNote, createVault, search, bus, holdsNotes, pendingCount, markOpened,
 } from '../store.js';
 import { loadCabinet, use3D } from '../cabinet/model.js';
 import { esc, $, debounce } from '../ui.js';
@@ -11,12 +11,15 @@ const POSITIONS = [6, 32, 58, 10, 36, 56, 76, 4, 44, 66, 20, 50];
 
 const noteHref = (n) => `#/v/${encodeURIComponent(n.vaultId)}/${encodeURIComponent(n.id)}`;
 
-export async function render(root) {
-  // 3D cabinet home unless reduced motion, no CSS 3D, or animations turned off (plan 1.4).
+export async function render(root, ctx = {}) {
+  // Space home unless reduced motion, no CSS 3D, or animations turned off (plan 1.4): the orbits at #/, one line-art cabinet
+  // at #/c/<id> (plan 8.6). The plain drawer below is the fallback for both.
   const space = await use3D();
   if (space) {
-    document.body.dataset.home = 'space';
-    document.querySelector('meta[name="theme-color"]').content = '#070912';
+    document.body.dataset.home = 'orbit';
+    document.querySelector('meta[name="theme-color"]').content = '#050505';
+  } else if (ctx.cabinet) {
+    history.replaceState(history.state, '', '#/');
   }
   root.innerHTML = `
   <div class="d-page">
@@ -49,35 +52,47 @@ export async function render(root) {
   const form = $('#d-form', root);
   const drawer = space ? $('#d-cab', root) : $('#d-drawer', root);
   let cabinet = null;
-  if (space) {
-    const cabOpts = {
-      onNewVault: () => { form.hidden = false; $('#d-name', root).focus(); },
-      onSettled: () => document.body.classList.add('cab-ready'),
-      // The controls live on the cabinet now: the drawer label opens search, the notepad on the lid makes a quick note,
-      // the plate on the side switches sound (handled inside the cabinet).
-      onSearch: () => openSearch(),
-      onQuickNote: () => quickNote(),
-      onSync: () => openSync(),
-    };
-    // The Blender-rendered cabinet; if its images can't load, the CSS 3D one (plan 1B.5).
-    const { mountRenderedCabinet } = await import('../cabinet/rendered.js');
-    cabinet = await mountRenderedCabinet(drawer, cabOpts);
-    if (!cabinet) {
-      const { mountCabinet } = await import('../cabinet/scene.js');
-      cabinet = mountCabinet(drawer, cabOpts);
-    }
+  let lineart = null; // the one cabinet open at #/c/<id>
+  let mounting = false;
+  const hubOpts = {
+    onNewVault: () => { form.hidden = false; $('#d-name', root).focus(); },
+    onSettled: () => document.body.classList.add('cab-ready'),
+    onSearch: () => openSearch(),
+    onQuickNote: () => quickNote(),
+    onSync: () => openSync(),
+    onCabinet: (c) => { location.hash = `#/c/${encodeURIComponent(c.id)}`; },
+    // straight to a folder: a file (folders with papers) opens out of its cabinet; anything else is its room
+    onFolder: (c, f) => { location.hash = f.children?.length ? `#/c/${encodeURIComponent(c.id)}/${encodeURIComponent(f.id)}` : f.href; },
+  };
+  if (space && !ctx.cabinet) {
+    const { mountSpace } = await import('../cabinet/space.js');
+    cabinet = await mountSpace(drawer, hubOpts);
+    if (!cabinet) { drawer.className = 'd-drawer'; delete document.body.dataset.home; } // GSAP missing: the plain drawer
   }
 
   async function renderDrawer() {
     // Same data the 3D cabinet uses (js/cabinet/model.js); this plain drawer is the fallback home.
-    const { vaults, notes, pending, folders: tree } = await loadCabinet();
+    const { vaults, notes, pending, folders: tree, cabinets } = await loadCabinet();
     if (!root.contains(drawer)) return; // left the drawer meanwhile
     const flat = tree.flatMap((f) => [f, ...f.children]);
     $('#d-sub', root).textContent = `${vaults.length} vaults · ${notes.length} note${notes.length === 1 ? '' : 's'} · saved on device`;
     paintSync(pending);
     $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${vaults.filter((v) => holdsNotes(v) && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
-    if (cabinet) {
-      cabinet.update({ folders: tree }); // inner vaults live inside their folder's papers now
+    if (space && ctx.cabinet) {
+      if (!lineart && !mounting) {
+        mounting = true;
+        const cab = cabinets.find((c) => c.id === ctx.cabinet);
+        if (!cab) { location.hash = '#/'; return; }
+        if (ctx.openFolder) history.replaceState(history.state, '', `#/c/${encodeURIComponent(cab.id)}`); // Back must not reopen it
+        markOpened(`cab:${cab.id}`).catch(() => {});
+        const { mountLineart } = await import('../cabinet/lineart.js');
+        lineart = await mountLineart(drawer, { cabinet: cab, rank: cab.rank, openFolder: ctx.openFolder, onBack: () => { location.hash = '#/'; } });
+        if (lineart) document.body.classList.add('cab-ready');
+        else { history.replaceState(history.state, '', '#/'); location.reload(); }
+      }
+    } else if (cabinet) {
+      const names = Object.fromEntries(vaults.map((v) => [v.id, v.name]));
+      cabinet.update({ cabinets, recent: notes.slice(0, 4).map((n) => ({ href: noteHref(n), vault: names[n.vaultId] || n.vaultId, title: n.title })) });
     } else {
       const layers = flat.length + 1;
       const marginAt = (i) => (layers > 1 ? (7.5 * (layers - 1 - i)) / (layers - 1) : 0);
@@ -188,6 +203,7 @@ export async function render(root) {
     $('span', el).textContent = d.text;
     el.setAttribute('aria-label', `${d.text}. Open sync`);
     cabinet?.setSync?.(d);
+    lineart?.setSync?.(d);
   }
   const onSyncChange = () => paintSync();
   bus.addEventListener('sync', onSyncChange);
@@ -201,6 +217,7 @@ export async function render(root) {
 
   return () => {
     cabinet?.destroy();
+    lineart?.destroy();
     delete document.body.dataset.home;
     document.body.classList.remove('cab-ready');
     bus.removeEventListener('vaults', refresh);

@@ -50,7 +50,7 @@ export function groupCabinets(folders, { openedAt = {}, noteTimes = {} } = {}) {
     for (let i = 0, part = 1; i < Math.max(1, list.length); i += MAX_FOLDERS, part++) {
       const info = part === 1 ? cabinetInfo(id, made++) : { ...cabinetInfo(id), id: `${id}-${part}`, name: `${cabinetInfo(id).name} ${part}` };
       const fs = list.slice(i, i + MAX_FOLDERS);
-      out.push({ ...info, folders: fs, last: Math.max(0, ...fs.map((f) => f.last)) });
+      out.push({ ...info, folders: fs, last: Math.max(openedAt[`cab:${info.id}`] || 0, ...fs.map((f) => f.last)) });
     }
   });
   // inner orbit = opened last; ties (nothing opened yet) keep the default order
@@ -82,5 +82,5 @@ export const agoLabel = (t, now = Date.now()) => {
 /** 0..1 brightness for a folder moon: bright when recent, faint when dormant. */
 export const glowOf = (t, now = Date.now()) => {
   const d = daysSince(t, now);
-  return d >= 90 ? 0.18 : Math.max(0.3, 1 - Math.log2(1 + d) / Math.log2(91));
+  return d >= 90 ? 0.4 : Math.max(0.45, 1 - Math.log2(1 + d) / Math.log2(91));
 };

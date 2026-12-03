@@ -1,5 +1,5 @@
 // App shell: picks the room (view) for the current address and gives each
-// vault its own theme. Addresses: #/ (drawer), #/v/<vault>, #/v/<vault>/<note>.
+// vault its own theme. Addresses: #/ (home: the orbits), #/c/<cabinet>[/<folder>] (one cabinet), #/v/<vault>, #/v/<vault>/<note>.
 import { ensureVaults, getVault, markOpened } from './store.js';
 import * as spotify from './spotify.js';
 import { toast, THEME_COLOR, ZOOMED_KEY } from './ui.js';
@@ -21,22 +21,28 @@ let inRoom = null; // { id, theme } of the vault room on screen, if any
 let routing = Promise.resolve();
 
 async function route() {
-  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  let parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const toDrawer = !(parts[0] === 'v' && parts[1]);
   // 4.2: leaving a vault we zoomed into, for the cabinet: cover the screen in the room's colour at once, so tearing the room
   // down shows nothing; the cabinet shrinks this veil onto the vault's folder (or it is removed if no cabinet takes it).
   let zoomed = null;
   try { zoomed = JSON.parse(sessionStorage.getItem(ZOOMED_KEY) || 'null'); } catch { /* none */ }
+  // 8.5: a room opened from a cabinet in the space home goes back into that cabinet, not to the orbits.
+  if (toDrawer && !parts.length && inRoom && zoomed?.cab && zoomed.id === inRoom.id) {
+    parts = ['c', zoomed.cab];
+    history.replaceState(history.state, '', `#/c/${encodeURIComponent(zoomed.cab)}`);
+  }
   if (toDrawer && inRoom && zoomed && zoomed.id === inRoom.id && !window.__vaultsVeil
     && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     const veil = document.createElement('div');
     veil.className = 'cab-zoom cab-veil';
     veil.dataset.vault = inRoom.id;
     if (zoomed.from) veil.dataset.from = zoomed.from; // 'file': the page came out of the open file, so go back into it
+    if (zoomed.cab) veil.dataset.cab = zoomed.cab; // 8.5: the line-art cabinet it came out of
     veil.style.cssText = `opacity:1;background:${THEME_COLOR[inRoom.theme] || '#e8eaf2'}`;
     // Going back into a file, the page itself shrinks into its paper (a container transform), so the veil carries a still
     // copy of it. The room's look hangs off body[data-theme], which is about to change: the copy keeps it as inline styles.
-    if (zoomed.from === 'file') {
+    if (zoomed.from === 'file' || zoomed.from === 'lineart') {
       const live = document.getElementById('app');
       const snap = live.cloneNode(true);
       snap.removeAttribute('id');
@@ -59,6 +65,7 @@ async function route() {
 
   let theme = 'drawer';
   let ctx = {};
+  if (parts[0] === 'c' && parts[1]) ctx = { cabinet: decodeURIComponent(parts[1]), openFolder: parts[2] ? decodeURIComponent(parts[2]) : null };
   if (parts[0] === 'v' && parts[1]) {
     const vault = await getVault(decodeURIComponent(parts[1]));
     if (!vault || vault.external) { location.hash = '#/'; return; }
@@ -75,7 +82,7 @@ async function route() {
   }
   document.body.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLOR[theme] || '#ffffff';
-  document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : APP_NAME;
+  document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.cabinet ? `Cabinet · ${APP_NAME}` : APP_NAME;
   const mod = await views[theme]();
   cleanup = (await mod.render(root, ctx)) || null;
   // The cabinet's zoom into a vault (plan 4.1) waits for this before it fades away to show the room.
