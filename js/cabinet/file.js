@@ -277,10 +277,11 @@ export function openFileView({ folder, papers, index = 0, from, sync = 'this dev
     onFlip?.();
     busy = false;
   }
-  // ---- Writing (every file but School's): the same leafing, driven by GSAP (user, 2026-12-03) ----
+  // ---- every file (Writing, School, any folder with papers): the same leafing, driven by GSAP (user, 2026-12-03) ----
   // The throw keeps the swipe's speed, the paper that leaves slides back in under the stack instead of jumping there, and a
-  // new flip finishes the one in flight at once, so quick flips chain instead of being dropped. School keeps the code above.
-  const G = !unf && window.gsap && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? window.gsap : null;
+  // new flip finishes the one in flight at once, so quick flips chain instead of being dropped. School's look is unchanged;
+  // only the motion is (user's OK, 2026-12-03). The CSS code above is the fallback (no GSAP, or reduced motion).
+  const G = window.gsap && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? window.gsap : null;
   let inFlight = null;
   const finish = () => { if (inFlight) { inFlight.progress(1); inFlight = null; } };
   // seconds to cover `dist` px: from the release speed (px/ms) when there is one, kept between quick and calm
