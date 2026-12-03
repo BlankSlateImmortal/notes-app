@@ -25,6 +25,9 @@ journalctl --user -u vaults-tracker -f   # what it is doing
 node tools/tracker/tracker.mjs status    # configured? how many sessions are known?
 ```
 
+No keyboard in the terminal you are using (for example a tool that cannot answer prompts)? Copy the token, then:
+`wl-paste | node tools/tracker/tracker.mjs setup owner/name` (the token comes from the clipboard and is never typed or shown).
+
 The token is kept in `~/.config/vaults-tracker/config.json` (only you can read it), **never in the repo**. The tracker refuses a public
 repo. It writes exactly one file, `tracker/<hostname>.json`, in the data repo, so it cannot overwrite anything the app writes.
 Sessions it has not managed to send (offline) wait in `~/.local/state/vaults-tracker/state.json` and go when it can.

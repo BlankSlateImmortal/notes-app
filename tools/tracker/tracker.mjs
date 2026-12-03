@@ -2,6 +2,7 @@
 // The laptop helper (docs/plans/life-vault.md 3.2). Watches ~/YouTube for work and the Hyprland focus for Blender, turns them into
 // sessions (core.mjs) and sends them to the private data repo (push.mjs). See tools/tracker/README.md.
 //   node tools/tracker/tracker.mjs setup      ask for the repo and token once (kept outside the repo, mode 600)
+//   wl-paste | node tools/tracker/tracker.mjs setup owner/name     the same, token taken from the clipboard
 //   node tools/tracker/tracker.mjs run        the service (what the systemd unit starts)
 //   node tools/tracker/tracker.mjs status     what is configured and how many sessions are known
 import fs from 'node:fs';
@@ -47,10 +48,13 @@ async function ask(q, hidden = false) {
     process.stdin.on('data', on);
   });
 }
+const readAll = () => new Promise((res) => { let s = ''; process.stdin.setEncoding('utf8'); process.stdin.on('data', (d) => { s += d; }); process.stdin.on('end', () => res(s.trim())); });
 async function setup() {
   const old = readJson(CONFIG, {});
-  const repo = (await ask(`Private data repo (owner/name)${old.repo ? ` [${old.repo}]` : ''}: `)) || old.repo;
-  const token = (await ask('Token (the same one the app uses; typing is hidden)' + (old.token ? ' [keep current: press Enter]' : '') + ': ', true)) || old.token;
+  // Without a keyboard: `wl-paste | node tracker.mjs setup owner/name` reads the token from the pipe, so it is never typed or shown.
+  const piped = !process.stdin.isTTY && /^[\w.-]+\/[\w.-]+$/.test(process.argv[3] || '');
+  const repo = piped ? process.argv[3] : (await ask(`Private data repo (owner/name)${old.repo ? ` [${old.repo}]` : ''}: `)) || old.repo;
+  const token = piped ? (await readAll()) || old.token : (await ask('Token (the same one the app uses; typing is hidden)' + (old.token ? ' [keep current: press Enter]' : '') + ': ', true)) || old.token;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '') || !token) throw new Error('Need the repo as owner/name and a token.');
   const gh = client({ repo, token });
   const info = await gh.repoInfo();
