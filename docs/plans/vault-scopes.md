@@ -75,6 +75,16 @@ title and picking what to keep.
   note cards link to real notes; frames have picture, shot, seconds, line; play as an animatic; send frames to YouTube as beats.
 - [ ] `Sonnet` **1.6 Writing + YouTube look pass** per W1 / Y1, keeping every existing tool.
 
+### Picks (user, 2026-12-03)
+
+1. Writing room: keep the menu bar (W1 as drawn).
+2. Canvas: one canvas per idea (each its own note in Writing).
+3. Watch list: status tabs as drawn; show **both** Japanese and English voice actors.
+4. Lookup: yes; the titles typed go to AniList / TVmaze / TMDB; a free TMDB key for movies, entered once.
+5. YouTube: corkboard for loose ideas as drawn.
+6. Music: M1 rejected (colour grading, presentation). M2 drawn: cinematic grade, a still per song with moments as subtitles,
+   credits-style details, transport with timecode. Waiting on the verdict.
+
 ## Phase 1 — Movies
 
 - [ ] `Sonnet` **1.1 Data:** movies as notes with `meta.score` (0.0–10.0, one decimal) and `meta.year`; sort by score, then date.
