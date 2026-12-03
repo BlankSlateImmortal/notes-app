@@ -1,5 +1,6 @@
 // YouTube vault: a pipeline of video ideas (idea → script → film → edit →
-// posted), a script editor with thumbnail + voice memo, and an upload countdown.
+// posted, or scrapped), a script editor with thumbnail + voice memo, and an upload countdown. Each video keeps its own history
+// for Life's Action pages (js/life/pages.js): stage changes, every title, every thumbnail, script time, concept / channel / characters.
 import {
   bus, listNotes, createNote, getNote, deleteNote, listVaults, moveNote,
   listBlobs, addBlob, nextName, blobURL, getBlob, getSetting, setSetting, holdsNotes
@@ -7,11 +8,14 @@ import {
 import { mountEditor } from '../editor.js';
 import { startRecording } from '../recorder.js';
 import { esc, $, fmtShort, fmtDuration, pickFile, openViewer, toast, setNoteHash, audioPeaks } from '../ui.js';
+import { CONCEPTS, CHANNELS, CHARACTERS, dayStr } from '../life/defs.js';
 
 const STAGES = [
   { id: 'idea', label: 'IDEA' }, { id: 'script', label: 'SCRIPT' }, { id: 'film', label: 'FILM' },
-  { id: 'edit', label: 'EDIT' }, { id: 'posted', label: 'POSTED' },
+  { id: 'edit', label: 'EDIT' }, { id: 'posted', label: 'POSTED' }, { id: 'scrapped', label: 'SCRAPPED' },
 ];
+const TAGS = [['concept', 'Concept', CONCEPTS], ['channel', 'Channel', CHANNELS], ['characters', 'Characters', CHARACTERS]];
+const IDLE = 5 * 60000; // typing gaps longer than this end a stretch of script time
 const stageOf = (n) => n.meta?.stage || 'idea';
 const PROGRESS = [['script', 'Script'], ['film', 'Film'], ['edit', 'Edit']];
 
@@ -53,6 +57,27 @@ export async function render(root, { vault, noteId }) {
   let rec = null;
   let recNoteId = null;
   let player = null;
+  // History for Life (meta.log / titles / thumbs / scriptMs / scriptDays). Script time: typing in the script or title, with
+  // gaps over 5 minutes left out; it is added up while you type and written with the note.
+  let lastType = 0;
+  let titleT = null;
+  const remember = (fields) => { if (ed && current) ed.patch({ meta: { ...current.meta, ...fields } }); };
+  function typed() {
+    const now = Date.now();
+    const gap = now - lastType;
+    lastType = now;
+    if (!current || gap > IDLE || gap <= 0) return;
+    const d = dayStr();
+    const days = { ...(current.meta.scriptDays || {}) };
+    days[d] = (days[d] || 0) + gap;
+    current.meta = { ...current.meta, scriptMs: (current.meta.scriptMs || 0) + gap, scriptDays: days }; // saved with the next edit
+  }
+  function noteTitle(t) {
+    const titles = Array.isArray(current?.meta.titles) ? current.meta.titles : [];
+    const v = String(t || '').trim();
+    if (!v || titles[titles.length - 1]?.t === v) return;
+    remember({ titles: [...titles, { t: v, at: Date.now() }] });
+  }
 
   async function renderPipe() {
     const notes = await listNotes(vault.id);
@@ -136,6 +161,7 @@ export async function render(root, { vault, noteId }) {
       </div>
       <div class="yt-body">
         <input class="yt-title" value="${esc(n.title)}" placeholder="Video title" aria-label="Video title" maxlength="140">
+        <div class="yt-tags">${TAGS.map(([k, label, list]) => `<label><span class="sr-only">${label}</span><select class="yt-stage-select" data-tag="${k}"><option value="">${label.toLowerCase()}…</option>${list.map((x) => `<option${n.meta[k] === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`).join('')}</div>
         <div class="yt-tools" role="toolbar" aria-label="Formatting">
           <button data-cmd="bold" aria-label="Bold (beat label)"><b>B</b></button>
           <button data-cmd="italic" aria-label="Italic"><i>I</i></button>
@@ -156,9 +182,19 @@ export async function render(root, { vault, noteId }) {
       onWords: (w) => { const el = $('#yt-words', noteEl); if (el) el.textContent = `${w} word${w === 1 ? '' : 's'}`; },
       onBlobs: renderMedia,
     });
-    $('.yt-title', noteEl).addEventListener('input', (e) => ed.patch({ title: e.target.value }));
+    $('.yt-title', noteEl).addEventListener('input', (e) => {
+      typed();
+      ed.patch({ title: e.target.value });
+      clearTimeout(titleT);
+      titleT = setTimeout(() => noteTitle(e.target.value), 2500); // a title counts once you stop typing it
+    });
+    $('.yt-editor', noteEl).addEventListener('input', typed);
+    noteEl.querySelectorAll('[data-tag]').forEach((s) => s.addEventListener('change', () => remember({ [s.dataset.tag]: s.value })));
+    if (n.title && !n.meta.titles?.length) remember({ titles: [{ t: n.title.trim(), at: n.updatedAt || Date.now() }] });
+    if (!n.meta.log?.length) remember({ log: [{ s: stageOf(n), at: n.updatedAt || Date.now() }] });
     $('#yt-stage', noteEl).addEventListener('change', (e) => {
-      ed.patch({ meta: { ...current.meta, stage: e.target.value } });
+      const log = Array.isArray(current.meta.log) ? current.meta.log : [];
+      ed.patch({ meta: { ...current.meta, stage: e.target.value, log: [...log, { s: e.target.value, at: Date.now() }] } });
       $('#yt-head-label', noteEl).textContent = `${STAGES.find((s) => s.id === e.target.value).label} · ${fmtShort(Date.now())}`;
       ed.flush().then(renderPipe);
     });
@@ -177,6 +213,9 @@ export async function render(root, { vault, noteId }) {
   }
 
   async function closeNote() {
+    clearTimeout(titleT);
+    if (current && ed) { const t = $('.yt-title', noteEl)?.value; if (t) noteTitle(t); }
+    lastType = 0;
     if (rec) await stopRec();
     if (player) { player.pause(); player = null; }
     if (ed) { await ed.flush(); ed.destroy(); }
@@ -231,7 +270,7 @@ export async function render(root, { vault, noteId }) {
     const f = await pickFile('image/*');
     if (!f || current?.id !== id) return;
     const b = await addBlob(id, f, { kind: 'image', name: await nextName(id, 'image') });
-    if (asThumb) ed.patch({ meta: { ...current.meta, thumb: b.id } });
+    if (asThumb) ed.patch({ meta: { ...current.meta, thumb: b.id, thumbs: [...(current.meta.thumbs || []), { id: b.id, at: Date.now() }] } });
     else ed.insertImage(b.id, b.name);
     renderMedia();
   }

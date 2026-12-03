@@ -1,5 +1,6 @@
 // App shell: picks the room (view) for the current address and gives each
-// vault its own theme. Addresses: #/ (home: the orbits), #/c/<cabinet>[/<folder>] (one cabinet), #/v/<vault>, #/v/<vault>/<note>.
+// vault its own theme. Addresses: #/ (home: the orbits), #/c/<cabinet>[/<folder>] (one cabinet), #/v/<vault>, #/v/<vault>/<note>,
+// #/life[/<page>] (Life, the core orbit: the Glass CRT tracker).
 import { ensureVaults, getVault, markOpened } from './store.js';
 import * as spotify from './spotify.js';
 import { toast, THEME_COLOR, ZOOMED_KEY } from './ui.js';
@@ -16,6 +17,7 @@ const views = {
   music: () => import('./views/music.js'),
   grades: () => import('./views/grades.js'),
   unf: () => import('./views/unf.js'),
+  life: () => import('./views/life.js'),
 };
 
 let cleanup = null;
@@ -86,6 +88,7 @@ async function route() {
   let theme = 'drawer';
   let ctx = {};
   if (parts[0] === 'c' && parts[1]) ctx = { cabinet: decodeURIComponent(parts[1]), openFolder: parts[2] ? decodeURIComponent(parts[2]) : null };
+  if (parts[0] === 'life') { theme = 'life'; ctx = { page: parts[1] || null }; markOpened('life').catch(() => {}); }
   if (parts[0] === 'v' && parts[1]) {
     const vault = await getVault(decodeURIComponent(parts[1]));
     if (!vault || vault.external) { location.hash = '#/'; return; }
@@ -102,7 +105,7 @@ async function route() {
   }
   document.body.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLOR[theme] || '#ffffff';
-  document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.cabinet ? `Cabinet · ${APP_NAME}` : APP_NAME;
+  document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.cabinet ? `Cabinet · ${APP_NAME}` : theme === 'life' ? `Life · ${APP_NAME}` : APP_NAME;
   const mod = await views[theme]();
   cleanup = (await mod.render(root, ctx)) || null;
   // The cabinet's zoom into a vault (plan 4.1) waits for this before it fades away to show the room.

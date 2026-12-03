@@ -102,3 +102,6 @@ body[data-theme="youtube"] a:hover { color: var(--rust); }
   .yt-body { padding: 16px; }
   .yt-title { font-size: 32px; }
 }
+/* concept / channel / characters: what Life's Action pages group ideas by */
+.yt-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
+.yt-tags .yt-stage-select { margin-left: 0; }

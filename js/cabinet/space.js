@@ -60,7 +60,7 @@ export async function mountSpace(el, opts = {}) {
   const E = {
     root: $('.sp'), scene: $('.sp-scene'), rings: $('.sp-rings'), orbs: $('.sp-orbs'), halo: $('.sp-halo'), star: $('.sp-star'),
     moons: $('.sp-moons'), panel: $('.sp-panel'), cabs: $('.sp-cabs'), title: $('.sp-title'), meta: $('.sp-meta'), rows: $('.sp-rows'),
-    fly: $('[data-act="fly"]'), flash: $('.sp-flash'), recent: $('.sp-recent'), sky: $('.sp-sky'), sync: $('.sp-sync'), sound: $('.sp-sound'),
+    fly: $('[data-act="fly"]'), head: $('.sp-head'), flash: $('.sp-flash'), recent: $('.sp-recent'), sky: $('.sp-sky'), sync: $('.sp-sync'), sound: $('.sp-sound'),
   };
   const starHit = el.querySelector('.sp-star-hit');
   // Lies: tap the star 5 times for the hidden prompt; the right code reveals its orbit and flies you in (js/cabinet/lies.js)
@@ -134,14 +134,14 @@ export async function mountSpace(el, opts = {}) {
       + `<text class="sp-txt" lengthAdjust="spacing"><textPath class="sp-tp" href="#sp-p${k}" startOffset="0"></textPath></text></g>`).join('');
     E.moons.innerHTML = list.map((c, k) => c.folders.map((f, i) => `<button class="sp-moon" type="button" tabindex="-1" data-c="${k}" data-f="${i}" aria-label="${esc(f.name)}: open it">`
       + `<i style="--g:${glowOf(f.last).toFixed(2)};--s:${(8 + 8 * glowOf(f.last)).toFixed(1)}px"${daysSince(f.last) < 7 ? ' class="hot"' : ''}></i><span>${esc(up(f.name))}</span></button>`).join('')).join('');
-    E.cabs.innerHTML = list.map((c, k) => `<button class="sp-cab" type="button" role="listitem" data-c="${k}"><span>ORBIT ${c.rank + 1}</span><b>${esc(up(c.name))}</b><i>${agoLabel(c.last)}</i></button>`).join('');
+    E.cabs.innerHTML = list.map((c, k) => `<button class="sp-cab${c.core ? ' sp-cab--core' : ''}" type="button" role="listitem" data-c="${k}"><span>${c.core ? 'THE CORE' : `ORBIT ${c.rank}`}</span><b>${esc(up(c.name))}</b><i>${agoLabel(c.last)}</i></button>`).join('');
     const orbs = [...E.orbs.querySelectorAll('.sp-orb')];
     cabs = list.map((c, k) => {
       const p = prev.get(c.id);
       const n = c.folders.length;
       return {
         ...c, rx: p ? p.rx : 0.01, tilt: TILTS[k % TILTS.length], theta: p ? p.theta : k * 2.1, phase: p ? p.phase : 0, key: '',
-        label: ` ${up(c.name)} · CABINET Nº${c.num} · ${n} FOLDER${n === 1 ? '' : 'S'} · ${agoLabel(c.last)} · `,
+        label: c.core ? ` ${up(c.name)} · THE CORE · ${n} CHANNELS · ${agoLabel(c.last)} · ` : ` ${up(c.name)} · CABINET Nº${c.num} · ${n} FOLDER${n === 1 ? '' : 'S'} · ${agoLabel(c.last)} · `,
         el: { orb: orbs[k], path: orbs[k].querySelector('.sp-path'), txt: orbs[k].querySelector('.sp-txt'), tp: orbs[k].querySelector('.sp-tp') },
         moons: [...E.moons.querySelectorAll(`.sp-moon[data-c="${k}"]`)],
       };
@@ -164,11 +164,13 @@ export async function mountSpace(el, opts = {}) {
     });
     g.to(E.title, { overwrite: true, duration: 0.7, scrambleText: { text: up(c.name), ...SCRAMBLE } });
     const d = daysSince(c.last);
-    E.meta.textContent = `CABINET Nº${c.num} · ${d === Infinity ? 'NOT OPENED YET' : d < 1 ? 'OPENED TODAY' : `OPENED ${Math.floor(d)} DAY${Math.floor(d) === 1 ? '' : 'S'} AGO`}`;
+    E.meta.textContent = `${c.core ? 'THE CORE · ALWAYS NEAREST THE STAR' : `CABINET Nº${c.num}`} · ${d === Infinity ? 'NOT OPENED YET' : d < 1 ? 'OPENED TODAY' : `OPENED ${Math.floor(d)} DAY${Math.floor(d) === 1 ? '' : 'S'} AGO`}`;
+    E.head.textContent = c.core ? 'CHANNELS · MOONS' : 'FOLDERS · MOONS';
+    E.fly.textContent = c.core ? '✦ OPEN LIFE' : '✦ OPEN CABINET';
     E.rows.innerHTML = c.folders.map((f, i) => `<button class="sp-row" type="button" data-f="${i}" aria-label="${esc(f.name)}, ${f.external ? 'opens its own site' : 'open it'}">`
       + `<span class="dot" style="opacity:${glowOf(f.last).toFixed(2)}"></span><b>${esc(up(f.name))}</b><i>${f.external ? 'LINK ↗' : agoLabel(f.last)}</i></button>`).join('')
       || '<p class="sp-k sp-empty">NO FOLDERS YET</p>';
-    E.fly.setAttribute('aria-label', `Open the ${c.name} cabinet`);
+    E.fly.setAttribute('aria-label', c.core ? 'Open Life' : `Open the ${c.name} cabinet`);
     g.fromTo(E.rows.children, { opacity: 0, x: 10 }, { opacity: 1, x: 0, duration: 0.35, stagger: 0.05, overwrite: true });
     if (focus) E.cabs.querySelector('.on')?.focus({ preventScroll: true });
   }
@@ -179,7 +181,8 @@ export async function mountSpace(el, opts = {}) {
     flying = true;
     sound.whoosh();
     const others = cabs.filter((x) => x !== c);
-    g.timeline({ onComplete: () => { bridge('#ffffff', { hold: 60 }); opts.onCabinet?.(c); } })
+    E.flash.style.background = c.core ? '#050505' : ''; // Life opens out of the dark, the cabinets out of white
+    g.timeline({ onComplete: () => { bridge(c.core ? '#050505' : '#ffffff', { hold: 60 }); opts.onCabinet?.(c); } })
       .to([...others.map((x) => x.el.orb), ...others.flatMap((x) => x.moons), E.panel, E.recent], { autoAlpha: 0, duration: 0.4 }, 0)
       .to(c, { rx: 0.01, duration: 0.9, ease: 'power3.in' }, 0.1)
       .to(c.moons, { autoAlpha: 0, duration: 0.5 }, 0.5)
@@ -194,7 +197,7 @@ export async function mountSpace(el, opts = {}) {
     flying = true;
     sound.whoosh();
     const m = c.moons[i];
-    g.timeline({ onComplete: () => { bridge('#f2f2f2'); opts.onFolder?.(c, f); } })
+    g.timeline({ onComplete: () => { bridge(c.core ? '#050505' : '#f2f2f2'); opts.onFolder?.(c, f); } })
       .to([...cabs.map((x) => x.el.orb), ...cabs.flatMap((x) => x.moons).filter((x) => x !== m), E.panel, E.recent], { autoAlpha: 0, duration: 0.35 }, 0)
       .to(m, { opacity: 1, duration: 0.2 }, 0)
       .to(m.firstElementChild, { scale: 160, opacity: 1, duration: 1, ease: 'power3.in' }, 0.2);

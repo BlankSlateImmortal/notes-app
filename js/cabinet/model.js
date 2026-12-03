@@ -7,10 +7,17 @@ import { cumulative, creditsPercent } from '../unf-gpa.js';
 import { requirementsPercent } from '../unf-dw.js';
 import { unfToDashboard, isDemoCanvas } from '../unf-dashboard.js';
 import { listVaults, allNotes, pendingCount, bus, holdsNotes, getSetting, setSetting, openedTimes } from '../store.js';
-import { groupCabinets, cabinetIdOf, isHidden } from './orbit.js';
+import { groupCabinets, cabinetIdOf, isHidden, withLife } from './orbit.js';
 import { isOpen as liesOpen } from './lies.js';
 
 const href = (v) => v.external || `#/v/${encodeURIComponent(v.id)}`;
+
+/** Newest entry per Life channel (device settings, js/life/data.js), so its moons glow like the folders do. */
+async function lifeActivity(noteTimes) {
+  const [meals, weights, workouts, cindy, skills, tax] = await Promise.all(['meals', 'weights', 'workouts', 'cindy', 'skills', 'tax'].map((k) => getSetting(`life:${k}`, null)));
+  const newest = (...lists) => Math.max(0, ...lists.flat().filter(Boolean).map((x) => x.ts || x.createdAt || x.created || (x.date ? Date.parse(x.date) : 0)));
+  return { food: newest(meals || [], weights || []), workout: newest(workouts || [], cindy || []), money: newest(tax?.transactions || []), action: Math.max(newest(skills || []), noteTimes.youtube || 0) };
+}
 
 function describe(v, counts, byVault) {
   const n = counts[v.id] || 0;
@@ -79,7 +86,7 @@ export async function loadCabinet() {
   notes.forEach((n) => { noteTimes[n.vaultId] = Math.max(noteTimes[n.vaultId] || 0, n.updatedAt || 0); });
   // Lies' folders exist only while Lies is open (js/cabinet/lies.js), here and in the plain drawer alike.
   const showHidden = liesOpen();
-  const cabinets = groupCabinets(folders, { openedAt, noteTimes, showHidden });
+  const cabinets = withLife(groupCabinets(folders, { openedAt, noteTimes, showHidden }), { opened: openedAt.life || 0, last: await lifeActivity(noteTimes) });
   const shown = showHidden ? folders : folders.filter((f) => !isHidden(cabinetIdOf(f)));
   const hiddenIds = new Set(folders.filter((f) => !shown.includes(f)).flatMap((f) => [f.id, ...f.children.map((c) => c.id)]));
   return { vaults: vaults.filter((v) => !hiddenIds.has(v.id)), notes: notes.filter((n) => !hiddenIds.has(n.vaultId)), pending, folders: shown, cabinets };

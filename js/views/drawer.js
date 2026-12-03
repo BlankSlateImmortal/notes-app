@@ -24,7 +24,7 @@ export async function render(root, ctx = {}) {
   root.innerHTML = `
   <div class="d-page">
     <header class="d-head">
-      <div class="d-brand"><b>${esc(APP_NAME)}</b><span class="d-sub" id="d-sub"></span><button class="d-sync" id="d-sync" type="button" data-act="sync"><i></i><span></span></button><span class="d-sub offline-pill">· offline, saving on device</span></div>
+      <div class="d-brand"><b>${esc(APP_NAME)}</b>${space ? '' : '<a class="d-life" href="#/life">LIFE</a>'}<span class="d-sub" id="d-sub"></span><button class="d-sync" id="d-sync" type="button" data-act="sync"><i></i><span></span></button><span class="d-sub offline-pill">· offline, saving on device</span></div>
       <div class="d-actions">
         <label class="d-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
@@ -60,11 +60,11 @@ export async function render(root, ctx = {}) {
     onSearch: () => openSearch(),
     onQuickNote: () => quickNote(),
     onSync: () => openSync(),
-    onCabinet: (c) => { location.hash = `#/c/${encodeURIComponent(c.id)}`; },
+    onCabinet: (c) => { location.hash = c.core ? '#/life' : `#/c/${encodeURIComponent(c.id)}`; },
     // Lies' code was typed: show its orbit, then fly into it (it closes again once you leave it)
     onUnlock: async () => { await renderDrawer(); cabinet?.flyTo?.('lies'); },
     // straight to a folder: a file (folders with papers) opens out of its cabinet; anything else is its room
-    onFolder: (c, f) => { location.hash = f.children?.length ? `#/c/${encodeURIComponent(c.id)}/${encodeURIComponent(f.id)}` : f.href; },
+    onFolder: (c, f) => { location.hash = !c.core && f.children?.length ? `#/c/${encodeURIComponent(c.id)}/${encodeURIComponent(f.id)}` : f.href; },
   };
   if (space && !ctx.cabinet) {
     const { mountSpace } = await import('../cabinet/space.js');
@@ -85,6 +85,7 @@ export async function render(root, ctx = {}) {
         mounting = true;
         const cab = cabinets.find((c) => c.id === ctx.cabinet);
         if (!cab) { location.hash = '#/'; return; }
+        if (cab.core) { location.hash = '#/life'; return; }
         if (ctx.openFolder) history.replaceState(history.state, '', `#/c/${encodeURIComponent(cab.id)}`); // Back must not reopen it
         markOpened(`cab:${cab.id}`).catch(() => {});
         const { mountLineart } = await import('../cabinet/lineart.js');

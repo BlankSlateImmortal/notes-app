@@ -48,17 +48,23 @@ features, and adds **automatic time tracking** so work is recorded without loggi
 
 ## New steps the links need (added 2026-12-03)
 
-- [ ] `Sonnet` **2.6 YouTube orbit history:** keep a log on each video: stage changes with times, a **Scrapped** stage, title
+- [x] `Sonnet` **2.6 YouTube orbit history:** keep a log on each video: stage changes with times, a **Scrapped** stage, title
   history, thumbnail versions (keep old ones), and concept / channel / characters fields (the planner's lists: Experiment/Challenges,
   Novelty, Satire & Comedy, Essay; Scribbles, Anovelty, LostInThoughtMindAdrift; Nov, UTLDC, Mute, BD).
-- [ ] `Sonnet` **2.7 Action pages read it:** 402–404 built from that log plus the tracked sessions (3.1, 3.2); no copying.
+- [x] `Sonnet` **2.7 Action pages read it:** 402–404 built from that log plus the tracked sessions (3.1, 3.2); no copying.
 - [ ] `Opus` **5.1 Connect the YouTube channel (later):** read-only YouTube Data/Analytics access for views and likes per video;
   page 405 plots them against hours spent. Needs the user's go-ahead and a Google sign-in.
 
 
-## Status (2026-12-01)
+## Status (2026-12-03)
 
-**0 of 20 steps done (0%).** Next: 0.1 (Opus mockup, board 9.2 awaiting verdict). Prerequisite for Phase 4: the sync ping-pong bug is fixed.
+**9 of 20 steps done (45%).** Built 2026-12-03: Life is the core orbit and opens the Glass CRT (board 9.2 H3c) at `#/life[/<page>]`,
+with all 21 pages of the pinned tracker (000, 101–104, 201–204, 301–306, 401–406) on real entries, the prompt (page numbers, channels,
+`meal`, `weight`, quick-add money phrases, `log`, `set`, `budget`), and School's Edit off the dial behind the Lies code. The YouTube
+orbit now keeps each video's stage log (with a Scrapped stage), title history, thumbnail versions, script time (typing, 5-minute idle
+gaps left out) and concept / channel / characters; pages 402–404 read them. Code: `js/life/` (defs, data, pages), `js/views/life.js`,
+`css/life.css`. **Life entries are device-only until 1.1**, and start empty until the import (0.2, 1.2).
+Next: 1.1 (Life sync to `notes-data`), then 0.2 + 1.2 (bring the tracker's history over). Prerequisite for Phase 4: the sync ping-pong bug is fixed.
 
 ## Decided (user, 2026-12-01)
 
@@ -93,7 +99,7 @@ A web page can't see other programs or folders, so tracking has two parts:
 
 ## Phase 0 — Design and getting the data out
 
-- [ ] `Opus` **0.1 Mockup:** the Life vault in a look of its own (four folders, today's totals, the auto-tracked sessions timeline,
+- [x] `Opus` **0.1 Mockup:** the Life vault in a look of its own (four folders, today's totals, the auto-tracked sessions timeline,
   Money's countdown). Publish and wait for the user's pick.
 - [ ] `Sonnet` **0.2 Export from the artifact:** add a "Download all my data (JSON)" button to the pinned artifact (it has none) that
   reads every collection and document it stores. The user downloads the file once. Nothing else in the artifact changes.
@@ -107,16 +113,16 @@ A web page can't see other programs or folders, so tracking has two parts:
 
 ## Phase 2 — The four folders (port, minus Claude)
 
-- [ ] `Sonnet` **2.1 Food:** calorie/protein totals and targets, add meal (manual), weight, trends, by-day table.
-- [ ] `Sonnet` **2.2 Training:** programs (V-Taper, Calisthenics) with set-by-set logging, Cindy, lift history, sessions.
-- [ ] `Sonnet` **2.3 Money:** Overview (countdown, cash flow, three goals, $1M estimate), Ledger (quick-add with the same plain phrases,
+- [x] `Sonnet` **2.1 Food:** calorie/protein totals and targets, add meal (manual), weight, trends, by-day table.
+- [x] `Sonnet` **2.2 Training:** programs (V-Taper, Calisthenics) with set-by-set logging, Cindy, lift history, sessions.
+- [x] `Sonnet` **2.3 Money:** Overview (countdown, cash flow, three goals, $1M estimate), Ledger (quick-add with the same plain phrases,
   parsed in code), Year, Housing; CSV export.
-- [ ] `Sonnet` **2.4 Practice:** skill hours (YouTube, Blender) from manual entries plus the tracked sessions.
-- [ ] `Opus` **2.5 Fidelity and look pass** against the 0.1 pick.
+- [x] `Sonnet` **2.4 Practice:** skill hours (YouTube, Blender) from manual entries plus the tracked sessions.
+- [x] `Opus` **2.5 Fidelity and look pass** against the 0.1 pick.
 
 ## Phase 3 — Automatic tracking
 
-- [ ] `Sonnet` **3.1 In-app scripting sessions** in the YouTube vault (rules above), saved to Life → Practice.
+- [x] `Sonnet` **3.1 In-app scripting sessions** in the YouTube vault (rules above), saved to Life → Practice.
 - [ ] `Sonnet` **3.2 Laptop helper:** `tools/tracker/` (a) watches `~/YouTube`, grouping file activity into sessions per project subfolder
   with a quiet-gap rule, and (b) reads Hyprland's focus events to record focused, non-idle **Blender** time. Writes sessions to
   `notes-data` with the same token the app uses (kept outside the repo). No Resolve tracking.

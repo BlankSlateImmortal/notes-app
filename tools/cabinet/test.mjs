@@ -91,25 +91,28 @@ scenario('space home: cabinets as orbits', async () => {
   await fresh();
   check('the orbits mount', await settle());
   const cabs = await evalJs(`${hub}.cabs.map(c=>({ id:c.id, n:c.folders.length, f:c.folders.map(f=>f.id) }))`);
-  check('two cabinets shown: Hobbies and Work (Lies hidden)', cabs.map((c) => c.id).sort().join() === 'hobbies,work', JSON.stringify(cabs));
+  check('Life is the inner orbit, then Hobbies and Work (Lies hidden)', cabs.map((c) => c.id).join() === 'life,hobbies,work', JSON.stringify(cabs));
+  check('Life\'s moons are its channels: Food, Workout, Money, Action', cabs[0].f.join() === 'life-food,life-workout,life-money,life-action');
   check('Hobbies holds YouTube, Writing, Epitaph', cabs.find((c) => c.id === 'hobbies')?.f.slice().sort().join() === 'epitaph,writing,youtube');
   check('Work holds Business', cabs.find((c) => c.id === 'work')?.f.join() === 'business');
   check('School is nowhere on the orbits', await evalJs(`![...document.querySelectorAll('.sp-moon, .sp-cab, .sp-row')].some(e=>/school|lies/i.test(e.textContent + e.ariaLabel))`));
   check('no cabinet holds more than 4 folders', cabs.every((c) => c.n <= 4));
   check('one moon per folder', await evalJs(`document.querySelectorAll('.sp-moon').length`) === cabs.reduce((n, c) => n + c.n, 0));
-  check('the panel lists the cabinets and the picked one\'s folders', await evalJs(`document.querySelectorAll('.sp-cab').length === 2 && document.querySelectorAll('.sp-row').length >= 1`));
+  check('the panel lists the cabinets and the picked one\'s folders', await evalJs(`document.querySelectorAll('.sp-cab').length === 3 && document.querySelectorAll('.sp-row').length >= 1`));
+  await evalJs(`${hub}.pick(1)`); await wait(300);
   await evalJs(`document.querySelector('[data-act=fly]').click()`);
   check('OPEN CABINET flies into it', await waitFor(`location.hash.startsWith('#/c/')`, 4000), await evalJs('location.hash'));
   check('the line-art cabinet arrives', await arrived());
   await wait(1200);
-  check('that cabinet now sits on the inner orbit', await (async () => { await evalJs(`document.querySelector('[data-act=orbit]').click()`); await settle(); return evalJs(`${hub}.cabs[0].id === 'hobbies'`); })());
+  check('that cabinet now sits on the inner orbit', await (async () => { await evalJs(`document.querySelector('[data-act=orbit]').click()`); await settle(); return evalJs(`${hub}.cabs[0].id === 'life' && ${hub}.cabs[1].id === 'hobbies'`); })());
+  check('…and Life stays nearest the star', true);
   noErrors('space home');
 });
 
 scenario('cabinet: every folder opens and comes back', async () => {
   await fresh();
   await settle();
-  const folders = await evalJs(`(async()=>{ const { loadCabinet } = await import('/js/cabinet/model.js'); const { cabinets } = await loadCabinet(); return cabinets.flatMap(c=>c.folders.map(f=>({ cab:c.id, id:f.id, href:f.href, file:(f.children||[]).length>0, external:f.external }))); })()`);
+  const folders = await evalJs(`(async()=>{ const { loadCabinet } = await import('/js/cabinet/model.js'); const { cabinets } = await loadCabinet(); return cabinets.filter(c=>!c.core).flatMap(c=>c.folders.map(f=>({ cab:c.id, id:f.id, href:f.href, file:(f.children||[]).length>0, external:f.external }))); })()`);
   for (const f of folders) {
     check(`${f.id}: its cabinet arrives`, await toCabinet(f.cab));
     const k = await evalJs(foldIndex(`/${f.id}/i`));
@@ -132,6 +135,7 @@ scenario('cabinet: every folder opens and comes back', async () => {
     check(`${f.id}: back goes into its cabinet, not the orbits`, await waitFor(`location.hash === '#/c/${f.cab}'`, 3000), await evalJs('location.hash'));
     check(`${f.id}: the room shrinks back into the folder, now in hand`, await waitFor(`!!document.querySelector('.la') && ${la}.state.pulled != null && !${la}.state.busy && !document.querySelector('.la-portal, .cab-veil')`, 8000));
   }
+  check('#/c/life is not a cabinet: it opens Life', await (async () => { await evalJs(`location.hash = '#/c/life'`); return waitFor(`location.hash === '#/life' && !!document.querySelector('.lf')`, 5000); })());
   noErrors('every folder');
 });
 
@@ -251,6 +255,73 @@ scenario('lies: hidden, opened by the star and a code, closed once you leave', a
   check('back from it lands in the Lies cabinet, still open', await waitFor(`location.hash === '#/c/lies' && !!document.querySelector('.la')`, 4000), await evalJs('location.hash'));
   check('…with School\'s file open again on that paper', await waitFor(`!!document.querySelector('.cab-file')`, 4000));
   noErrors('lies');
+});
+
+scenario('life: the core orbit opens the Glass computer, every page draws, entries save', async () => {
+  await fresh();
+  await settle();
+  await evalJs(`${hub}.pick(0)`); await wait(300);
+  check('picking Life says so', await evalJs(`/OPEN LIFE/.test(document.querySelector('[data-act=fly]').textContent) && /CHANNELS/.test(document.querySelector('.sp-head').textContent)`));
+  await evalJs(`document.querySelector('[data-act=fly]').click()`);
+  check('OPEN LIFE flies into the computer', await waitFor(`location.hash === '#/life' && document.body.dataset.theme === 'life' && !!document.querySelector('.lf')`, 6000), await evalJs('location.hash'));
+  await wait(1900);
+  const lf = `document.querySelector('.lf').__lf`;
+  const pages = ['000', '101', '102', '103', '104', '201', '202', '203', '204', '301', '302', '303', '304', '305', '306', '401', '402', '403', '404', '405', '406'];
+  const bad = [];
+  for (const p of pages) { await evalJs(`${lf}.show('${p}', { quiet: true })`); if (!(await evalJs(`location.hash === '#/life/${p}' && document.querySelector('.s-body').children.length > 0 && !/COULD NOT BE DRAWN/.test(document.querySelector('.s-body').textContent)`))) bad.push(p); }
+  check('all 21 pages draw, each at its own address', !bad.length, bad.join(','));
+  const type = async (t) => { await evalJs(`(()=>{ const i=document.querySelector('.s-input'); i.value=${JSON.stringify(t)}; i.form.requestSubmit(); })()`); await wait(450); };
+  await type('meal test oats 520 32');
+  check('“meal …” at the prompt saves a meal and shows Food', await evalJs(`location.hash === '#/life/101' && /520/.test(document.querySelector('.s-body').textContent)`), await evalJs(`document.querySelector('.s-out').textContent`));
+  await type('weight 180');
+  check('“weight …” saves a weigh-in', await evalJs(`/180/.test(document.querySelector('.s-body').textContent)`));
+  await type('102');
+  check('a page number goes to that page', await evalJs(`location.hash === '#/life/102' && /TEST OATS/.test(document.querySelector('.s-body').textContent)`));
+  await type('spent 42 on software');
+  check('quick add asks before saving', await evalJs(`/SOFTWARE/.test(document.querySelector('.s-out').textContent) && /ENTER = SAVE/.test(document.querySelector('.s-out').textContent)`), await evalJs(`document.querySelector('.s-out').textContent`));
+  await type('');
+  check('…and Enter saves it into the ledger', await evalJs(`location.hash === '#/life/304' && /SOFTWARE/.test(document.querySelector('.s-body').textContent) && document.querySelector('.s-body').textContent.includes('42')`), await evalJs('location.hash'));
+  await evalJs(`${lf}.show('201', { quiet: true })`);
+  await evalJs(`(()=>{ const r=document.querySelector('[data-set$="|1|r"]'); r.value='8'; r.dispatchEvent(new Event('change', { bubbles: true })); })()`); await wait(400);
+  check('a set typed on P201 saves', await evalJs(`(async()=>{ const s = await import('/js/store.js'); const w = await s.getSetting('life:workouts', []); return w.length === 1 && w[0].lifts[0].sets[0].r === 8; })()`));
+  const stored = await evalJs(`(async()=>{ const db = await import('/js/db.js').catch(()=>null); const s = await import('/js/store.js'); return (await s.pendingCount()); })()`);
+  check('none of it goes to the sync outbox', stored === 0, String(stored));
+  await type('nonsense words');
+  check('an unknown line says so', await evalJs(`/NOT A PAGE OR COMMAND/.test(document.querySelector('.s-out').textContent)`));
+  await evalJs(`document.querySelector('.lf-back').click()`);
+  check('◀ ORBITS goes home', await settle() && await evalJs(`location.hash === '#/' || location.hash === ''`));
+  noErrors('life');
+});
+
+scenario('life: School\'s Edit is off the dial, behind the Lies code', async () => {
+  await fresh();
+  await evalJs(`(async()=>{ const l = await import('/js/cabinet/lies.js'); await l.setCode('made-up-test-code'); })()`);
+  await evalJs(`location.hash = '#/life/000'`);
+  await waitFor(`!!document.querySelector('.lf')`, 5000); await wait(1900);
+  const type = async (t) => { await evalJs(`(()=>{ const i=document.querySelector('.s-input'); i.value=${JSON.stringify(t)}; i.form.requestSubmit(); })()`); await wait(900); };
+  await type('unf');
+  check('a guess does nothing', await evalJs(`location.hash === '#/life/000'`));
+  await type('made-up-test-code');
+  check('the Lies code opens School\'s Edit page', await waitFor(`location.hash === '#/v/unf/edit' && document.body.dataset.theme === 'unf'`, 6000), await evalJs('location.hash'));
+  noErrors('life hidden');
+});
+
+scenario('youtube: each video keeps its history for Life', async () => {
+  await fresh('#/v/youtube');
+  await waitFor(`!!document.querySelector('.yt-page')`, 5000);
+  await evalJs(`document.querySelector('[data-act=new]').click()`); await wait(700);
+  await evalJs(`(()=>{ const t=document.querySelector('.yt-title'); t.value='First title'; t.dispatchEvent(new Event('input', { bubbles: true })); })()`); await wait(2800);
+  await evalJs(`(()=>{ const t=document.querySelector('.yt-title'); t.value='Better title'; t.dispatchEvent(new Event('input', { bubbles: true })); })()`); await wait(2800);
+  await evalJs(`(()=>{ const s=document.querySelector('[data-tag=concept]'); s.value='Novelty'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await evalJs(`(()=>{ const s=document.querySelector('#yt-stage'); s.value='scrapped'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`); await wait(900);
+  const meta = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const n = (await s.listNotes('youtube'))[0]; return JSON.stringify(n.meta); })()`);
+  const m = JSON.parse(meta);
+  check('title history kept', m.titles?.map((t) => t.t).join('|') === 'First title|Better title', meta);
+  check('concept kept', m.concept === 'Novelty');
+  check('stage log kept, scrapped is a stage', m.stage === 'scrapped' && m.log?.at(-1)?.s === 'scrapped', meta);
+  await evalJs(`location.hash = '#/life/402'`); await waitFor(`!!document.querySelector('.lf')`, 5000); await wait(1900);
+  check('Life\'s video list shows it, struck through as scrapped', await evalJs(`!!document.querySelector('.s-t tr.x') && /BETTER TITLE/.test(document.querySelector('.s-body').textContent)`));
+  noErrors('youtube history');
 });
 
 scenario('hub controls: search, quick note, sound, sync', async () => {

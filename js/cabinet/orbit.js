@@ -94,3 +94,14 @@ export const glowOf = (t, now = Date.now()) => {
   const d = daysSince(t, now);
   return d >= 90 ? 0.4 : Math.max(0.45, 1 - Math.log2(1 + d) / Math.log2(91));
 };
+
+/**
+ * Life, the core orbit (docs/plans/life-vault.md): pinned innermost, never ranked by activity. Its moons are the tracker's
+ * channels and open its pages. `last` holds the newest entry time per channel ({ food, workout, money, action }).
+ */
+export const LIFE_CHANNELS = [['food', 'Food', '101'], ['workout', 'Workout', '201'], ['money', 'Money', '301'], ['action', 'Action', '401']];
+export function withLife(cabinets, { opened = 0, last = {} } = {}) {
+  const folders = LIFE_CHANNELS.map(([id, name, pg]) => ({ id: `life-${id}`, name, href: `#/life/${pg}`, last: last[id] || 0, children: [] }));
+  const core = { id: 'life', name: 'Life', num: '00', core: true, folders, last: Math.max(opened, ...folders.map((f) => f.last)), rank: 0 };
+  return [core, ...cabinets.map((c) => ({ ...c, rank: c.rank + 1 }))];
+}

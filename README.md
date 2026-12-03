@@ -38,9 +38,10 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 |---|---|---|
 | Drawer (home) | card-catalog drawer, a folder tab per vault | search every vault, quick note, new vault, recent notes |
 | Writing (+ TV shows, Movies, new vaults) | 1-bit pixel windows | rich text, images, voice memos, send to another vault |
-| YouTube | peach + cream retro windows | idea → script → film → edit → posted pipeline, thumbnail, voice memo, progress, upload countdown |
+| YouTube | peach + cream retro windows | idea → script → film → edit → posted (or scrapped) pipeline, history per video for Life, thumbnail, voice memo, progress, upload countdown |
 | Business | grey grid paper, mono | entries with notes, Money/Want/Time verdict, plan checklist, links, map view |
 | Music | dark recording session | songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer |
+| Life (the core orbit) | Glass CRT, white / amber / green phosphor | the Daily Log + Life Plan tracker as 21 teletext pages: Food, Workout, Money, Action; a prompt for pages and entries (`meal oats 520 32`, `weight 180`, `spent 42 on software`); Action reads script time, stages, titles and thumbnails from the YouTube room |
 
 ## The space home
 
@@ -81,7 +82,9 @@ Going back from a room plays it all in reverse. Escape or Back puts a folder bac
 ## Where things are stored
 
 Everything is kept on the device in IndexedDB (notes, images, audio,
-settings). Every change is also written to an `outbox` store, ready for
+settings). Life's entries (meals, weigh-ins, workouts, money) are device
+settings (`life:*`) and never enter the outbox; their own private sync is
+plan step 1.1 in docs/plans/life-vault.md. Every change is also written to an `outbox` store, ready for
 GitHub sync, which is not built yet. Until then, notes exist only in the
 browser they were written in.
 
