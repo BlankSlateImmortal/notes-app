@@ -5,9 +5,11 @@ a mockup says otherwise. Nothing here is built yet.
 
 > **`docs/` is public**, like the whole repo. No private notes in examples here.
 
-## Status (2026-12-01)
+## Status (2026-12-03)
 
-**0 of 13 steps done (0%).** Next: 0.1–0.3 (Opus mockups). Q4 (phone storage) is parked until 2.4.
+**0 of 17 steps done (0%).** Mockups drawn 2026-12-03 on the canvas board (row "Rooms refresh"): W1 Writing room, W2 Writing canvas,
+W3 TV shows + Movies, Y1 YouTube room, M1 Music library. Waiting on the user's picks (six questions on the board). Q4 (phone storage)
+is parked until 2.4.
 Prerequisite for any media sync: the open sync ping-pong bug (one note flips between two devices) is fixed first.
 
 ## Purpose (user, 2026-12-01)
@@ -60,6 +62,19 @@ Prerequisite for any media sync: the open sync ping-pong bug (one note flips bet
 - [ ] `Opus` **0.3 YouTube:** a loose-ideas space beside the pipeline (ideas don't need a stage until they become a video), all
   recordings listed, several thumbnails per idea. Shown as a change to today's vault, not a redesign.
 
+## Added 2026-12-03 (user)
+
+The user asked for: an Obsidian-style canvas in Writing for storyboards and short ideas; a livelier Writing and YouTube look (same
+themes); TV shows and Movies run like a watch-list site (status, scores, characters and their voice actors), filled in by typing a
+title and picking what to keep.
+
+- [ ] `Opus` **0.4 Pick round** on W1, W2, W3, Y1, M1 (0.1–0.3 are covered by W3, M1, Y1).
+- [ ] `Sonnet` **1.4 Lookup:** AniList (anime, characters + voice actors, no key), TVmaze (TV, cast, no key), TMDB (movies, free key
+  entered once, kept on the device). Only the typed title is sent. Picked fields are saved into the note's `meta`, so it works offline.
+- [ ] `Sonnet` **1.5 Canvas:** one canvas = one note in Writing (`meta.kind: 'canvas'`, cards / frames / groups / edges as JSON);
+  note cards link to real notes; frames have picture, shot, seconds, line; play as an animatic; send frames to YouTube as beats.
+- [ ] `Sonnet` **1.6 Writing + YouTube look pass** per W1 / Y1, keeping every existing tool.
+
 ## Phase 1 — Movies
 
 - [ ] `Sonnet` **1.1 Data:** movies as notes with `meta.score` (0.0–10.0, one decimal) and `meta.year`; sort by score, then date.
@@ -98,3 +113,4 @@ Prerequisite for any media sync: the open sync ping-pong bug (one note flips bet
   Spotify library import, ID3 tags, honest storage limits (paying GitHub doesn't raise them), phone storage, media sync as its own step,
   the ping-pong bug as a prerequisite; corrected the step count; new open questions Q1–Q5.
 - 2026-12-01: user answers: studio stays, unique Music look, TV = Movies later, phone storage parked, one-decimal scores.
+- 2026-12-03: user added canvas, watch-list TV + Movies with lookup, and a livelier Writing + YouTube; five mockups drawn (W1, W2, W3, Y1, M1).
