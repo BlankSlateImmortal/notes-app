@@ -12,6 +12,8 @@ import { mountEditor } from '../editor.js';
 import { startRecording } from '../recorder.js';
 import { esc, $, fmtShort, fmtDuration, pickFile, openViewer, toast, setNoteHash, audioPeaks } from '../ui.js';
 import { CONCEPTS, CHANNELS, CHARACTERS, dayStr } from '../life/defs.js';
+import { mountCanvas } from './canvas.js';
+import { framesProgress } from '../canvas-model.js';
 
 const STAGES = [
   { id: 'idea', label: 'IDEA' }, { id: 'script', label: 'SCRIPT' }, { id: 'film', label: 'FILM' },
@@ -21,6 +23,7 @@ const TAGS = [['concept', 'Concept', CONCEPTS], ['channel', 'Channel', CHANNELS]
 const IDLE = 5 * 60000; // typing gaps longer than this end a stretch of script time
 const stageOf = (n) => n.meta?.stage || 'idea';
 const isLoose = (n) => !!n.meta?.loose;
+const isCanvasNote = (n) => n.meta?.kind === 'canvas'; // a video's own canvas (its cabinet's Canvas part): not a video
 const PROGRESS = [['script', 'Script'], ['film', 'Film'], ['edit', 'Edit']];
 const WPM = 150; // read-aloud speed for beat times
 
@@ -46,7 +49,7 @@ export function beatsOf(html) {
   return { beats: out, words };
 }
 
-export async function render(root, { vault, noteId }) {
+export async function render(root, { vault, noteId, part }) {
   root.innerHTML = `
   <div class="yt-page">
     <nav class="yt-nav">
@@ -105,7 +108,7 @@ export async function render(root, { vault, noteId }) {
   }
 
   async function renderPipe() {
-    const all = await listNotes(vault.id);
+    const all = (await listNotes(vault.id)).filter((n) => !isCanvasNote(n));
     if (!root.contains(pipeEl)) return; // left the vault meanwhile
     const notes = all.filter((n) => !isLoose(n));
     const loose = all.filter(isLoose);
@@ -218,6 +221,11 @@ export async function render(root, { vault, noteId }) {
           <div class="yt-mcard"><span class="yt-card-label" id="yt-thumbs-label">THUMBNAILS</span><div class="yt-thumbs" id="yt-thumbs"></div></div>
           <div class="yt-mcard"><span class="yt-card-label" id="yt-recs-label">RECORDINGS</span><div id="yt-recs"></div></div>
         </div>
+        <section class="yt-mcard yt-cvcard" id="yt-cvcard" aria-label="Canvas">
+          <div class="yt-cvhead"><span class="yt-card-label">CANVAS · STORYBOARD</span><span class="yt-cvprog" id="yt-cvprog" aria-live="polite"></span></div>
+          <div class="yt-cvbar" aria-hidden="true"><i id="yt-cvbar"></i></div>
+          <div class="yt-cvhost" id="yt-cv"></div>
+        </section>
         <div class="yt-chips" id="yt-chips"></div>
       </div>
       <div class="yt-foot"><span id="yt-words">0 words</span><span>Script time <b id="yt-stime">${fmtMs(n.meta.scriptMs)}</b> (counted while you type)</span><span id="yt-started"></span><span id="yt-saved" class="yt-r">Saved</span></div>
@@ -254,6 +262,62 @@ export async function render(root, { vault, noteId }) {
     renderMedia();
     renderProgress();
     renderPipe();
+    await renderCanvasPart();
+    focusPart();
+  }
+
+  /* ---------- the Canvas part of this video's cabinet (plan 4.2, 4.3) ---------- */
+  let cvh = null; // the mounted canvas
+  const paintFrames = (p) => {
+    const el = $('#yt-cvprog', noteEl), bar = $('#yt-cvbar', noteEl);
+    if (el) el.textContent = p.total ? `${p.cut} OF ${p.total} FRAMES IN CUT · ${p.shot} SHOT · ${p.drawn} DRAWN · ${p.secs} S` : 'NO FRAMES YET: ADD A FRAME TO THE CANVAS';
+    if (bar) bar.style.width = `${p.pct}%`;
+  };
+  // a frame moved on: a linked intention completes when every frame is in the cut (js/intent/model.js)
+  async function linkFrames(cn, frames) {
+    try {
+      const [{ currentSession, saveSession }, { applyFrameLink }] = await Promise.all([import('../intent/store.js'), import('../intent/model.js')]);
+      const session = await currentSession();
+      if (!session || !session.intentions.some((i) => i.link === cn.id && i.status !== 'done')) return;
+      const before = session.intentions.filter((i) => i.status === 'done').length;
+      applyFrameLink(session, cn.id, frames);
+      if (session.intentions.filter((i) => i.status === 'done').length !== before) { await saveSession(session); toast('Every frame is in the cut: that intention is done.'); }
+    } catch { /* no session: nothing to complete */ }
+  }
+  async function renderCanvasPart() {
+    cvh?.flush?.(); cvh?.destroy?.(); cvh = null;
+    const host = $('#yt-cv', noteEl);
+    if (!host || !current) return;
+    const vid = current;
+    const cn = (await listNotes(vault.id)).find((n) => isCanvasNote(n) && n.meta?.forVideo === vid.id);
+    if (current !== vid) return;
+    if (!cn) {
+      host.className = 'yt-cvhost is-empty';
+      host.innerHTML = '<button class="yt-btn" data-act="startcv">+ START A CANVAS FOR THIS VIDEO</button><p class="yt-muted">Frames, cards and arrows for this video. Mark each frame drawn, shot or in cut to see how far along it is.</p>';
+      paintFrames({ total: 0, cut: 0, shot: 0, drawn: 0, secs: 0, pct: 0 });
+      return;
+    }
+    host.className = 'yt-cvhost';
+    host.innerHTML = '';
+    cvh = mountCanvas(host, cn, {
+      vaultId: vault.id,
+      onStatus: () => {},
+      onOpenNote: (id) => { location.hash = `#/v/${encodeURIComponent(vault.id)}/${encodeURIComponent(id)}`; },
+      onFrames: (p, frames) => { paintFrames(p); linkFrames(cn, frames); },
+    });
+    paintFrames(framesProgress(cn.meta.canvas));
+  }
+  async function startCanvas() {
+    if (!current) return;
+    await createNote(vault.id, { title: `${current.title || 'Video'} · canvas`, meta: { kind: 'canvas', forVideo: current.id } });
+    await renderCanvasPart();
+  }
+  // the cabinet's folder you came in by (#/v/youtube/<id>/<part>) decides where the page rests
+  function focusPart() {
+    const to = { script: '.yt-editor', canvas: '#yt-cvcard', recordings: '#yt-recs-label', thumbnails: '#yt-thumbs-label' }[part];
+    if (!to) return;
+    part = null;
+    requestAnimationFrame(() => { const el = $(to, noteEl); el?.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
   }
 
   function setStage(s) {
@@ -291,6 +355,7 @@ export async function render(root, { vault, noteId }) {
     if (player) { player.pause(); player = null; playingId = null; }
     if (ed) { await ed.flush(); ed.destroy(); }
     ed = null;
+    if (cvh) { cvh.flush?.(); cvh.destroy?.(); cvh = null; }
     current = null;
   }
 
@@ -442,6 +507,7 @@ export async function render(root, { vault, noteId }) {
       case 'img': return addImage(false);
       case 'thumb': return addImage(true);
       case 'rec': return toggleRec();
+      case 'startcv': return startCanvas();
       case 'del': return removeNote();
       default:
     }
@@ -453,7 +519,7 @@ export async function render(root, { vault, noteId }) {
   renderCountdown();
   if (noteId) await openNote(noteId);
   else {
-    const notes = (await listNotes(vault.id)).filter((n) => !isLoose(n));
+    const notes = (await listNotes(vault.id)).filter((n) => !isLoose(n) && !isCanvasNote(n));
     if (notes[0]) await openNote(notes[0].id); else { renderBlank(); renderPipe(); }
   }
 

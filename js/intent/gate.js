@@ -1,7 +1,7 @@
 // The intentions gate (board S1), the review, and the sealed screen (plan phase 2.2, 2.3, 2.5).
 // All three are full-screen layers in the black-and-white look. The rules are in model.js; this only draws and collects.
 import { esc } from '../ui.js';
-import { listVaults, listNotes } from '../store.js';
+import { listVaults, listNotes, allNotes } from '../store.js';
 import { buildSky } from '../stars/model.js';
 import { checkList, checkIntention, pickable, WINDOWS, MIN_N, MAX_N, windowFromClock, breakSeal, isOrbitOpen, WAIT_MS, leftLabel } from './model.js';
 import { startSession, saveSession, currentSession, pendingReview, clearReview } from './store.js';
@@ -32,7 +32,8 @@ const drop = (el) => { el.remove(); if (!document.querySelector('.ig')) document
 
 /** The gate. Resolves once a valid session has started. If a review is waiting it is shown on top. */
 export async function mountGate() {
-  const [skyData, review] = await Promise.all([sky(), pendingReview()]);
+  const [skyData, review, everything] = await Promise.all([sky(), pendingReview(), allNotes()]);
+  const canvases = everything.filter((n) => n.meta?.kind === 'canvas');
   const picks = pickable(skyData);
   const el = layer('ig-gate', 'New session');
   const list = [];
@@ -57,6 +58,7 @@ export async function mountGate() {
         <label class="ig-sr" for="ig-win">Window</label>
         <select id="ig-win" class="ig-sel"><option value="">WITHIN ▾</option>${WINDOWS.map((w) => `<option value="${w}">WITHIN ${w / 60} H</option>`).join('')}<option value="clock">BY A CLOCK TIME…</option></select>
         <input id="ig-clock" class="ig-in ig-clock" type="time" hidden aria-label="Clock time">
+        ${canvases.length ? `<label class="ig-sr" for="ig-link">Link a canvas</label><select id="ig-link" class="ig-sel ig-link"><option value="">LINK A CANVAS (OPTIONAL): DONE WHEN EVERY FRAME IS IN CUT</option>${canvases.map((n) => `<option value="${esc(n.id)}">${esc(up(n.title || 'Untitled canvas'))}</option>`).join('')}</select>` : ''}
         <button class="ig-x" type="submit" aria-label="Add this intention">+</button>
       </form>
       <ul class="ig-why" aria-live="polite"></ul>
@@ -72,7 +74,7 @@ export async function mountGate() {
   const $ = (s) => el.querySelector(s);
   const paint = () => {
     $('.ig-list').innerHTML = list.map((it, k) => `<div class="ig-row" role="listitem"><span class="ig-n">${String(k + 1).padStart(2, '0')}</span><span class="ig-t">${esc(it.text)}</span>`
-      + `<span class="ig-tag">${esc(up(picks.find((p) => p.key === `${it.star}/${it.orbit}`)?.name || it.orbit))}</span><span class="ig-due">${esc(winLabel(it))}</span><button class="ig-x" type="button" data-rm="${k}" aria-label="Remove intention ${k + 1}">✕</button></div>`).join('');
+      + `<span class="ig-tag">${esc(up(picks.find((p) => p.key === `${it.star}/${it.orbit}`)?.name || it.orbit))}${it.link ? ' ⛓' : ''}</span><span class="ig-due">${esc(winLabel(it))}</span><button class="ig-x" type="button" data-rm="${k}" aria-label="Remove intention ${k + 1}">✕</button></div>`).join('');
     const keys = new Set(list.map((i) => `${i.star}/${i.orbit}`));
     const open = picks.filter((p) => keys.has(p.key)), sealed = picks.filter((p) => !keys.has(p.key));
     $('.ig-open').innerHTML = open.map((p) => `<div class="ig-lock"><b>${esc(up(skyData.find((s) => s.id === p.star)?.name))}</b><span>orbit · ${esc(p.name)}</span></div>`).join('') || '<div class="ig-lock ig-dim"><span>NOTHING YET · ADD AN INTENTION</span></div>';
@@ -94,9 +96,9 @@ export async function mountGate() {
     const w = $('#ig-win').value;
     if (w === 'clock') {
       const mins = windowFromClock($('#ig-clock').value);
-      return { text: $('#ig-text').value, star, orbit, windowMins: mins ?? 0, byClock: true, clock: $('#ig-clock').value };
+      return { text: $('#ig-text').value, star, orbit, windowMins: mins ?? 0, byClock: true, clock: $('#ig-clock').value, link: $('#ig-link')?.value || null };
     }
-    return { text: $('#ig-text').value, star, orbit, windowMins: +w || undefined };
+    return { text: $('#ig-text').value, star, orbit, windowMins: +w || undefined, link: $('#ig-link')?.value || null };
   };
   $('.ig-add').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -107,7 +109,7 @@ export async function mountGate() {
     reasons = r.reasons;
     if (r.ok && !(d.byClock && !d.windowMins)) {
       list.push(d); reasons = [];
-      $('#ig-text').value = ''; $('#ig-orbit').value = ''; $('#ig-win').value = ''; $('#ig-clock').hidden = true;
+      $('#ig-text').value = ''; $('#ig-orbit').value = ''; $('#ig-win').value = ''; $('#ig-clock').hidden = true; if ($('#ig-link')) $('#ig-link').value = '';
       $('#ig-text').focus();
     }
     paint();
@@ -120,7 +122,7 @@ export async function mountGate() {
       const all = checkList(list, { orbits: picks.map((p) => p.key) });
       if (!all.ok) { reasons = [...all.reasons, ...all.lines.flatMap((l) => l.reasons)]; paint(); return; }
       busy = true; paint();
-      await startSession(list.map(({ text, star, orbit, windowMins }) => ({ text, star, orbit, windowMins })));
+      await startSession(list.map(({ text, star, orbit, windowMins, link }) => ({ text, star, orbit, windowMins, link })));
       await clearReview();
       drop(el);
       el.dispatchEvent(new CustomEvent('began', { bubbles: true }));

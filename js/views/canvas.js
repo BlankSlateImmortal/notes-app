@@ -9,9 +9,9 @@
 // SEND TO YOUTUBE makes a video idea whose script lists the frames as beats.
 import { saveNote, addBlob, nextName, blobURL, allNotes, getNote, listVaults, holdsNotes, createNote, uid } from '../store.js';
 import { esc, $, pickFile, toast, debounce } from '../ui.js';
-import { canvasText, frameOrder, route } from '../canvas-model.js';
+import { canvasText, frameOrder, route, frameStatus, nextFrameStatus, framesProgress, STATUS_LABEL } from '../canvas-model.js';
 
-export { canvasText, frameOrder, route };
+export { canvasText, frameOrder, route, framesProgress };
 
 const SIZE = { text: [220, 120], sticky: [180, 160], check: [220, 170], note: [240, 130], image: [240, 170], frame: [260, 236], group: [640, 380] };
 const STICKY = { butter: '#efe3a8', peach: '#f6c9b8', mint: '#cfe3d3', paper: '#f4f5fa' };
@@ -24,7 +24,7 @@ const TOOLS = [
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function mountCanvas(host, note, { onStatus = () => {}, onOpenNote = () => {}, vaultId } = {}) {
+export function mountCanvas(host, note, { onStatus = () => {}, onOpenNote = () => {}, onFrames = () => {}, vaultId } = {}) {
   note.meta = note.meta || {};
   const c = note.meta.canvas = { cards: [], edges: [], view: { x: 40, y: 40, z: 1 }, ...(note.meta.canvas || {}) };
   c.view = { x: 40, y: 40, z: 1, ...c.view };
@@ -58,7 +58,7 @@ export function mountCanvas(host, note, { onStatus = () => {}, onOpenNote = () =
   const mini = $('.cv-mini', host);
 
   const save = debounce(async () => { note.text = canvasText(c); await saveNote(note); onStatus('SAVED'); }, 600);
-  const changed = () => { onStatus('SAVING…'); save(); drawEdges(); drawMini(); };
+  const changed = () => { onStatus('SAVING…'); save(); drawEdges(); drawMini(); onFrames(framesProgress(c), c.cards.filter((x) => x.type === 'frame')); };
   const card = (id) => c.cards.find((k) => k.id === id);
 
   /* ---------- view ---------- */
@@ -123,7 +123,7 @@ export function mountCanvas(host, note, { onStatus = () => {}, onOpenNote = () =
       case 'note': return `<div class="cv-note"><b class="cv-note-t">…</b><p class="cv-note-x"></p><button type="button" class="cv-add" data-open>OPEN NOTE ↗</button></div>`;
       case 'image': return `<div class="cv-pic">${k.blob ? '<img alt="">' : '<button type="button" class="cv-add" data-pick>+ PICTURE</button>'}</div>
         <label class="cv-px"><input type="checkbox" data-pixel ${k.pixel ? 'checked' : ''}> PIXEL</label>`;
-      case 'frame': return `<div class="cv-pic cv-169">${k.blob ? '<img alt="">' : `<button type="button" class="cv-add" data-pick>+ PICTURE</button>`}<span class="cv-shot">${esc(k.shot || 'WIDE')} · ${esc(k.secs || 3)}S</span></div>
+      case 'frame': return `<div class="cv-pic cv-169">${k.blob ? '<img alt="">' : `<button type="button" class="cv-add" data-pick>+ PICTURE</button>`}<span class="cv-shot">${esc(k.shot || 'WIDE')} · ${esc(k.secs || 3)}S</span><button type="button" class="cv-st" data-st data-s="${frameStatus(k)}" aria-label="Frame status: ${STATUS_LABEL[frameStatus(k)]}. Press to move it on" title="Drawn, shot, in cut: press to move it on">${STATUS_LABEL[frameStatus(k)]}</button></div>
         <div class="cv-frow"><select data-f="shot" aria-label="Shot">${SHOTS.map((s) => `<option${(k.shot || 'WIDE') === s ? ' selected' : ''}>${s}</option>`).join('')}</select>
         <input class="cv-in cv-secs" data-f="secs" type="number" min="1" max="60" value="${esc(k.secs || 3)}" aria-label="Seconds"><span>S</span>
         <label class="cv-px"><input type="checkbox" data-pixel ${k.pixel ? 'checked' : ''}> PX</label></div>
@@ -387,6 +387,7 @@ export function mountCanvas(host, note, { onStatus = () => {}, onOpenNote = () =
     if (b.dataset.check !== undefined) { const it = k.items[+b.dataset.check]; it.done = !it.done; b.classList.toggle('is-done', it.done); b.setAttribute('aria-pressed', it.done); changed(); }
     if (b.dataset.additem !== undefined) { k.items.push({ t: '', done: false }); drawCards(); changed(); world.querySelector(`[data-id="${k.id}"] [data-item="${k.items.length - 1}"]`)?.focus(); }
     if (b.dataset.open !== undefined && k.noteId) onOpenNote(k.noteId);
+    if (b.dataset.st !== undefined) { k.status = nextFrameStatus(frameStatus(k)); b.dataset.s = k.status; b.textContent = STATUS_LABEL[k.status]; b.setAttribute('aria-label', `Frame status: ${STATUS_LABEL[k.status]}. Press to move it on`); changed(); }
     if (b.dataset.pick !== undefined) {
       const f = await pickFile('image/*'); if (!f) return;
       const r = await addBlob(note.id, f, { kind: 'image', name: await nextName(note.id, 'image') });

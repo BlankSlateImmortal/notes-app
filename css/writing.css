@@ -264,3 +264,9 @@ body[data-theme="writing"] :focus-visible { outline: 3px dashed var(--accent); o
   .w-files { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .w-blink { animation: none; } }
+
+/* a storyboard frame's status chip (drawn / shot / in cut), plan 4.3 */
+.cv-st { position: absolute; right: 4px; top: 4px; min-height: 22px; padding: 0 7px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: 400 9px 'Silkscreen', monospace; cursor: pointer; }
+.cv-st[data-s="shot"] { background: #efe3a8; }
+.cv-st[data-s="cut"] { background: var(--ink); color: var(--paper); }
+.cv-st:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

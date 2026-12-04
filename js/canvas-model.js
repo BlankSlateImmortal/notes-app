@@ -27,3 +27,25 @@ export function route(a, b) {
   const s = Math.sign(dy) || 1;
   return { x1: ac.x, y1: ac.y + s * a.h / 2, x2: bc.x, y2: bc.y - s * b.h / 2, h: false, s };
 }
+
+/* ---------- storyboard frame status (plan 4.3) ---------- */
+// A frame moves drawn -> shot -> in cut. A frame with no status counts as drawn (it is on the board). Progress is the share that is
+// IN CUT; when every frame is in the cut the canvas's linked intention is done (js/intent/model.js applyFrameLink).
+export const FRAME_STATUS = ['drawn', 'shot', 'cut'];
+export const STATUS_LABEL = { drawn: 'DRAWN', shot: 'SHOT', cut: 'IN CUT' };
+export const frameStatus = (f) => (FRAME_STATUS.includes(f?.status) ? f.status : 'drawn');
+export const nextFrameStatus = (s) => FRAME_STATUS[(FRAME_STATUS.indexOf(s) + 1) % FRAME_STATUS.length] || 'drawn';
+
+/** Counts and percent for a canvas: { total, drawn, shot, cut, pct, secs, cutSecs }. `drawn` here means "not shot yet". */
+export function framesProgress(c) {
+  const frames = (c?.cards || []).filter((k) => k.type === 'frame');
+  const out = { total: frames.length, drawn: 0, shot: 0, cut: 0, pct: 0, secs: 0, cutSecs: 0 };
+  frames.forEach((f) => {
+    const s = frameStatus(f);
+    out[s]++;
+    out.secs += +f.secs || 3;
+    if (s === 'cut') out.cutSecs += +f.secs || 3;
+  });
+  out.pct = out.total ? Math.round((out.cut / out.total) * 100) : 0;
+  return out;
+}

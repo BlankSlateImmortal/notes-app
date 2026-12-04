@@ -88,6 +88,7 @@ export function orbitOfNote(note, star) {
 export function isMoon(note, star) {
   const s = typeof star === 'string' ? starById(star) : star;
   if (!s || note?.deleted) return false;
+  if (note?.meta?.kind === 'canvas' && note?.meta?.forVideo) return false; // a video's own canvas is a part of its cabinet, not a moon
   if (s.id === 'youtube') return !note?.meta?.loose;
   return !!note?.meta?.cabinet;
 }

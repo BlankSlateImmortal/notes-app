@@ -178,3 +178,14 @@ body[data-theme="youtube"] :focus-visible { outline: 2px dashed var(--rust); out
   .yt-media { grid-template-columns: minmax(0, 1fr); }
   .yt-bar { gap: 8px; }
 }
+
+/* the Canvas part of a video's cabinet (plan 4.2, 4.3) */
+.yt-cvcard { margin-top: 12px; }
+.yt-cvhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.yt-cvprog { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .06em; }
+.yt-cvbar { height: 8px; border: 2px solid var(--ink); background: var(--paper); }
+.yt-cvbar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .3s ease; }
+.yt-cvhost { position: relative; display: flex; min-height: 440px; border: 2px solid var(--ink); background: var(--paper); }
+.yt-cvhost .cv { flex: 1; }
+.yt-cvhost.is-empty { flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; padding: 18px; min-height: 120px; }
+.yt-cvhost { --ground: var(--cream); --accent: var(--rust); --dither: var(--tan); --win: var(--cream); --bar: var(--tan); --tool: var(--cream); --stripe: var(--coral); }

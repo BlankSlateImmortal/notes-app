@@ -74,3 +74,5 @@ body.has-ih #app { padding-bottom: 44px; }
   .ih-k:first-child { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ig { animation: none; } }
+
+.ig-link { grid-column: 1 / -1; font-size: 10px; }
