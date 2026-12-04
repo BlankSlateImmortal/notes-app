@@ -1,8 +1,13 @@
-// Home: the vault drawer, search across every vault, quick note, recent notes.
+// Home: the sky of stars (js/stars/sky.js), one moon's line-art cabinet at #/m/<star>/<id>, search across every vault (what
+// today's intentions leave open), quick note (it lands in the Inbox), recent notes. The plain drawer below is the fallback home
+// when motion is off or CSS 3D is missing.
 import {
-  listVaults, createNote, createVault, search, bus, holdsNotes, pendingCount, markOpened,
+  listVaults, createNote, createVault, search, bus, holdsNotes, pendingCount, markOpened, getNote,
 } from '../store.js';
 import { loadCabinet, use3D } from '../cabinet/model.js';
+import { loadSky, addCustomOrbit } from '../stars/data.js';
+import { starById, cabinetOf, tagsForNew, KIND } from '../stars/model.js';
+import { visibleNotes, inboxFields } from '../intent/lock.js';
 import { esc, $, debounce } from '../ui.js';
 import { APP_NAME } from '../app.js';
 import { getSync } from '../unf-sync.js';
@@ -12,13 +17,13 @@ const POSITIONS = [6, 32, 58, 10, 36, 56, 76, 4, 44, 66, 20, 50];
 const noteHref = (n) => `#/v/${encodeURIComponent(n.vaultId)}/${encodeURIComponent(n.id)}`;
 
 export async function render(root, ctx = {}) {
-  // Space home unless reduced motion, no CSS 3D, or animations turned off (plan 1.4): the orbits at #/, one line-art cabinet
-  // at #/c/<id> (plan 8.6). The plain drawer below is the fallback for both.
+  // The sky unless reduced motion, no CSS 3D, or animations turned off (plan 1.4): stars at #/ and #/s/<star>, one moon's
+  // cabinet at #/m/<star>/<id>. The plain drawer below is the fallback for all of them.
   const space = await use3D();
   if (space) {
-    document.body.dataset.home = 'orbit';
+    document.body.dataset.home = 'sky';
     document.querySelector('meta[name="theme-color"]').content = '#050505';
-  } else if (ctx.cabinet) {
+  } else if (ctx.star || ctx.moon || ctx.cabinet) {
     history.replaceState(history.state, '', '#/');
   }
   root.innerHTML = `
@@ -43,6 +48,20 @@ export async function render(root, ctx = {}) {
       <button class="d-btn d-btn--light" type="button" data-act="cancel">Cancel</button>
     </form>
 
+    <form class="d-form d-sheet" id="d-item" hidden>
+      <label>Star <select id="di-star"></select></label>
+      <label>Orbit <select id="di-orbit"></select></label>
+      <label>Title <input id="di-title" maxlength="80" placeholder="e.g. The door gag"></label>
+      <button class="d-btn" type="submit">Make it</button>
+      <button class="d-btn d-btn--light" type="button" data-act="cancel-item">Cancel</button>
+    </form>
+    <form class="d-form d-sheet" id="d-orbit" hidden>
+      <label>Star <select id="do-star"></select></label>
+      <label>Orbit name <input id="do-name" required maxlength="40" placeholder="e.g. Poems"></label>
+      <button class="d-btn" type="submit">Add orbit</button>
+      <button class="d-btn d-btn--light" type="button" data-act="cancel-orbit">Cancel</button>
+    </form>
+
     ${space ? '<main class="d-cabinet" id="d-cab"></main>' : '<main class="d-drawer" id="d-drawer" aria-label="Vaults"></main>'}
 
     <section class="d-recent" id="d-recent" aria-label="Recent notes"></section>
@@ -51,85 +70,148 @@ export async function render(root, ctx = {}) {
   const results = $('#d-results', root);
   const form = $('#d-form', root);
   const drawer = space ? $('#d-cab', root) : $('#d-drawer', root);
-  let cabinet = null;
-  let lineart = null; // the one cabinet open at #/c/<id>
+  let sky = null; // the sky or a star's inside
+  let lineart = null; // one moon's cabinet at #/m/<star>/<id>
   let mounting = false;
+  let latest = null;
+
+  const closeSheets = () => ['#d-item', '#d-orbit', '#d-form'].forEach((s) => { $(s, root).hidden = true; });
+
+  // + ITEM: a new video, story or project on an orbit, made as a note and opened as its cabinet
+  async function openItemSheet(starId, orbitId) {
+    const data = latest || await loadSky();
+    const stars = data.sky.filter((s) => s.tag && s.id !== 'school');
+    closeSheets();
+    $('#di-star', root).innerHTML = stars.map((s) => `<option value="${s.id}"${s.id === starId ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+    const fill = () => {
+      const s = stars.find((x) => x.id === $('#di-star', root).value) || stars[0];
+      $('#di-orbit', root).innerHTML = s.orbits.filter((o) => o.kind === KIND.CABINET).map((o) => `<option value="${esc(o.id)}"${o.id === orbitId ? ' selected' : ''}>${esc(o.name)}</option>`).join('');
+    };
+    $('#di-star', root).onchange = fill; fill();
+    $('#d-item', root).hidden = false; $('#di-title', root).focus();
+  }
+  async function openOrbitSheet(starId) {
+    const data = latest || await loadSky();
+    const stars = data.sky.filter((s) => s.tag && s.id !== 'school');
+    closeSheets();
+    $('#do-star', root).innerHTML = stars.map((s) => `<option value="${s.id}"${s.id === starId ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+    $('#d-orbit', root).hidden = false; $('#do-name', root).focus();
+  }
+  $('#d-item', root).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const s = starById($('#di-star', root).value);
+    const vaultId = s.vault;
+    const meta = { ...tagsForNew(s.id, $('#di-orbit', root).value) };
+    if (s.id === 'youtube') meta.stage = 'idea'; else meta.cabinet = true; // a promoted project: it gets a moon and a cabinet
+    const n = await createNote(vaultId, { title: $('#di-title', root).value.trim(), meta });
+    closeSheets();
+    location.hash = `#/m/${s.id}/${encodeURIComponent(n.id)}`;
+  });
+  $('#d-orbit', root).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const s = $('#do-star', root).value, name = await addCustomOrbit(s, $('#do-name', root).value);
+    $('#do-name', root).value = '';
+    closeSheets();
+    if (name) location.hash = `#/s/${s}`;
+  });
+
   const hubOpts = {
-    onNewVault: () => { form.hidden = false; $('#d-name', root).focus(); },
+    start: ctx.star || (ctx.moon ? ctx.moon.star : null) || sessionStorage.getItem('sky:cur') || 'life',
+    mode: ctx.star ? 'system' : 'sky',
     onSettled: () => document.body.classList.add('cab-ready'),
     onSearch: () => openSearch(),
     onQuickNote: () => quickNote(),
     onSync: () => openSync(),
-    onCabinet: (c) => { location.hash = c.core ? '#/life' : `#/c/${encodeURIComponent(c.id)}`; },
-    // Lies' code was typed: show its orbit, then fly into it (it closes again once you leave it)
-    onUnlock: async () => { await renderDrawer(); cabinet?.flyTo?.('lies'); },
-    // straight to a folder: a file (folders with papers) opens out of its cabinet; anything else is its room
-    onFolder: (c, f) => { location.hash = !c.core && f.children?.length ? `#/c/${encodeURIComponent(c.id)}/${encodeURIComponent(f.id)}` : f.href; },
+    onNewItem: (s, o) => openItemSheet(s, o),
+    onNewOrbit: (s) => openOrbitSheet(s),
+    onMode: (mode, id) => { // moving inside the sky: keep the address true without remounting
+      try { sessionStorage.setItem('sky:cur', id); } catch { /* private mode */ }
+      markOpened(`star:${id}`).catch(() => {});
+      history.replaceState(history.state, '', mode === 'system' ? `#/s/${encodeURIComponent(id)}` : '#/');
+    },
+    // Lies' code was typed: show its star, then fly to it (it closes again once you leave it)
+    onUnlock: async () => { await renderDrawer(); sky?.fly?.('school'); },
+    // a sealed orbit: the sealed screen, with its break-the-seal button (js/intent/gate.js)
+    onSealed: async (star, orbit) => { const { mountSealed } = await import('../intent/gate.js'); await mountSealed({ star, orbit }, { onOpen: () => renderDrawer(), onBack: () => {} }); },
+    // a moon: a room orbit opens its room; an item opens as its cabinet
+    onOpenMoon: (star, orbit, moon) => {
+      markOpened(`orbit:${star.id}:${orbit.id}`).catch(() => {});
+      if (moon.href) { if (moon.external) window.open(moon.href, '_blank', 'noopener'); else location.hash = moon.href; return; }
+      location.hash = `#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(moon.id)}`;
+    },
   };
-  if (space && !ctx.cabinet) {
-    const { mountSpace } = await import('../cabinet/space.js');
-    cabinet = await mountSpace(drawer, hubOpts);
-    if (!cabinet) { drawer.className = 'd-drawer'; delete document.body.dataset.home; } // GSAP missing: the plain drawer
+  if (space && !ctx.moon) {
+    const { mountSky } = await import('../stars/sky.js');
+    sky = await mountSky(drawer, hubOpts);
   }
 
   async function renderDrawer() {
-    // Same data the 3D cabinet uses (js/cabinet/model.js); this plain drawer is the fallback home.
-    const { vaults, notes, pending, folders: tree, cabinets } = await loadCabinet();
+    if (space && !ctx.moon && sky) { // the sky and a star's inside
+      const data = latest = await loadSky();
+      if (!root.contains(drawer)) return;
+      paintSync(data.pending);
+      $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${data.vaults.filter((v) => holdsNotes(v) && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
+      const names = Object.fromEntries(data.vaults.map((v) => [v.id, v.name]));
+      const shown = await visibleNotes(data.notes);
+      sky.update({ sky: data.sky, isOpen: data.isOpen, recent: shown.slice(0, 4).map((n) => ({ href: noteHref(n), vault: names[n.vaultId] || n.vaultId, title: n.title })) });
+      return;
+    }
+    if (space && ctx.moon) { // one moon's cabinet
+      if (lineart || mounting) return;
+      mounting = true;
+      const data = latest = await loadSky();
+      const star = data.sky.find((s) => s.id === ctx.moon.star);
+      const note = await getNote(ctx.moon.id).catch(() => null);
+      if (!star || !note) { location.hash = star ? `#/s/${star.id}` : '#/'; return; }
+      const cab = cabinetOf(star, { id: note.id, name: note.title || 'Untitled' });
+      const folders = cab.parts.map((p, i) => ({ id: `${star.id}-${p.id}`, name: p.name, num: `${star.num}.${i + 1}`, href: `#/v/${encodeURIComponent(star.vault)}/${encodeURIComponent(note.id)}/${p.id}`, children: [], holdsNotes: true }));
+      markOpened(`orbit:${star.id}:${note.meta?.[star.tag] || ''}`).catch(() => {});
+      history.replaceState(history.state, '', `#/m/${star.id}/${encodeURIComponent(note.id)}`);
+      const { mountLineart } = await import('../cabinet/lineart.js');
+      lineart = await mountLineart(drawer, {
+        cabinet: { id: `m/${star.id}/${note.id}`, name: note.title || 'Untitled', num: star.num, folders, last: note.updatedAt }, rank: 0,
+        onBack: () => { location.hash = `#/s/${star.id}`; },
+      });
+      if (lineart) document.body.classList.add('cab-ready'); else { history.replaceState(history.state, '', '#/'); location.reload(); }
+      return;
+    }
+    // Same data the old cabinet used (js/cabinet/model.js); this plain drawer is the fallback home.
+    const { vaults, notes, pending, folders: tree } = await loadCabinet();
     if (!root.contains(drawer)) return; // left the drawer meanwhile
     const flat = tree.flatMap((f) => [f, ...f.children]);
     $('#d-sub', root).textContent = `${vaults.length} vaults · ${notes.length} note${notes.length === 1 ? '' : 's'} · saved on device`;
     paintSync(pending);
     $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${vaults.filter((v) => holdsNotes(v) && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
-    if (space && ctx.cabinet) {
-      if (!lineart && !mounting) {
-        mounting = true;
-        const cab = cabinets.find((c) => c.id === ctx.cabinet);
-        if (!cab) { location.hash = '#/'; return; }
-        if (cab.core) { location.hash = '#/life'; return; }
-        if (ctx.openFolder) history.replaceState(history.state, '', `#/c/${encodeURIComponent(cab.id)}`); // Back must not reopen it
-        markOpened(`cab:${cab.id}`).catch(() => {});
-        const { mountLineart } = await import('../cabinet/lineart.js');
-        lineart = await mountLineart(drawer, { cabinet: cab, rank: cab.rank, openFolder: ctx.openFolder, onBack: () => { location.hash = '#/'; } });
-        if (lineart) document.body.classList.add('cab-ready');
-        else { history.replaceState(history.state, '', '#/'); location.reload(); }
-      }
-    } else if (cabinet) {
-      const names = Object.fromEntries(vaults.map((v) => [v.id, v.name]));
-      cabinet.update({ cabinets, recent: notes.slice(0, 4).map((n) => ({ href: noteHref(n), vault: names[n.vaultId] || n.vaultId, title: n.title })) });
-    } else {
-      const layers = flat.length + 1;
-      const marginAt = (i) => (layers > 1 ? (7.5 * (layers - 1 - i)) / (layers - 1) : 0);
-
-      drawer.innerHTML = flat.map((v, i) => {
-        const pos = POSITIONS[i % POSITIONS.length];
-        const style = `left: min(${pos}%, calc(100% - 210px))`;
-        const label = `<span>${esc(v.name)}</span><span class="d-mono">${esc(v.num)}</span>`;
-        const tab = v.external
-          ? `<a class="d-tab" href="${esc(v.href)}" target="_blank" rel="noopener" style="${style}">${label}</a>`
-          : `<a class="d-tab${tree.every((f) => f.id !== v.id) ? ' d-tab--sub' : ''}" href="${esc(v.href)}" style="${style}">${label}</a>`;
-        const meta = v.meta;
-        const side = pos > 45 ? 'left: 24px' : 'right: 24px';
-        return `<div class="d-folder" style="margin-inline:${marginAt(i)}%">${tab}<span class="d-folder-meta" style="${side}">${meta}</span></div>`;
-      }).join('') + `
-        <div class="d-folder" style="margin-inline:0">
-          <button class="d-tab d-tab--new" data-act="newvault" style="left: 4%">+ New vault</button>
-        </div>
-        <div class="d-front">
-          <div class="d-handle" aria-hidden="true"><span style="width:140px"></span><span style="width:132px"></span></div>
-          <span class="d-label">pull a tab to open a vault</span>
-        </div>`;
-    }
-
+    const layers = flat.length + 1;
+    const marginAt = (i) => (layers > 1 ? (7.5 * (layers - 1 - i)) / (layers - 1) : 0);
+    drawer.innerHTML = flat.map((v, i) => {
+      const pos = POSITIONS[i % POSITIONS.length];
+      const style = `left: min(${pos}%, calc(100% - 210px))`;
+      const label = `<span>${esc(v.name)}</span><span class="d-mono">${esc(v.num)}</span>`;
+      const tab = v.external
+        ? `<a class="d-tab" href="${esc(v.href)}" target="_blank" rel="noopener" style="${style}">${label}</a>`
+        : `<a class="d-tab${tree.every((f) => f.id !== v.id) ? ' d-tab--sub' : ''}" href="${esc(v.href)}" style="${style}">${label}</a>`;
+      const side = pos > 45 ? 'left: 24px' : 'right: 24px';
+      return `<div class="d-folder" style="margin-inline:${marginAt(i)}%">${tab}<span class="d-folder-meta" style="${side}">${v.meta}</span></div>`;
+    }).join('') + `
+      <div class="d-folder" style="margin-inline:0">
+        <button class="d-tab d-tab--new" data-act="newvault" style="left: 4%">+ New vault</button>
+      </div>
+      <div class="d-front">
+        <div class="d-handle" aria-hidden="true"><span style="width:140px"></span><span style="width:132px"></span></div>
+        <span class="d-label">pull a tab to open a vault</span>
+      </div>`;
     const names = Object.fromEntries(vaults.map((v) => [v.id, v.name]));
-    const recent = notes.slice(0, 6);
+    const recent = (await visibleNotes(notes)).slice(0, 6);
     $('#d-recent', root).innerHTML = recent.length
       ? `<span class="d-mono" style="color:var(--muted);margin-right:6px">RECENT</span>${recent.map((n) => `<a class="d-chip" href="${noteHref(n)}">${esc(names[n.vaultId] || n.vaultId)} / ${esc(n.title || 'untitled')}</a>`).join('')}`
-      : `<span class="d-mono" style="color:var(--muted)">${space ? 'No notes yet. Open a vault, or tap the notepad on the cabinet.' : 'No notes yet. Open a vault, or press Quick note.'}</span>`;
+      : '<span class="d-mono" style="color:var(--muted)">No notes yet. Open a vault, or press Quick note.</span>';
   }
 
   const runSearch = debounce(async (q) => {
     if (!q.trim()) { results.hidden = true; return; }
-    const [hits, vaults] = await Promise.all([search(q), listVaults()]);
+    const [rawHits, vaults] = await Promise.all([search(q), listVaults()]);
+    const hits = await visibleNotes(rawHits); // sealed orbits' notes are left out
     const names = Object.fromEntries(vaults.map((v) => [v.id, v.name]));
     const ql = q.trim().toLowerCase();
     results.innerHTML = hits.length
@@ -138,11 +220,11 @@ export async function render(root, ctx = {}) {
         const snip = i >= 0 ? n.text.slice(Math.max(0, i - 30), i + 60) : n.text.slice(0, 80);
         return `<a class="d-result" href="${noteHref(n)}"><small>${esc(names[n.vaultId] || n.vaultId)}</small><b>${esc(n.title || 'Untitled')}</b><span>${esc(snip)}</span></a>`;
       }).join('')
-      : '<p class="d-sub" style="margin:10px 12px">Nothing found.</p>';
+      : '<p class="d-sub" style="margin:10px 12px">Nothing found (notes in sealed orbits are left out for this session).</p>';
     results.hidden = false;
   }, 150);
 
-  // On the cabinet home, search is a sheet the drawer label opens (and Escape, ✕ or a tap elsewhere closes).
+  // On the sky, search is a sheet the tools bar opens (and Escape, ✕ or a tap elsewhere closes it).
   const page = $('.d-page', root);
   function openSearch() {
     page.classList.add('is-searching');
@@ -154,8 +236,8 @@ export async function render(root, ctx = {}) {
     $('#d-q', root).value = '';
     results.hidden = true;
   }
-  async function quickNote() {
-    const n = await createNote('writing');
+  async function quickNote() { // lands in the Inbox: reachable even when Writing is sealed
+    const n = await createNote('writing', inboxFields());
     location.hash = noteHref(n);
   }
   $('#d-q', root).addEventListener('input', (e) => runSearch(e.target.value));
@@ -184,6 +266,8 @@ export async function render(root, ctx = {}) {
     } else if (t.dataset.act === 'cancel') {
       form.hidden = true;
       form.reset();
+    } else if (t.dataset.act === 'cancel-item' || t.dataset.act === 'cancel-orbit') {
+      closeSheets();
     }
   });
 
@@ -195,7 +279,7 @@ export async function render(root, ctx = {}) {
     location.hash = `#/v/${encodeURIComponent(v.id)}`;
   });
 
-  // Sync: the line next to the title and the tag on the cabinet show the same state; either opens the sheet.
+  // Sync: the line next to the title and the tag on the sky show the same state; either opens the sheet.
   async function openSync() { (await import('../sync-panel.js')).openSyncPanel(); }
   async function paintSync(pending) {
     const [{ describe }, { syncStatus }, cfg] = await Promise.all([import('../sync-panel.js'), import('../sync-run.js'), getSync()]);
@@ -205,7 +289,7 @@ export async function render(root, ctx = {}) {
     el.className = `d-sync sy-${d.tone}`;
     $('span', el).textContent = d.text;
     el.setAttribute('aria-label', `${d.text}. Open sync`);
-    cabinet?.setSync?.(d);
+    sky?.setSync?.(d);
     lineart?.setSync?.(d);
   }
   const onSyncChange = () => paintSync();
@@ -214,21 +298,25 @@ export async function render(root, ctx = {}) {
   window.addEventListener('online', onSyncChange);
   window.addEventListener('offline', onSyncChange);
 
-  // The plain drawer (no space home): tapping the title 5 times opens the same Lies prompt.
-  if (!space || !cabinet) {
+  // The plain drawer (no sky): tapping the title 5 times opens the same Lies prompt.
+  if (!space) {
     const { prompt, onTaps } = await import('../cabinet/lies.js');
     onTaps($('.d-brand b', root), 5, async () => { if (await prompt()) renderDrawer(); });
   }
   const refresh = () => renderDrawer();
   bus.addEventListener('vaults', refresh);
+  bus.addEventListener('notes', refresh);
+  bus.addEventListener('intent', refresh);
   await renderDrawer();
 
   return () => {
-    cabinet?.destroy();
+    sky?.destroy();
     lineart?.destroy();
     delete document.body.dataset.home;
     document.body.classList.remove('cab-ready');
     bus.removeEventListener('vaults', refresh);
+    bus.removeEventListener('notes', refresh);
+    bus.removeEventListener('intent', refresh);
     bus.removeEventListener('sync', onSyncChange);
     bus.removeEventListener('outbox', onSyncChange);
     window.removeEventListener('online', onSyncChange);

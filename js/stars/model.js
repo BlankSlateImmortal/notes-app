@@ -98,9 +98,10 @@ export const lastOf = (list, key = 'updatedAt') => Math.max(0, ...list.map((x) =
  * Build the sky. notes = live notes; vaults = listVaults(); openedAt = { vaultId | 'star:<id>' | 'orbit:<star>:<id>': ms }.
  * Hidden stars are left out unless showHidden. Returns stars in sky order (Life first), each:
  *   { ...star, last, orbits: [{ ...orbit, last, moons: [{ id, name, last, noteId?, href? }] }] }
- * Custom orbits (a channel or orbit name typed on a note that the table does not list) are appended to their star.
+ * Custom orbits (a channel or orbit name typed on a note that the table does not list, or made empty with + ORBIT and kept in
+ * `customOrbits` = { starId: [names] }) are appended to their star.
  */
-export function buildSky({ vaults = [], notes = [], openedAt = {}, showHidden = false, lifeLast = {} } = {}) {
+export function buildSky({ vaults = [], notes = [], openedAt = {}, showHidden = false, lifeLast = {}, customOrbits = {} } = {}) {
   const vaultStar = new Map(vaults.map((v) => [v.id, starOfVault(v)]));
   return STARS.filter((s) => showHidden || !s.hidden).map((star) => {
     const mine = notes.filter((n) => !n.deleted && (vaultStar.get(n.vaultId) === star.id));
@@ -111,6 +112,7 @@ export function buildSky({ vaults = [], notes = [], openedAt = {}, showHidden = 
         if (id && !orbits.some((o) => o.id === id)) orbits.push({ id, name: id, kind: KIND.CABINET, custom: true });
       });
     }
+    (customOrbits[star.id] || []).forEach((name) => { if (star.tag && !orbits.some((o) => o.id === name)) orbits.push({ id: name, name, kind: KIND.CABINET, custom: true }); });
     const built = orbits.map((o) => {
       let moons = [];
       if (o.kind === KIND.CABINET && star.tag) {

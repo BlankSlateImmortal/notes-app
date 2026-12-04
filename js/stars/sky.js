@@ -1,0 +1,449 @@
+// The sky (boards S2 + S3, plan 3.1-3.4): Life in the middle, four stars round it, a camera that rests on one star at a time.
+// Press another star and a ship flies you there: a portal opens over the star you leave, the ship rises out of it, flies a route
+// that bends round anything in the way (slow, fast, then easing off), dives into the next star, and a flat-colour title card
+// slides away over that star's inside. Inside a star the orbits are ellipses with moons riding them; a moon is one item.
+//
+// One clock per warp (WARP_MS). Camera = the world scaled about a point; driven from requestAnimationFrame so the ship, the
+// trail and the camera all read the same speed profile (js/stars/route.js flightEase).
+import { esc } from '../ui.js';
+import { sound, isMuted, setMuted, loaded as soundLoaded } from '../cabinet/sound.js';
+import { agoLabel, glowOf, daysSince } from '../cabinet/orbit.js';
+import { route, at, flightEase, bankOf, LAYOUT, WORLD, PHASE } from './route.js';
+import { onTaps, prompt as liesPrompt } from '../cabinet/lies.js';
+
+export const WARP_MS = 3400;
+const up = (s) => String(s || '').toUpperCase();
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const easeIn = (x) => x * x * x;
+const easeOut = (x) => 1 - (1 - x) ** 3;
+const STAR_PATH = '<path d="M60 0 C63 47 73 57 120 60 C73 63 63 73 60 120 C57 73 47 63 0 60 C47 57 57 47 60 0 Z"></path>'
+  + '<path d="M60 30 C61 55 65 59 90 60 C65 61 61 65 60 90 C59 65 55 61 30 60 C55 59 59 55 60 30 Z" transform="rotate(45 60 60)" opacity="0.6"></path>';
+const SHIP = 160; // sprite frame, px on screen
+const PORTAL = 240;
+const A = './assets/stars/';
+const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const FEED = { youtube: 'SKILL HOURS · AD INCOME', writing: 'WORDS · PIECES', business: 'PROFIT · COSTS', hobbies: 'WORKOUTS · BLENDER' };
+const CARD = {
+  life: ['#f2f2f2', '#050505'], youtube: ['#e3102b', '#ffffff'], writing: ['#2437ff', '#ffffff'],
+  business: ['#ffbe0b', '#050505'], hobbies: ['#18c8ff', '#050505'], school: ['#bdbdbd', '#050505'],
+};
+const RINGS = [[170, 56, -14], [255, 84, 10], [335, 110, -22], [405, 132, 8], [470, 150, -6]]; // a, b, tilt, per orbit in a star
+
+/**
+ * Mount the sky into `el`. opts: { start: 'life' | star id, mode: 'sky' | 'system', onOpenMoon(star, orbit, moon), onSealed(star, orbit),
+ *   onSearch(), onQuickNote(), onNewItem(), onNewOrbit(), onSync(), onUnlock(), onMode(mode, starId) }.
+ * Resolves { update({ sky, isOpen, recent }), setSync({ tone, text }), destroy() }.
+ */
+export async function mountSky(el, opts = {}) {
+  el.innerHTML = `
+  <div class="sk" aria-label="The sky">
+    <div class="sk-far" aria-hidden="true"><i class="sk-l1"></i><i class="sk-l2"></i></div>
+    <div class="sk-shake"><div class="sk-cam"><div class="sk-world">
+      <svg class="sk-lines" width="${WORLD.w}" height="${WORLD.h}" aria-hidden="true"><g class="sk-feeds"></g><path class="sk-trail" fill="none"></path></svg>
+      <div class="sk-stars"></div>
+      <div class="sk-portal" aria-hidden="true"><i class="po"></i><i class="pl"></i><i class="pc"></i></div>
+      <div class="sk-ship" aria-hidden="true"><div class="sr"></div><div class="sp"></div></div>
+    </div></div></div>
+    <div class="sk-edges" aria-label="Other stars"></div>
+    <div class="sk-sys" hidden></div>
+    <div class="sk-flash" aria-hidden="true"></div>
+    <div class="sk-card" aria-hidden="true"><b></b><span></span></div>
+    <div class="sk-tag" aria-hidden="true"></div>
+    <header class="sk-top"><span class="sk-k sk-brand"></span><button class="sk-sync" type="button" data-act="sync"><i></i><span>SYNC</span></button></header>
+    <nav class="sk-tools" aria-label="Tools">
+      <button class="sk-btn" type="button" data-act="search" aria-label="Search all vaults">⌕ SEARCH</button>
+      <button class="sk-btn" type="button" data-act="note" aria-label="Quick note">+ NOTE</button>
+      <button class="sk-btn" type="button" data-act="item" aria-label="New item">+ ITEM</button>
+      <button class="sk-btn" type="button" data-act="orbit" aria-label="New orbit">+ ORBIT</button>
+      <button class="sk-btn sk-sound" type="button" data-act="sound">SOUND</button>
+    </nav>
+    <div class="sk-recent" aria-label="Recent notes"></div>
+  </div>`;
+  const $ = (s) => el.querySelector(s);
+  const E = {
+    root: $('.sk'), shake: $('.sk-shake'), cam: $('.sk-cam'), world: $('.sk-world'), stars: $('.sk-stars'), feeds: $('.sk-feeds'), trail: $('.sk-trail'),
+    portal: $('.sk-portal'), ship: $('.sk-ship'), sr: $('.sk-ship .sr'), sp: $('.sk-ship .sp'), edges: $('.sk-edges'), sys: $('.sk-sys'), flash: $('.sk-flash'),
+    card: $('.sk-card'), tag: $('.sk-tag'), brand: $('.sk-brand'), recent: $('.sk-recent'), sync: $('.sk-sync'), sound: $('.sk-sound'), far: $('.sk-far'),
+  };
+  E.portal.querySelector('.po').style.backgroundImage = `url(${A}portal-open.webp)`;
+  E.portal.querySelector('.pl').style.backgroundImage = `url(${A}portal-loop.webp)`;
+  E.portal.querySelector('.pc').style.backgroundImage = `url(${A}portal-close.webp)`;
+  E.sr.style.backgroundImage = `url(${A}roll.webp)`;
+  E.sp.style.backgroundImage = `url(${A}pitch.webp)`;
+
+  let alive = true;
+  let sky = [];
+  let isOpen = () => true;
+  let defs = []; // stars with their world position
+  let cur = opts.start && LAYOUT[opts.start] ? opts.start : 'life';
+  let mode = opts.mode === 'system' ? 'system' : 'sky';
+  let sel = { o: 0, m: 0 }; // the picked orbit / moon in a system
+  let warp = null; // the flight in progress
+  let raf = 0;
+  let size = { w: 1, h: 1 };
+  let camT = { x: 0, y: 0, z: 1 };
+  const ease = flightEase();
+
+  const seeded = () => Math.random;
+  const defOf = (id) => defs.find((d) => d.id === id);
+  const skyOf = (id) => sky.find((s) => s.id === id);
+
+  /* ---------- the camera ---------- */
+  function setCam(x, y, z, blur = 0) {
+    camT = { x, y, z };
+    E.cam.style.transform = `translate(${size.w / 2}px, ${size.h / 2}px) scale(${z}) translate(${-x}px, ${-y}px)`;
+    E.cam.style.filter = blur ? `blur(${blur.toFixed(1)}px)` : '';
+    E.far.style.setProperty('--fx', `${(-x * 0.25).toFixed(1)}px`);
+    E.far.style.setProperty('--fy', `${(-y * 0.25).toFixed(1)}px`);
+    E.far.style.setProperty('--fx2', `${(-x * 0.55).toFixed(1)}px`);
+    E.far.style.setProperty('--fy2', `${(-y * 0.55).toFixed(1)}px`);
+    paintEdges();
+  }
+  const measure = () => { size = { w: E.root.clientWidth || 1000, h: E.root.clientHeight || 700 }; if (!warp && mode === 'sky') { const d = defOf(cur); if (d) setCam(d.cx, d.cy, 1); } if (mode === 'system') layoutSystem(); };
+  const ro = new ResizeObserver(measure);
+  ro.observe(E.root);
+
+  /* ---------- the sky ---------- */
+  function buildWorld() {
+    defs = sky.map((s) => ({ ...LAYOUT[s.id], id: s.id, name: up(s.name), card: CARD[s.id] || CARD.life, orbits: s.orbits.length, star: s }));
+    E.stars.innerHTML = defs.map((d) => {
+      const open = isOpen(d.id);
+      const here = d.id === cur;
+      const nMoons = d.star.orbits.reduce((n, o) => n + (o.kind === 'cabinet' ? o.moons.length : 0), 0);
+      const sub = d.id === 'life' ? 'THE CORE · FED BY EVERY STAR' : `${d.orbits} ORBIT${d.orbits === 1 ? '' : 'S'}${nMoons ? ` · ${nMoons} CABINET${nMoons === 1 ? '' : 'S'}` : ''}`;
+      const rings = d.star.orbits.slice(0, 4).map((o, i) => { const [a, b, t] = RINGS[i]; const k = d.size / 100; return `<i class="sk-orb" style="width:${(a * 0.55 * k * 2).toFixed(0)}px;height:${(b * 0.55 * k * 2).toFixed(0)}px;transform:translate(-50%,-50%) rotate(${t}deg)"></i>`; }).join('');
+      return `<div class="sk-sx" data-id="${d.id}" style="left:${d.cx}px;top:${d.cy}px">${rings}
+        <button class="sk-star${open ? '' : ' sealed'}" type="button" data-id="${d.id}" style="width:${d.size}px;height:${d.size}px;margin:${-d.size / 2}px 0 0 ${-d.size / 2}px" aria-label="${esc(d.name)}${open ? '' : ', sealed'}${here ? ', you are here' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true">${STAR_PATH}</svg></button>
+        ${here ? `<i class="sk-here" style="width:${d.size * 1.7}px;height:${d.size * 1.7}px"></i>` : ''}
+        <div class="sk-name${open ? '' : ' sealed'}" style="top:${d.size / 2 + 22}px"><b>${esc(d.name)}</b><span>${open ? '' : '▣ '}${esc(sub)}</span>${here ? '<em>YOU ARE HERE</em>' : ''}</div></div>`;
+    }).join('');
+    const life = defOf('life');
+    E.feeds.innerHTML = life ? defs.filter((d) => d.id !== 'life' && FEED[d.id]).map((d) => {
+      const dx = life.cx - d.cx, dy = life.cy - d.cy;
+      return `<line x1="${d.cx}" y1="${d.cy}" x2="${life.cx}" y2="${life.cy}" stroke="#fff" stroke-opacity=".28" stroke-dasharray="5 9"></line>`
+        + `<text x="${d.cx + dx * 0.5}" y="${d.cy + dy * 0.5 - 8}" fill="#9a9a9a" font-size="12" font-family="JetBrains Mono, monospace" letter-spacing="2.4" text-anchor="middle">${FEED[d.id]}</text>`;
+    }).join('') : '';
+    E.brand.textContent = `VAULTS · THE SKY · ${defs.length} STARS`;
+  }
+
+  function paintEdges() {
+    if (mode !== 'sky' || !defs.length) { E.edges.innerHTML = ''; return; }
+    const { x, y, z } = camT;
+    const hw = size.w / 2 / z, hh = size.h / 2 / z;
+    E.edges.innerHTML = defs.filter((d) => {
+      const vx = Math.abs(d.cx - x), vy = Math.abs(d.cy - y);
+      return !(vx < hw - 20 && vy < hh - 20);
+    }).map((d) => {
+      const dx = d.cx - x, dy = d.cy - y, len = Math.hypot(dx, dy) || 1;
+      const k = Math.min((size.w / 2 - 70) / Math.abs(dx || 1e-6), (size.h / 2 - 90) / Math.abs(dy || 1e-6));
+      const px = size.w / 2 + dx * k, py = size.h / 2 + dy * k;
+      return `<button class="sk-edge" type="button" data-id="${d.id}" style="left:${px.toFixed(0)}px;top:${py.toFixed(0)}px" aria-label="Fly to ${esc(d.name)}, ${Math.round(len / 10)} light years away">${esc(d.name)}<span>${Math.round(len / 10).toLocaleString()} LY ${arrow(Math.atan2(dy, dx))}</span></button>`;
+    }).join('');
+  }
+  const arrow = (a) => '→↘↓↙←↖↑↗'[Math.round(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8];
+
+  /* ---------- the warp ---------- */
+  function setShip({ x, y, angle, scale, pitch, bank, alpha = 1 }) {
+    E.ship.style.opacity = alpha;
+    E.ship.style.transform = `translate(${x}px, ${y}px) rotate(${angle}rad) scale(${scale})`;
+    if (Math.abs(pitch) > 7) { // nose up or down: the pitch sheet (+75 .. -60 in 15 steps)
+      const k = clamp(Math.round((75 - pitch) / 15), 0, 9);
+      E.sp.style.opacity = 1; E.sr.style.opacity = 0;
+      E.sp.style.backgroundPosition = `${-k * SHIP}px 0`;
+    } else {
+      const k = clamp(Math.round((bank + 60) / 7.5), 0, 16);
+      E.sp.style.opacity = 0; E.sr.style.opacity = 1;
+      E.sr.style.backgroundPosition = `${-k * SHIP}px 0`;
+    }
+  }
+  function setPortal(x, y, t) { // t in warp-clock fractions: open 0-.10, loop to .30, close to .385
+    const open = t < 0.1, loop = t >= 0.1 && t < 0.3, close = t >= 0.3 && t < 0.385;
+    E.portal.style.opacity = open || loop || close ? 1 : 0;
+    E.portal.style.transform = `translate(${x}px, ${y}px)`;
+    const sheet = (cls, frames, k) => { const n = E.portal.querySelector(cls); n.style.opacity = 1; n.style.backgroundPosition = `${-clamp(k, 0, frames - 1) * PORTAL}px 0`; };
+    E.portal.querySelectorAll('i').forEach((n) => { n.style.opacity = 0; });
+    if (open) sheet('.po', 12, Math.floor((t / 0.1) * 12));
+    if (loop) sheet('.pl', 16, Math.floor(((t * WARP_MS) / 640) * 16) % 16);
+    if (close) sheet('.pc', 10, Math.floor(((t - 0.3) / 0.085) * 10));
+  }
+
+  function fire(id, fromSystem = false) {
+    if (warp) { skip(); return; } // a second press finishes the flight at once
+    if (!alive || id === cur && mode === 'sky' && !fromSystem) return enter(id);
+    const A_ = defOf(cur), B_ = defOf(id);
+    if (!A_ || !B_) return;
+    sound.whoosh?.();
+    if (reduced() || !fromSystem && A_.id === B_.id) { cross(id); return; }
+    const rt = route(A_, B_, defs, seeded());
+    E.tag.textContent = '';
+    mode = 'warp';
+    if (fromSystem) { E.sys.hidden = true; E.sys.innerHTML = ''; }
+    E.root.classList.add('is-warp');
+    E.root.classList.remove('is-system');
+    const bankCache = { v: 0 };
+    const dive = (() => { const f0 = clamp(1 - 170 / rt.total, 0.6, 0.98); return ease.timeAt(f0); })();
+    warp = { id, rt, t0: performance.now(), fromSystem, bank: bankCache, dive, shakeDone: false, ended: false };
+    E.trail.setAttribute('d', '');
+    E.card.style.cssText = `--c:${B_.card[0]};--i:${B_.card[1]}`;
+    E.card.firstElementChild.textContent = B_.name;
+    E.card.lastElementChild.textContent = B_.id === 'life' ? 'THE CORE' : `${B_.orbits} ORBITS`;
+    // the start: the camera sits on the star you leave (from inside a star it zooms out to the sky first)
+    setCam(A_.cx, A_.cy, 1);
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(frame);
+    paintEdges();
+  }
+  const skip = () => { if (warp) warp.t0 = performance.now() - WARP_MS; };
+
+  function frame(now) {
+    if (!alive || !warp) return;
+    const w = warp;
+    const u = clamp((now - w.t0) / WARP_MS);
+    const A_ = defOf(cur), B_ = defOf(w.id), rt = w.rt;
+    let cx, cy, z = 1, blur = 0;
+    const zFar = clamp(2.4 - rt.total / 2600, 1.5, 2.4); // a long flight zooms out less (you still see the world pass)
+    if (u < PHASE.charge) { // CHARGE: camera eases in on the star you leave; the portal opens; the ship rises out of it
+      const k = ss(u / PHASE.charge);
+      cx = A_.cx; cy = A_.cy; z = lerp(1, zFar, k);
+      setPortal(A_.cx, A_.cy, u);
+      const a0 = rt.tans[0], ang = Math.atan2(a0.y, a0.x);
+      const r = clamp((u - 0.04) / (PHASE.charge - 0.04));
+      const rise = easeOut(r);
+      setShip({ x: A_.cx, y: A_.cy, angle: ang, scale: lerp(0.2, 1, rise) * (1 + 0.14 * Math.sin(Math.PI * rise)), pitch: lerp(75, 0, ss(r)), bank: 0, alpha: u < 0.04 ? 0 : 1 });
+    } else if (u < PHASE.flightEnd) { // FLIGHT: one speed profile for the ship, the trail and the camera
+      const tf = (u - PHASE.charge) / (PHASE.flightEnd - PHASE.charge);
+      const f = ease.ease(tf), p = at(rt, f);
+      cx = p.x; cy = p.y; z = lerp(zFar, 1.5, ss(tf));
+      setPortal(A_.cx, A_.cy, u);
+      const v = ease.speed(tf);
+      const taper = 1 - ss((f - 0.78) / 0.13); // level out before the dive
+      const target = bankOf(rt, f, v) * taper;
+      w.bank.v += (target - w.bank.v) * 0.18;
+      const diving = tf >= w.dive;
+      const dk = diving ? ss((tf - w.dive) / (1 - w.dive)) : 0;
+      setShip({ x: p.x, y: p.y, angle: p.angle, scale: lerp(1, 0.26, dk), pitch: lerp(0, -60, dk), bank: w.bank.v });
+      // the trail behind the ship
+      const n = Math.max(2, Math.round(f * rt.N));
+      E.trail.setAttribute('d', `M${rt.pts.slice(0, n + 1).map((q) => `${q.x.toFixed(0)} ${q.y.toFixed(0)}`).join('L')}`);
+      E.trail.style.opacity = 0.9;
+      E.tag.textContent = `${rt.style} · ${Math.round(Math.hypot(B_.cx - p.x, B_.cy - p.y) / 10)} LY`;
+      E.tag.style.transform = `translate(${size.w / 2 + 70}px, ${size.h / 2 - 90}px)`;
+      E.tag.classList.add('on');
+    } else { // LAND: the ship is inside the star; white frame, camera drives in; the card slams in over the star
+      const k = (u - PHASE.flightEnd) / (1 - PHASE.flightEnd);
+      cx = B_.cx; cy = B_.cy; z = lerp(1.5, 7, easeIn(clamp(k * 1.25))); blur = 6 * ss(k * 1.1);
+      E.ship.style.opacity = 0;
+      E.trail.style.opacity = clamp(1 - k * 3) * 0.9;
+      E.tag.classList.remove('on');
+      E.flash.style.opacity = k < 0.12 ? ss(k / 0.12) : clamp(1 - (k - 0.12) / 0.3);
+      if (!w.shakeDone && k > 0.02) { w.shakeDone = true; E.shake.classList.remove('hit'); void E.shake.offsetWidth; E.shake.classList.add('hit'); }
+      const c = clamp((k - 0.32) / 0.2);
+      E.card.style.opacity = c > 0 ? 1 : 0;
+      E.card.style.transform = `translateY(${(1 - easeOut(c)) * -100}%)`;
+      if (k > 0.5 && !w.entered) { w.entered = true; cur = w.id; mode = 'system'; sel = { o: 0, m: 0 }; buildSystem(); E.root.classList.add('is-system'); }
+      if (k > 0.7) { const s = clamp((k - 0.7) / 0.3); E.card.style.transform = `translateY(${s * 100}%)`; E.card.style.opacity = 1 - s * 0.4; }
+    }
+    setCam(cx, cy, z, blur);
+    if (u >= 1 && !w.ended) { w.ended = true; finish(w); return; }
+    raf = requestAnimationFrame(frame);
+  }
+  function finish(w) {
+    warp = null;
+    E.flash.style.opacity = 0; E.card.style.opacity = 0; E.card.style.transform = ''; E.trail.setAttribute('d', ''); E.portal.style.opacity = 0; E.ship.style.opacity = 0;
+    E.root.classList.remove('is-warp');
+    E.shake.classList.remove('hit');
+    cur = w.id;
+    mode = 'system';
+    E.root.classList.add('is-system');
+    if (!E.sys.firstChild || E.sys.hidden) buildSystem();
+    setCam(defOf(cur).cx, defOf(cur).cy, 1);
+    buildWorld();
+    opts.onMode?.('system', cur);
+  }
+  // reduced motion or a flight to the star you are on: a short crossfade, no ship
+  function cross(id) {
+    E.flash.style.transition = 'opacity .12s'; E.flash.style.opacity = 1;
+    setTimeout(() => {
+      cur = id; mode = 'system'; sel = { o: 0, m: 0 }; buildWorld(); E.root.classList.add('is-system'); buildSystem();
+      setCam(defOf(cur).cx, defOf(cur).cy, 1);
+      E.flash.style.opacity = 0; setTimeout(() => { E.flash.style.transition = ''; }, 160);
+      opts.onMode?.('system', cur);
+    }, 130);
+  }
+
+  /* ---------- inside a star ---------- */
+  let sysT = 0;
+  let sysRaf = 0;
+  function enter(id) { // already at this star: look inside it
+    cur = id; mode = 'system'; sel = { o: 0, m: 0 };
+    buildWorld(); E.root.classList.add('is-system'); buildSystem();
+    opts.onMode?.('system', id);
+  }
+  function leave() { // back out to the sky, resting on this star
+    mode = 'sky'; E.sys.hidden = true; E.sys.innerHTML = ''; cancelAnimationFrame(sysRaf);
+    E.root.classList.remove('is-system');
+    buildWorld(); const d = defOf(cur); setCam(d.cx, d.cy, 1);
+    opts.onMode?.('sky', cur);
+  }
+  function buildSystem() {
+    const s = skyOf(cur); if (!s) return;
+    const color = (CARD[s.id] || CARD.life)[0];
+    E.sys.hidden = false;
+    E.sys.style.setProperty('--sc', color);
+    const orbits = s.orbits;
+    E.sys.innerHTML = `
+      <div class="ss-scene"><svg class="ss-rings" aria-hidden="true"></svg><div class="ss-core"><svg viewBox="0 0 120 120" aria-hidden="true">${STAR_PATH}</svg></div><div class="ss-moons"></div><div class="sk-k ss-head">${up(s.name)} · STAR · ${orbits.length} ORBIT${orbits.length === 1 ? '' : 'S'}</div></div>
+      <aside class="ss-panel">
+        <div class="ss-top"><button class="sk-btn sm" type="button" data-act="sky" aria-label="Back to the sky">← SKY</button><span class="sk-k">${s.core ? 'THE CORE' : 'STAR Nº' + esc(s.num)}</span></div>
+        <div class="sk-k ss-h">ORBITS</div>
+        <div class="ss-orbits" role="list"></div>
+        <div class="ss-title" aria-live="polite"></div><div class="sk-k ss-meta"></div>
+        <div class="sk-k ss-h ss-ph"></div><div class="ss-parts"></div>
+        <button class="sk-btn main ss-open" type="button" data-act="open">✦ OPEN</button>
+        <div class="sk-k ss-h">FLY TO</div><div class="ss-fly"></div>
+      </aside>`;
+    E.sys.querySelector('.ss-fly').innerHTML = defs.filter((d) => d.id !== cur).map((d) => `<button class="sk-btn sm" type="button" data-fly="${d.id}">${esc(d.name)}</button>`).join('');
+    E.sys.querySelector('.ss-orbits').innerHTML = orbits.map((o, i) => {
+      const open = isOpen(s.id, o.id);
+      return `<button class="ss-orb${i === sel.o ? ' on' : ''}${open ? '' : ' sealed'}" type="button" role="listitem" data-o="${i}"><b>${esc(up(o.name))}</b><i>${open ? (o.kind === 'cabinet' ? `${o.moons.length} CABINET${o.moons.length === 1 ? '' : 'S'}` : o.external ? 'LINK ↗' : agoLabel(o.last)) : '▣ SEALED'}</i></button>`;
+    }).join('') || '<p class="sk-k">NO ORBITS YET</p>';
+    layoutSystem();
+    pickMoon(sel.o, sel.m, true);
+    cancelAnimationFrame(sysRaf);
+    sysRaf = requestAnimationFrame(sysTick);
+  }
+  let rings = [];
+  function layoutSystem() {
+    const s = skyOf(cur); if (!s || mode === 'warp') return;
+    const scene = E.sys.querySelector('.ss-scene'); if (!scene) return;
+    const w = scene.clientWidth || size.w, h = scene.clientHeight || size.h, cx = w / 2, cy = h / 2;
+    const fit = Math.min((w / 2 - 40) / 500, (h / 2 - 50) / 170, 1.15);
+    const svg = E.sys.querySelector('.ss-rings');
+    svg.setAttribute('width', w); svg.setAttribute('height', h);
+    E.sys.querySelector('.ss-core').style.cssText = `left:${cx - 40}px;top:${cy - 40}px`;
+    rings = s.orbits.map((o, i) => {
+      const [a, b, t] = RINGS[Math.min(i, RINGS.length - 1)];
+      return { o, a: a * fit, b: b * fit, t, th: i * 2.1 + 0.4, cx, cy };
+    });
+    svg.innerHTML = rings.map((r, i) => `<ellipse class="ss-e${i === sel.o ? ' on' : ''}" cx="${r.cx}" cy="${r.cy}" rx="${r.a}" ry="${r.b}" transform="rotate(${r.t} ${r.cx} ${r.cy})" fill="none"></ellipse>`).join('');
+    E.sys.querySelector('.ss-moons').innerHTML = rings.map((r, i) => r.o.moons.map((m, k) => {
+      const open = isOpen(s.id, r.o.id);
+      const g = glowOf(m.last);
+      return `<button class="ss-moon${open ? '' : ' sealed'}${i === sel.o && k === sel.m ? ' sel' : ''}" type="button" data-o="${i}" data-m="${k}" aria-label="${esc(m.name)}, ${open ? 'open it' : 'sealed'}"><i style="--g:${g.toFixed(2)}"></i><span>${esc(up(m.name))}</span></button>`;
+    }).join('')).join('');
+  }
+  function sysTick(now) {
+    if (!alive || mode !== 'system') return;
+    const dt = Math.min(50, now - (sysT || now)) / 1000; sysT = now;
+    rings.forEach((r, i) => {
+      const w = (0.28 / (1 + daysSince(r.o.last) / 10) + 0.04) * dt;
+      r.th += w;
+      const moons = E.sys.querySelectorAll(`.ss-moon[data-o="${i}"]`);
+      const rad = (r.t * Math.PI) / 180;
+      moons.forEach((m, k) => {
+        const th = r.th + (k * Math.PI * 2) / Math.max(1, moons.length);
+        const px = r.a * Math.cos(th), py = r.b * Math.sin(th);
+        m.style.transform = `translate(${(r.cx + px * Math.cos(rad) - py * Math.sin(rad)).toFixed(1)}px, ${(r.cy + px * Math.sin(rad) + py * Math.cos(rad)).toFixed(1)}px)`;
+      });
+    });
+    sysRaf = requestAnimationFrame(sysTick);
+  }
+  function pickMoon(oi, mi, quiet) {
+    const s = skyOf(cur); const o = s?.orbits[oi]; if (!o) return;
+    sel = { o: oi, m: Math.min(mi, Math.max(0, o.moons.length - 1)) };
+    if (!quiet) sound.tick?.();
+    const open = isOpen(s.id, o.id);
+    const m = o.moons[sel.m];
+    E.sys.querySelectorAll('.ss-orb').forEach((n, i) => n.classList.toggle('on', i === oi));
+    E.sys.querySelectorAll('.ss-e').forEach((n, i) => n.classList.toggle('on', i === oi));
+    E.sys.querySelectorAll('.ss-moon').forEach((n) => n.classList.toggle('sel', +n.dataset.o === oi && +n.dataset.m === sel.m));
+    E.sys.querySelector('.ss-title').textContent = up(m ? m.name : o.name);
+    const d = m ? daysSince(m.last) : Infinity;
+    E.sys.querySelector('.ss-meta').textContent = `${up(o.name)} · ${open ? (d === Infinity ? 'NOT OPENED YET' : d < 1 ? 'TOUCHED TODAY' : `TOUCHED ${Math.floor(d)} DAY${Math.floor(d) === 1 ? '' : 'S'} AGO`) : '▣ SEALED FOR THIS SESSION'}`;
+    const parts = o.kind === 'cabinet' && s.parts ? s.parts : [];
+    E.sys.querySelector('.ss-ph').textContent = parts.length ? 'THE CABINET · FOUR PARTS' : (o.kind === 'room' ? 'A ROOM' : '');
+    E.sys.querySelector('.ss-parts').innerHTML = parts.map((p) => `<div class="ss-part"><b>${esc(up(p))}</b></div>`).join('') || (m ? `<p class="sk-k">${o.external ? 'OPENS ITS OWN SITE' : 'OPENS THE ROOM'}</p>` : `<p class="sk-k">NOTHING HERE YET · + ITEM</p>`);
+    const btn = E.sys.querySelector('.ss-open');
+    btn.textContent = !open ? '▣ SEALED · BREAK THE SEAL' : !m ? '+ NEW ITEM HERE' : o.kind === 'cabinet' ? '✦ OPEN CABINET' : '✦ OPEN';
+  }
+  function openSel() {
+    const s = skyOf(cur); const o = s?.orbits[sel.o]; if (!o) return;
+    const m = o.moons[sel.m];
+    if (!isOpen(s.id, o.id)) { opts.onSealed?.(s.id, o.id); return; }
+    if (!m) { opts.onNewItem?.(s.id, o.id); return; }
+    sound.whoosh?.();
+    E.root.classList.add('is-leaving');
+    setTimeout(() => opts.onOpenMoon?.(s, o, m), reduced() ? 0 : 320);
+  }
+
+  /* ---------- events ---------- */
+  E.root.addEventListener('click', async (e) => {
+    const t = e.target.closest('button'); if (!t || !alive) return;
+    if (t.classList.contains('sk-star') || t.classList.contains('sk-edge')) { if (mode === 'sky') fire(t.dataset.id); else if (warp) skip(); return; }
+    if (t.dataset.fly) { fire(t.dataset.fly, true); return; }
+    if (t.classList.contains('ss-orb')) { const i = +t.dataset.o; pickMoon(i, 0); if (sel.o === i && e.detail > 1) openSel(); return; }
+    if (t.classList.contains('ss-moon')) { const same = +t.dataset.o === sel.o && +t.dataset.m === sel.m; pickMoon(+t.dataset.o, +t.dataset.m); if (same) openSel(); return; }
+    const act = t.dataset.act;
+    if (act === 'open') openSel();
+    if (act === 'sky') leave();
+    if (act === 'search') { e.stopPropagation(); opts.onSearch?.(); }
+    if (act === 'note') opts.onQuickNote?.();
+    if (act === 'item') opts.onNewItem?.(mode === 'system' ? cur : null, mode === 'system' ? skyOf(cur)?.orbits[sel.o]?.id : null);
+    if (act === 'orbit') opts.onNewOrbit?.(mode === 'system' ? cur : null);
+    if (act === 'sync') opts.onSync?.();
+    if (act === 'sound') { await setMuted(!isMuted()); paintSound(); if (!isMuted()) sound.tick?.(); }
+  });
+  E.root.addEventListener('pointerover', (e) => {
+    const m = e.target.closest('.ss-moon'); if (m && mode === 'system' && !(+m.dataset.o === sel.o && +m.dataset.m === sel.m)) pickMoon(+m.dataset.o, +m.dataset.m);
+  });
+  const onKey = (e) => {
+    if (!alive || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('.d-page.is-searching, .ig')) return;
+    if (e.key === 'Escape') { if (warp) skip(); else if (mode === 'system') leave(); return; }
+    if (mode === 'system' && !warp) {
+      const s = skyOf(cur); const o = s?.orbits[sel.o];
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); pickMoon(clamp(sel.o + (e.key === 'ArrowDown' ? 1 : -1), 0, s.orbits.length - 1), 0); }
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && o?.moons.length) { e.preventDefault(); pickMoon(sel.o, (sel.m + (e.key === 'ArrowRight' ? 1 : -1) + o.moons.length) % o.moons.length); }
+      if (e.key === 'Enter' && !e.target.closest?.('button')) openSel();
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  // Lies: tap the star you are at 5 times for the hidden prompt (js/cabinet/lies.js)
+  const offTaps = onTaps(E.stars, 5, async () => { if (warp) return; if (await liesPrompt()) opts.onUnlock?.(); });
+
+  const paintSound = () => { const off = isMuted(); E.sound.textContent = off ? 'SOUND OFF' : 'SOUND ON'; E.sound.setAttribute('aria-pressed', String(!off)); };
+  soundLoaded.then(paintSound);
+  const paintRecent = (recent = []) => {
+    E.recent.innerHTML = recent.length
+      ? `<span class="sk-k">RECENT</span>${recent.slice(0, 4).map((r) => `<a href="${esc(r.href)}">${esc(up(r.vault))} / ${esc(r.title || 'untitled')}</a>`).join('')}`
+      : '<span class="sk-k">NO NOTES YET · OPEN A STAR, OR + NOTE</span>';
+  };
+
+  measure();
+  let first = true;
+  E.root.__sk = { get cur() { return cur; }, get mode() { return mode; }, fire: (id) => fire(id), enter, leave, pick: pickMoon, get warping() { return !!warp; }, skip };
+  return {
+    update(data) {
+      if (!alive) return;
+      sky = data.sky; isOpen = data.isOpen || (() => true);
+      buildWorld();
+      paintRecent(data.recent);
+      if (mode === 'sky') { const d = defOf(cur); if (d) setCam(d.cx, d.cy, 1); if (first) E.root.classList.add('is-in'); }
+      if (mode === 'system' && !warp) { E.root.classList.add('is-system'); buildSystem(); const d = defOf(cur); if (d) setCam(d.cx, d.cy, 1); }
+      first = false;
+      opts.onSettled?.();
+    },
+    setSync({ tone, text }) {
+      E.sync.className = `sk-sync sy-${tone}`;
+      E.sync.setAttribute('aria-label', `${text}. Open sync`);
+      E.sync.querySelector('span').textContent = up(text);
+    },
+    get cur() { return cur; },
+    destroy() {
+      alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(sysRaf); ro.disconnect(); offTaps();
+      document.removeEventListener('keydown', onKey);
+    },
+  };
+}

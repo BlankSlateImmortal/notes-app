@@ -101,3 +101,11 @@ test('moon links and new-item tags', () => {
   assert.deepEqual(tagsForNew('writing'), { orbit: 'Stories' });
   assert.deepEqual(tagsForNew('hobbies'), {});
 });
+
+test('an empty custom orbit made with + ORBIT is kept; it only applies to stars with note orbits', () => {
+  const sky = buildSky({ vaults, notes: [], customOrbits: { writing: ['Poems', 'Stories'], hobbies: ['Chess'] } });
+  const w = sky.find((s) => s.id === 'writing').orbits;
+  assert.equal(w.filter((o) => o.id === 'Stories').length, 1); // not doubled
+  assert.ok(w.some((o) => o.id === 'Poems' && o.custom && o.moons.length === 0));
+  assert.ok(!sky.find((s) => s.id === 'hobbies').orbits.some((o) => o.id === 'Chess'));
+});

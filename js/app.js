@@ -1,6 +1,6 @@
 // App shell: picks the room (view) for the current address and gives each
 // vault its own theme. Addresses: #/ (home: the orbits), #/c/<cabinet>[/<folder>] (one cabinet), #/v/<vault>, #/v/<vault>/<note>,
-// #/life[/<page>] (Life, the core orbit: the Glass CRT tracker).
+// #/life[/<page>] (Life, the core orbit: the Glass CRT tracker), #/s/<star> (inside a star), #/m/<star>/<item> (one item's cabinet).
 import { ensureVaults, getVault, markOpened } from './store.js';
 import * as spotify from './spotify.js';
 import { toast, THEME_COLOR, ZOOMED_KEY } from './ui.js';
@@ -45,8 +45,9 @@ async function route() {
   try { zoomed = JSON.parse(sessionStorage.getItem(ZOOMED_KEY) || 'null'); } catch { /* none */ }
   // 8.5: a room opened from a cabinet in the space home goes back into that cabinet, not to the orbits.
   if (toDrawer && !parts.length && inRoom && zoomed?.cab && zoomed.id === inRoom.id) {
-    parts = ['c', zoomed.cab];
-    history.replaceState(history.state, '', `#/c/${encodeURIComponent(zoomed.cab)}`);
+    const back = zoomed.cab.startsWith('m/') ? `#/${zoomed.cab.split('/').map(encodeURIComponent).join('/')}` : `#/c/${encodeURIComponent(zoomed.cab)}`;
+    parts = back.replace(/^#\/?/, '').split('/').filter(Boolean);
+    history.replaceState(history.state, '', back);
   }
   // Lies (js/cabinet/lies.js): its cabinet and its folders' pages open only after the code, and only while you stay in them.
   if (await inLies(parts)) {
@@ -107,12 +108,14 @@ async function route() {
   let theme = 'drawer';
   let ctx = {};
   if (parts[0] === 'c' && parts[1]) ctx = { cabinet: decodeURIComponent(parts[1]), openFolder: parts[2] ? decodeURIComponent(parts[2]) : null };
+  if (parts[0] === 's' && parts[1]) ctx = { star: decodeURIComponent(parts[1]) }; // inside a star
+  if (parts[0] === 'm' && parts[1] && parts[2]) ctx = { moon: { star: decodeURIComponent(parts[1]), id: decodeURIComponent(parts[2]) } }; // one item's cabinet
   if (parts[0] === 'life') { theme = 'life'; ctx = { page: parts[1] || null }; markOpened('life').catch(() => {}); }
   if (parts[0] === 'v' && parts[1]) {
     const vault = await getVault(decodeURIComponent(parts[1]));
     if (!vault || vault.external) { location.hash = '#/'; return; }
     theme = vault.theme || 'writing';
-    ctx = { vault, noteId: parts[2] ? decodeURIComponent(parts[2]) : null };
+    ctx = { vault, noteId: parts[2] ? decodeURIComponent(parts[2]) : null, part: parts[3] ? decodeURIComponent(parts[3]) : null };
     markOpened(vault.id).catch(() => {}); // plan 8.1: the space home ranks cabinets by this
   }
   // A room we didn't zoom into (a direct link, a recent note) drops the zoom memory: the way back is then a plain return.
@@ -124,7 +127,7 @@ async function route() {
   }
   document.body.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLOR[theme] || '#ffffff';
-  document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.cabinet ? `Cabinet · ${APP_NAME}` : theme === 'life' ? `Life · ${APP_NAME}` : APP_NAME;
+  document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.star ? `${ctx.star} · ${APP_NAME}` : ctx.moon || ctx.cabinet ? `Cabinet · ${APP_NAME}` : theme === 'life' ? `Life · ${APP_NAME}` : APP_NAME;
   // TV shows and Movies keep the Writing look but open as watch lists (plan 1.1–1.4).
   const mod = await views[ctx.vault && ['tv', 'movies'].includes(ctx.vault.id) ? 'watch' : theme]();
   cleanup = (await mod.render(root, ctx)) || null;
