@@ -74,6 +74,9 @@ every frame on it is **IN CUT** (frames go drawn, shot, in cut). When every inte
 shows done, missed, hours and skips. The lock is self-discipline on a static site, not security: clearing browser
 storage clears it. It is per device and never synced.
 
+**Free roam** (the dashed button at the gate) skips the list: nothing is sealed, there is no clock, and the bar just counts
+the time until you press END ROAM, which brings the gate back. Only the hours are kept for the review.
+
 Inside a moon's cabinet (`js/cabinet/lineart.js`, address `#/m/<star>/<id>`) the cabinet is drawn in white
 lines. Point at a folder and a selector frames its tab; click to take it half out, and click again
 (or OPEN) to open it. Going back from a room returns to the cabinet. Escape or Back puts a folder back.

@@ -149,3 +149,17 @@ test('the orbit picker lists orbits of the open-able stars, never Life or School
   assert.ok(keys.includes('youtube/Scribbles') && keys.includes('hobbies/music'));
   assert.ok(!keys.some((k) => k.startsWith('life/') || k.startsWith('school/')));
 });
+
+test('free roam: everything open, no clock, ends only when you end it, review keeps the time', async () => {
+  const { newRoam, isRoam } = await import('../js/intent/model.js');
+  const r = newRoam(T0);
+  assert.ok(isRoam(r) && !isRoam(session()));
+  assert.ok(isOrbitOpen(r, 'hobbies', 'music', T0 + 30 * H));
+  assert.ok(isStarOpen(r, 'business', T0));
+  assert.ok(isNoteVisible(r, { meta: {} }, { id: 'music', parent: 'writing' }, T0));
+  assert.equal(sessionEnded(r, T0 + 99 * H), false); // an empty list must not count as "all done"
+  r.endedAt = T0 + 90 * 60000;
+  const rv = reviewOf(r, r.endedAt);
+  assert.deepEqual([rv.roam, rv.total, rv.hours, rv.mins], [true, 0, 1.5, 90]);
+  assert.ok(!isOrbitOpen(r, 'hobbies', 'music', T0 + 2 * H)); // once ended it seals again
+});

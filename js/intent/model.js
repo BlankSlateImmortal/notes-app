@@ -77,6 +77,12 @@ export function newSession(list, now = Date.now(), id = mkId()) {
   };
 }
 
+/** Free roam: no list, nothing sealed, no clock. It runs until you end it; only the time is kept, for the review. */
+export function newRoam(now = Date.now(), id = mkId()) {
+  return { id, roam: true, startedAt: now, endedAt: null, intentions: [], breaks: [] };
+}
+export const isRoam = (session) => !!session?.roam;
+
 export const endOf = (i) => i.startedAt + i.windowMins * MIN;
 /** done | missed (window ran out, not done) | open */
 export const statusAt = (i, now = Date.now()) => (i.status === 'done' ? 'done' : now >= endOf(i) ? 'missed' : 'open');
@@ -97,7 +103,7 @@ export function applyFrameLink(session, link, frames, now = Date.now()) {
 }
 
 /** Session ends when every intention is done or its window has run out. */
-export const sessionEnded = (session, now = Date.now()) => !!session && session.intentions.every((i) => statusAt(i, now) !== 'open');
+export const sessionEnded = (session, now = Date.now()) => !!session && !session.roam && session.intentions.every((i) => statusAt(i, now) !== 'open'); // a roam only ends when you end it
 
 /** The key an orbit has in sets: "star/orbit". */
 export const keyOf = (starId, orbitId) => `${starId}/${orbitId}`;
@@ -119,6 +125,7 @@ export function breakSeal(session, starId, orbitId, now = Date.now()) {
 export function isOrbitOpen(session, starId, orbitId, now = Date.now()) {
   if (starId === 'life') return true;
   if (!session || session.endedAt) return false;
+  if (session.roam) return true; // free roam: everything is open
   const key = keyOf(starId, orbitId);
   if (session.intentions.some((i) => keyOf(i.star, i.orbit) === key && statusAt(i, now) !== 'missed')) return true;
   return session.breaks.some((b) => b.key === key && now >= b.unsealAt);
@@ -150,6 +157,10 @@ export function isNoteVisible(session, note, vault, now = Date.now()) {
 
 /** Review of a finished (or running) session: counts and hours, and each skip. */
 export function reviewOf(session, now = Date.now()) {
+  if (session.roam) {
+    const mins = Math.max(0, Math.round(((session.endedAt || now) - session.startedAt) / MIN));
+    return { roam: true, total: 0, done: 0, missed: 0, open: 0, hours: Math.round((mins / 60) * 10) / 10, mins, skips: [], list: [] };
+  }
   const list = session.intentions.map((i) => ({ ...i, state: statusAt(i, now) }));
   const done = list.filter((i) => i.state === 'done');
   return {

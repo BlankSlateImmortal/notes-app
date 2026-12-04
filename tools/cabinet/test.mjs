@@ -511,6 +511,22 @@ scenario('lock: rooms outside the session are sealed; breaking the seal waits; S
   noErrors('lock');
 });
 
+scenario('free roam: no list, every room open, the bar shows the time, END ROAM brings the gate back', async () => {
+  await fresh('', { gate: true });
+  check('the gate offers FREE ROAM', await waitFor(`!!document.querySelector('[data-act=roam]')`, 6000));
+  await evalJs(`document.querySelector('[data-act=roam]').click()`);
+  check('roaming drops the gate and shows the sky and a roam bar', await waitFor(`!document.body.classList.contains('ig-on') && !!document.querySelector('.sk') && !!document.querySelector('.ih.ih-roam')`, 6000));
+  check('the bar says ROAMING and has END ROAM', await evalJs(`/ROAMING/.test(document.querySelector('.ih').textContent) && !!document.querySelector('[data-end]')`));
+  check('every star is open on the sky', await evalJs(`document.querySelectorAll('.sk-star.sealed').length === 0`));
+  for (const h of ['#/v/music', '#/v/business', '#/v/youtube']) {
+    await evalJs(`location.hash = '${h}'`); await wait(900);
+    check(`${h} opens with no list`, await evalJs(`location.hash === '${h}' && !document.querySelector('.ig-sealed-page, .ig-gate')`), await evalJs('location.hash'));
+  }
+  await evalJs(`document.querySelector('[data-end]').click()`);
+  check('END ROAM brings the gate back, with the roam on the review', await waitFor(`document.body.classList.contains('ig-on') && /FREE ROAM/.test(document.querySelector('.ig-review')?.textContent || '')`, 5000));
+  noErrors('roam');
+});
+
 scenario('sky: stars, warp, a star\'s system, items and their cabinets', async () => {
   await fresh();
   check('the sky mounts and settles', await settle());

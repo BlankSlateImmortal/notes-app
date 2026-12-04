@@ -1,7 +1,7 @@
 // The bar along the bottom (board S1/S2, plan 2.4): time left, one chip per intention (tap to tick it done), done count.
 import { esc } from '../ui.js';
 import { bus } from '../store.js';
-import { currentSession, saveSession, peekSession } from './store.js';
+import { currentSession, saveSession, peekSession, endSession } from './store.js';
 import { statusAt, markDone, nextEnd, endOf } from './model.js';
 
 let el = null, timer = null;
@@ -20,6 +20,7 @@ async function paint() {
     document.body.appendChild(el);
     document.body.classList.add('has-ih');
     el.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-end]')) { await endSession(); return; } // END ROAM: the gate comes back
       const b = e.target.closest('[data-i]');
       const cur = peekSession();
       if (!b || !cur) return;
@@ -28,6 +29,13 @@ async function paint() {
     });
   }
   const now = Date.now();
+  if (s.roam) { // free roam: just the time so far, and a way out
+    el.classList.add('ih-roam');
+    el.innerHTML = `<span class="ih-k">ROAMING <b>${clock(now - s.startedAt)}</b></span><span class="ih-chips ih-free">FREE ROAM · EVERYTHING IS OPEN · NO LIST</span>`
+      + '<button class="ih-end" type="button" data-end aria-label="End free roam and set a list">END ROAM</button>';
+    return;
+  }
+  el.classList.remove('ih-roam');
   const left = nextEnd(s, now);
   const done = s.intentions.filter((i) => i.status === 'done').length;
   el.innerHTML = `<span class="ih-k">LEFT <b>${left ? clock(left - now) : '00:00:00'}</b></span>`

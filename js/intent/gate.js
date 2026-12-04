@@ -4,7 +4,7 @@ import { esc } from '../ui.js';
 import { listVaults, listNotes, allNotes } from '../store.js';
 import { buildSky } from '../stars/model.js';
 import { checkList, checkIntention, pickable, WINDOWS, MIN_N, MAX_N, windowFromClock, breakSeal, isOrbitOpen, WAIT_MS, leftLabel } from './model.js';
-import { startSession, saveSession, currentSession, pendingReview, clearReview } from './store.js';
+import { startSession, startRoam, saveSession, currentSession, pendingReview, clearReview } from './store.js';
 
 const up = (s) => String(s || '').toUpperCase();
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -41,7 +41,9 @@ export async function mountGate() {
   let busy = false;
 
   const reviewBlock = review
-    ? `<div class="ig-review"><span class="ig-k">LAST SESSION</span><b>${review.done} OF ${review.total} DONE</b><span>${review.hours} H FOCUSED${review.missed ? ` · ${review.missed} MISSED` : ''}${review.skips?.length ? ` · ${review.skips.length} SEAL${review.skips.length === 1 ? '' : 'S'} BROKEN` : ''}</span></div>`
+    ? review.roam
+      ? `<div class="ig-review"><span class="ig-k">LAST SESSION · FREE ROAM</span><b>${review.hours} H ROAMED</b><span>NO LIST, NOTHING SEALED</span></div>`
+      : `<div class="ig-review"><span class="ig-k">LAST SESSION</span><b>${review.done} OF ${review.total} DONE</b><span>${review.hours} H FOCUSED${review.missed ? ` · ${review.missed} MISSED` : ''}${review.skips?.length ? ` · ${review.skips.length} SEAL${review.skips.length === 1 ? '' : 'S'} BROKEN` : ''}</span></div>`
     : '';
   el.innerHTML = `
     <div class="ig-main">
@@ -62,7 +64,7 @@ export async function mountGate() {
         <button class="ig-x" type="submit" aria-label="Add this intention">+</button>
       </form>
       <ul class="ig-why" aria-live="polite"></ul>
-      <div class="ig-foot"><button class="ig-btn main" type="button" data-act="begin" disabled>✦ BEGIN SESSION</button><span class="ig-k ig-count"></span></div>
+      <div class="ig-foot"><button class="ig-btn main" type="button" data-act="begin" disabled>✦ BEGIN SESSION</button><span class="ig-k ig-count"></span><button class="ig-btn ig-roam" type="button" data-act="roam" title="No list: everything stays open until you end it">◌ FREE ROAM</button></div>
     </div>
     <aside class="ig-side">
       <div class="ig-k">WHAT THIS OPENS</div>
@@ -82,6 +84,7 @@ export async function mountGate() {
     const n = list.length;
     $('.ig-count').textContent = `${n} OF ${MIN_N}–${MAX_N} · ${n < MIN_N ? `ADD ${MIN_N - n} MORE` : n < MAX_N ? `READY, OR ADD ${MAX_N - n} MORE` : 'FULL'}`;
     $('[data-act="begin"]').disabled = n < MIN_N || busy;
+    $('[data-act="roam"]').disabled = busy;
     $('.ig-add').hidden = n >= MAX_N;
     $('.ig-why').innerHTML = reasons.map((r) => `<li>${esc(r)}</li>`).join('');
   };
@@ -118,6 +121,15 @@ export async function mountGate() {
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.rm != null) { list.splice(+t.dataset.rm, 1); reasons = []; paint(); }
+    if (t.dataset.act === 'roam') {
+      busy = true; paint();
+      await startRoam();
+      await clearReview();
+      drop(el);
+      el.dispatchEvent(new CustomEvent('began', { bubbles: true }));
+      window.dispatchEvent(new CustomEvent('intent:began'));
+      return;
+    }
     if (t.dataset.act === 'begin') {
       const all = checkList(list, { orbits: picks.map((p) => p.key) });
       if (!all.ok) { reasons = [...all.reasons, ...all.lines.flatMap((l) => l.reasons)]; paint(); return; }

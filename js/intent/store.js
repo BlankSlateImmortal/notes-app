@@ -1,7 +1,7 @@
 // The session on this device (plan docs/plans/stars-intentions.md, phase 2). Kept in device settings, so it is never synced:
 // the lock is per device, and clearing the browser's storage clears it (this is self-discipline, not security).
 import { getSetting, setSetting, bus } from '../store.js';
-import { newSession, sessionEnded, reviewOf } from './model.js';
+import { newSession, newRoam, sessionEnded, reviewOf } from './model.js';
 
 const KEY = 'intent:session';
 const HISTORY = 'intent:history';
@@ -22,6 +22,14 @@ export const peekSession = () => (cache && !cache.endedAt ? cache : null);
 
 export async function startSession(list, now = Date.now()) {
   cache = newSession(list, now);
+  await setSetting(KEY, cache);
+  await setSetting(REVIEW, null);
+  changed();
+  return cache;
+}
+/** Free roam: a session with no list, nothing sealed. */
+export async function startRoam(now = Date.now()) {
+  cache = newRoam(now);
   await setSetting(KEY, cache);
   await setSetting(REVIEW, null);
   changed();
