@@ -160,3 +160,22 @@ body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 .sk.is-diving .ss-core { transition: none; }
 
 .sk-brand { cursor: default; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; padding: 10px 6px; margin: -10px -6px; }
+
+/* the tool row: an icon and a word on a wide screen; icons only on a phone, with the rarer tools behind ⋯ */
+.sk-btn i { font-style: normal; margin-right: 8px; }
+.sk-btn:not(:has(span)) i { margin-right: 0; }
+.sk-more { display: none; }
+@media (max-width: 760px) {
+  .sk-tools { gap: 6px; bottom: 14px; flex-wrap: wrap; }
+  .sk-btn i { margin: 0; font-size: 18px; }
+  .sk-tools > .sk-btn { min-width: 48px; min-height: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .sk-tools > .sk-btn span { display: none; }
+  .sk-more { display: inline-flex; }
+  .sk-sec { display: none !important; }
+  .sk-tools.open { padding: 8px; background: rgba(5, 5, 5, .92); border: 1px solid #3a3a3a; }
+  .sk-tools.open .sk-sec { display: inline-flex !important; width: auto; padding: 0 14px; gap: 8px; }
+  .sk-tools.open .sk-sec span { display: inline; font-size: 10px; }
+  .sk-tools.open .sk-sec i { font-size: 14px; }
+}
+@media (max-width: 760px) { .sk-name span, .sk-name em { display: none; } .sk-name b { font-size: 15px; } }
+@media (max-width: 760px) { .ss-txt { display: none; } .ss-g.on .ss-txt { display: block; } } /* a phone: only the picked ring carries its name */

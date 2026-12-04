@@ -54,11 +54,13 @@ export async function mountSky(el, opts = {}) {
     <div class="sk-tag" aria-hidden="true"></div>
     <header class="sk-top"><span class="sk-k sk-brand"></span><button class="sk-sync" type="button" data-act="sync"><i></i><span>SYNC</span></button></header>
     <nav class="sk-tools" aria-label="Tools">
-      <button class="sk-btn" type="button" data-act="search" aria-label="Search all vaults">⌕ SEARCH</button>
-      <button class="sk-btn" type="button" data-act="note" aria-label="Quick note">+ NOTE</button>
-      <button class="sk-btn" type="button" data-act="item" aria-label="New item">+ ITEM</button>
-      <button class="sk-btn" type="button" data-act="orbit" aria-label="New orbit">+ ORBIT</button>
-      <button class="sk-btn sk-sound" type="button" data-act="sound">SOUND</button>
+      <button class="sk-btn" type="button" data-act="search" aria-label="Search all vaults"><i aria-hidden="true">⌕</i><span>SEARCH</span></button>
+      <button class="sk-btn" type="button" data-act="note" aria-label="Quick note"><i aria-hidden="true">✎</i><span>NOTE</span></button>
+      <button class="sk-btn" type="button" data-act="tasks" aria-label="Checklist: things away from the computer"><i aria-hidden="true">✓</i><span>TASKS</span></button>
+      <button class="sk-btn" type="button" data-act="item" aria-label="New item"><i aria-hidden="true">+</i><span>ITEM</span></button>
+      <button class="sk-btn sk-more" type="button" data-act="more" aria-label="More tools" aria-expanded="false"><i aria-hidden="true">⋯</i></button>
+      <button class="sk-btn sk-sec" type="button" data-act="orbit" aria-label="New orbit"><i aria-hidden="true">◌</i><span>ORBIT</span></button>
+      <button class="sk-btn sk-sec sk-sound" type="button" data-act="sound"><i aria-hidden="true">♪</i><span>SOUND</span></button>
     </nav>
     <div class="sk-recent" aria-label="Recent notes"></div>
   </div>`;
@@ -429,6 +431,8 @@ export async function mountSky(el, opts = {}) {
     if (act === 'sky') leave();
     if (act === 'search') { e.stopPropagation(); opts.onSearch?.(); }
     if (act === 'note') opts.onQuickNote?.();
+    if (act === 'tasks') opts.onTasks?.();
+    if (act === 'more') { const n = E.root.querySelector('.sk-tools'); const on = n.classList.toggle('open'); t.setAttribute('aria-expanded', String(on)); }
     if (act === 'item') opts.onNewItem?.(mode === 'system' ? cur : null, mode === 'system' ? skyOf(cur)?.orbits[sel.o]?.id : null);
     if (act === 'orbit') opts.onNewOrbit?.(mode === 'system' ? cur : null);
     if (act === 'sync') opts.onSync?.();
@@ -453,7 +457,7 @@ export async function mountSky(el, opts = {}) {
   // taps: tapping a star flies to it.
   const offTaps = onTaps(E.brand, 5, async () => { if (warp) return; if (await liesPrompt()) opts.onUnlock?.(); });
 
-  const paintSound = () => { const off = isMuted(); E.sound.textContent = off ? 'SOUND OFF' : 'SOUND ON'; E.sound.setAttribute('aria-pressed', String(!off)); };
+  const paintSound = () => { const off = isMuted(); E.sound.querySelector('span').textContent = off ? 'SOUND OFF' : 'SOUND ON'; E.sound.setAttribute('aria-pressed', String(!off)); };
   soundLoaded.then(paintSound);
   const paintRecent = (recent = []) => {
     E.recent.innerHTML = recent.length

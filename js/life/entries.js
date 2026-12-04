@@ -19,6 +19,7 @@ export const SPECS = {
   cindy: { get: (L) => L.cindy, set: (L, a) => { L.cindy = a; }, key: idOr('cindy'), store: 'cindy' },
   skills: { get: (L) => L.skills, set: (L, a) => { L.skills = a; }, key: idOr('skill'), store: 'skills' },
   housing: { get: (L) => L.housing, set: (L, a) => { L.housing = a; }, key: idOr('home'), store: 'housing' },
+  tasks: { get: (L) => L.tasks || [], set: (L, a) => { L.tasks = a; }, key: (x) => x.id, store: 'tasks' }, // the off-computer checklist (js/life/tasks.js)
   tracked: { get: (L) => L.tracked, set: (L, a) => { L.tracked = a; }, key: (x) => x.id, store: 'tracked' }, // the laptop helper's sessions, as edited here
   tx: { get: (L) => L.tax.transactions, set: (L, a) => { L.tax = { ...L.tax, transactions: a }; }, key: idOr('tx'), store: 'tax' },
 };

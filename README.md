@@ -81,6 +81,10 @@ link. (`readable: true` on the Writing star in `js/stars/model.js`.)
 **Free roam** (the dashed button at the gate) skips the list: nothing is sealed, there is no clock, and the bar just counts
 the time until you press END ROAM, which brings the gate back. Only the hours are kept for the review.
 
+**Checklist** (✓ TASKS on the sky): a plain list for things away from the computer (clean the car, rake leaves). Add a task, tick it
+by hand, double-click to reword, delete it; done ones can be shown and cleared. It is never sealed by the lock, and it is a Life
+collection (`js/life/tasks.js`), so it syncs with the rest of Life. On a phone the tool row is icons, with ORBIT and SOUND behind ⋯.
+
 Inside a moon's cabinet (`js/cabinet/lineart.js`, address `#/m/<star>/<id>`) the cabinet is drawn in white
 lines. Point at a folder and a selector frames its tab; click to take it half out, and click again
 (or OPEN) to open it. Going back from a room returns to the cabinet. Escape or Back puts a folder back.

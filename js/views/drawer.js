@@ -121,6 +121,7 @@ export async function render(root, ctx = {}) {
     onSettled: () => document.body.classList.add('cab-ready'),
     onSearch: () => openSearch(),
     onQuickNote: () => quickNote(),
+    onTasks: () => import('../stars/tasks.js').then((m) => m.openTasks()),
     onSync: () => openSync(),
     onNewItem: (s, o) => openItemSheet(s, o),
     onNewOrbit: (s) => openOrbitSheet(s),

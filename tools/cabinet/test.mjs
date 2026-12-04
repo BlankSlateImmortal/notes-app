@@ -549,6 +549,46 @@ scenario('school: hidden; 5 taps on the sky caption, a code, a flight to it, its
   noErrors('school');
 });
 
+scenario('checklist: tasks away from the computer; add, tick, reword, delete, kept after a reload', async () => {
+  await fresh();
+  await settle();
+  await evalJs(`document.querySelector('[data-act=tasks]').click()`);
+  check('TASKS opens the checklist, even with a session that names nothing for it', await waitFor(`!!document.querySelector('.tk #tk-in')`, 3000));
+  const add = (t) => evalJs(`(()=>{ const i=document.querySelector('#tk-in'); i.value=${JSON.stringify(t)}; i.form.requestSubmit(); })()`);
+  await add('Clean the car'); await wait(250); await add('Rake the leaves'); await wait(250); await add('clean the CAR'); await wait(250);
+  check('two tasks listed, the duplicate refused', await evalJs(`document.querySelectorAll('.tk-list:not(.tk-done) .tk-row').length === 2`));
+  await evalJs(`document.querySelector('.tk-row [data-act=tick]').click()`); await wait(300);
+  check('ticking moves it to done', await evalJs(`document.querySelectorAll('.tk-list:not(.tk-done) .tk-row').length === 1 && /1 OPEN · 1 DONE TODAY/.test(document.querySelector('.tk-foot').textContent)`));
+  await evalJs(`document.querySelector('[data-act=toggle]').click()`); await wait(200);
+  check('the done list shows when and can be cleared', await evalJs(`/TODAY/.test(document.querySelector('.tk-done').textContent)`));
+  await evalJs(`document.querySelector('[data-act=clear]').click()`); await wait(300);
+  check('clearing done leaves the open one', await evalJs(`document.querySelectorAll('.tk-row').length === 1 && /Rake the leaves/.test(document.querySelector('.tk-t').textContent)`));
+  await send('Page.reload'); await wait(1500);
+  await evalJs(`document.querySelector('[data-act=tasks]').click()`); await waitFor(`!!document.querySelector('.tk')`, 3000);
+  check('it is still there after a reload', await evalJs(`document.querySelectorAll('.tk-row').length === 1 && /Rake the leaves/.test(document.querySelector('.tk-t').textContent)`));
+  await evalJs(`document.querySelector('[data-act=del]').click()`); await wait(300);
+  check('delete empties it', await evalJs(`!!document.querySelector('.tk-empty')`));
+  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  check('Escape closes it', await waitFor(`!document.querySelector('.tk')`, 2000));
+  noErrors('checklist');
+});
+
+scenario('phone: the gate fits (Begin, Free roam and Read your writing are all tappable) and the tools are icons', async () => {
+  await fresh('', { gate: true, width: 390, height: 844 });
+  await waitFor(`!!document.querySelector('[data-act=roam]')`, 6000);
+  const tappable = (sel) => evalJs(`(()=>{ const b=document.querySelector(${JSON.stringify(sel)}); b.scrollIntoView({block:'center'}); const r=b.getBoundingClientRect(); const top=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return r.width>100 && r.height>=44 && (top===b||b.contains(top)); })()`);
+  check('FREE ROAM can be tapped (nothing on top of it)', await tappable('[data-act=roam]'));
+  check('BEGIN SESSION can be tapped', await tappable('[data-act=begin]'));
+  check('READ YOUR WRITING can be tapped and readable', await tappable('.ig-read') && await evalJs(`getComputedStyle(document.querySelector('.ig-read')).color === 'rgb(242, 242, 242)'`));
+  check('the form does not overflow the width', await evalJs(`document.documentElement.scrollWidth <= window.innerWidth + 1 && document.querySelector('#ig-win').getBoundingClientRect().width > 90`));
+  await evalJs(`document.querySelector('[data-act=roam]').click()`);
+  await waitFor(`!!document.querySelector('.sk') && !!document.querySelector('.sk-tools')`, 6000);
+  check('on the sky the tools are icon-only squares with a ⋯ for the rest', await evalJs(`(()=>{ const vis=[...document.querySelectorAll('.sk-tools > .sk-btn')].filter((b)=>b.getBoundingClientRect().width>0); return vis.length === 5 && vis.every((b)=>b.getBoundingClientRect().width <= 56 && !b.querySelector('span')?.offsetWidth); })()`));
+  await evalJs(`document.querySelector('[data-act=more]').click()`); await wait(200);
+  check('⋯ shows ORBIT and SOUND', await evalJs(`[...document.querySelectorAll('.sk-sec')].filter((b)=>b.getBoundingClientRect().width>0).length === 2`));
+  noErrors('phone');
+});
+
 scenario('free roam: no list, every room open, the bar shows the time, END ROAM brings the gate back', async () => {
   await fresh('', { gate: true });
   check('the gate offers FREE ROAM', await waitFor(`!!document.querySelector('[data-act=roam]')`, 6000));

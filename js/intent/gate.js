@@ -69,7 +69,7 @@ export async function mountGate() {
     <aside class="ig-side">
       <div class="ig-k">WHAT THIS OPENS</div>
       <div class="ig-k ig-sub">OPEN FOR THE SESSION</div><div class="ig-open"></div>
-      <div class="ig-k ig-sub">SEALED</div><div class="ig-sealed"></div>
+      <div class="ig-k ig-sub ig-sealed-k">SEALED</div><div class="ig-sealed"></div>
       <div class="ig-note"><b>Life stays open.</b> Food, workout and money are the core, not a distraction. Search and Quick note stay open too, but a quick note lands in an Inbox, not in a sealed orbit.</div>
     </aside>`;
 

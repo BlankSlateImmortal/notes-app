@@ -85,3 +85,26 @@ body.has-ih #app { padding-bottom: 44px; }
 .ih-end:hover { background: #f2f2f2; color: #050505; }
 .ih-end:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 760px) { .ih-free { display: none; } .ih-roam .ih-k:first-child { display: inline; } }
+
+/* phone: stack the gate (the form first, what it opens below), big full-width buttons, no wall of sealed names */
+@media (max-width: 760px) {
+  .ig { display: block; }
+  .ig-main { min-height: 0; padding: 24px 18px 8px; }
+  .ig-p { font-size: 12px; margin-bottom: 14px; }
+  .ig-foot { padding-top: 16px; gap: 10px; flex-direction: column; align-items: stretch; }
+  .ig-foot .ig-btn { width: 100%; justify-content: center; text-align: center; margin: 0; }
+  .ig-count { order: -1; text-align: center; }
+  .ig-read { order: 3; } .ig-roam { order: 2; } .ig-foot .main { order: 1; }
+  .ig-sealed, .ig-sealed-k, .ig-note { display: none; }
+  .ig-side { padding: 16px 18px 28px; }
+}
+a.ig-btn { color: #f2f2f2; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+a.ig-btn:hover, a.ig-btn:focus-visible { color: #050505; }
+@media (max-width: 760px) {
+  .ig-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; padding: 12px 0; }
+  .ig-add .ig-in:first-of-type, .ig-add .ig-link { grid-column: 1 / -1; }
+  .ig-add .ig-clock { grid-column: 1 / 3; }
+  .ig-add .ig-x { width: 48px; height: 44px; }
+}
+body .ig a.ig-btn { color: #f2f2f2; }
+body .ig a.ig-btn:hover, body .ig a.ig-btn:focus-visible { color: #050505; }
