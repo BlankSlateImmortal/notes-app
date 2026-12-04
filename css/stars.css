@@ -134,3 +134,13 @@ body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 .is-system .sk-tools { right: 404px; bottom: 18px; }
 .is-system .sk-sync { position: relative; }
 @media (max-width: 760px) { .is-system .sk-top, .is-system .sk-tools { right: 12px; } .is-system .sk-tools { display: none; } }
+
+/* the orbit / project bar over a Writing or Business note (plan 5.1, 5.2) */
+.pj-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 12px; border-bottom: 2px solid var(--ink, #111); background: var(--paper, #fff); font: 400 10px 'Silkscreen', 'JetBrains Mono', monospace; color: var(--ink, #111); }
+.pj-k { letter-spacing: .08em; }
+.pj-sel { min-height: 32px; padding: 0 8px; border: 2px solid var(--ink, #111); border-radius: 0; background: var(--paper, #fff); color: var(--ink, #111); font: inherit; }
+.pj-btn { min-height: 32px; padding: 0 10px; border: 2px solid var(--ink, #111); border-radius: 0; background: transparent; color: var(--ink, #111); font: inherit; cursor: pointer; }
+.pj-btn.is-on { background: var(--ink, #111); color: var(--paper, #fff); }
+.pj-link { color: var(--ink, #111); text-decoration: underline; } .pj-link small { font-size: 9px; opacity: .7; letter-spacing: .04em; }
+.pj-hint { opacity: .6; }
+.pj-btn:focus-visible, .pj-sel:focus-visible, .pj-link:focus-visible { outline: 3px dashed currentColor; outline-offset: 2px; }

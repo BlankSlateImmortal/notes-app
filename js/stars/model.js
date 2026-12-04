@@ -88,7 +88,7 @@ export function orbitOfNote(note, star) {
 export function isMoon(note, star) {
   const s = typeof star === 'string' ? starById(star) : star;
   if (!s || note?.deleted) return false;
-  if (note?.meta?.kind === 'canvas' && note?.meta?.forVideo) return false; // a video's own canvas is a part of its cabinet, not a moon
+  if (note?.meta?.kind === 'canvas' && (note?.meta?.forVideo || note?.meta?.forNote)) return false; // a video's own canvas is a part of its cabinet, not a moon
   if (s.id === 'youtube') return !note?.meta?.loose;
   return !!note?.meta?.cabinet;
 }
@@ -155,3 +155,15 @@ export function tagsForNew(starId, orbitId) {
 }
 
 /** Days since, glow and labels reuse js/cabinet/orbit.js (daysSince, glowOf, agoLabel). */
+
+/** The orbits a note in this star can be put on: the table's cabinet orbits plus the user's own (+ ORBIT), names only. */
+export function orbitChoices(star, custom = []) {
+  const s = typeof star === 'string' ? starById(star) : star;
+  if (!s?.tag) return [];
+  const base = s.orbits.filter((o) => o.kind === KIND.CABINET).map((o) => o.id);
+  return [...new Set([...base, ...custom])];
+}
+
+/** The meta a note gets when put on an orbit / made a project / taken back to a plain note. Returns the fields to merge. */
+export const putOnOrbit = (star, orbitId) => tagsForNew(typeof star === 'string' ? star : star.id, orbitId);
+export const projectFields = (on) => ({ cabinet: on ? true : false });

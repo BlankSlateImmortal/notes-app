@@ -2,7 +2,7 @@
 //   node --test tests/stars.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STARS, MIGRATION, KIND, starOfVault, orbitOfNote, isMoon, buildSky, cabinetOf, hrefOfMoon, tagsForNew, partsOf, isHiddenStar } from '../js/stars/model.js';
+import { orbitChoices, putOnOrbit, projectFields, STARS, MIGRATION, KIND, starOfVault, orbitOfNote, isMoon, buildSky, cabinetOf, hrefOfMoon, tagsForNew, partsOf, isHiddenStar } from '../js/stars/model.js';
 
 const V = (id, extra = {}) => ({ id, name: id, ...extra });
 const N = (id, vaultId, meta = {}, extra = {}) => ({ id, vaultId, title: id, meta, updatedAt: 100, ...extra });
@@ -108,4 +108,15 @@ test('an empty custom orbit made with + ORBIT is kept; it only applies to stars 
   assert.equal(w.filter((o) => o.id === 'Stories').length, 1); // not doubled
   assert.ok(w.some((o) => o.id === 'Poems' && o.custom && o.moons.length === 0));
   assert.ok(!sky.find((s) => s.id === 'hobbies').orbits.some((o) => o.id === 'Chess'));
+});
+
+test('orbit choices: the table\'s cabinet orbits plus the user\'s own, no room orbits, none for stars without note orbits', () => {
+  assert.deepEqual(orbitChoices('writing', ['Poems']), ['Stories', 'Scripting', 'Poems']); // Epitaph is a room, not a choice
+  assert.deepEqual(orbitChoices('writing', ['Stories']), ['Stories', 'Scripting']);
+  assert.deepEqual(orbitChoices('business'), ['Operations', 'Clients', 'Money']);
+  assert.deepEqual(orbitChoices('hobbies'), []);
+  assert.deepEqual(putOnOrbit('writing', 'Scripting'), { orbit: 'Scripting' });
+  assert.deepEqual(projectFields(true), { cabinet: true });
+  assert.equal(projectFields(false).cabinet, false);
+  assert.equal(isMoon(N('x', 'writing', projectFields(false)), 'writing'), false);
 });

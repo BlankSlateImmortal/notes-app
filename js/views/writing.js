@@ -18,7 +18,7 @@ const CANVAS_ICON = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-
 const kindOf = (n) => (n.meta?.kind === 'canvas' ? 'canvas' : 'page');
 const SHELF = { writing: 'writing', tv: 'tv', movies: 'movies' };
 
-export async function render(root, { vault, noteId }) {
+export async function render(root, { vault, noteId, part }) {
   const MENUS = [
     ['FILE', [['new', 'New page'], ['newcanvas', 'New canvas'], ['-'], ['close', 'Close note'], ['del', 'Delete note']]],
     ['EDIT', [['bold', 'Bold'], ['italic', 'Italic'], ['list', 'List'], ['heading', 'Heading']]],
@@ -115,6 +115,9 @@ export async function render(root, { vault, noteId }) {
     n.meta = n.meta || {};
     setNoteHash(vault.id, n.id);
     if (kindOf(n) === 'canvas') openCanvas(n); else openPage(n);
+    if (kindOf(n) === 'page' && !n.meta.inbox) { // its orbit and its cabinet (js/stars/project.js)
+      import('../stars/project.js').then((m) => { if (current === n) return m.mountProjectBar(noteEl, 'writing', n, (f) => ed?.patch({ meta: { ...current.meta, ...f } }), { after: $('.w-titlebar', noteEl) }); }).catch(() => {});
+    }
     $('.w-title', noteEl).addEventListener('input', (e) => {
       n.title = e.target.value;
       if (ed) ed.patch({ title: e.target.value });
@@ -421,8 +424,16 @@ export async function render(root, { vault, noteId }) {
   const onResize = () => gutter();
   window.addEventListener('resize', onResize);
 
-  if (noteId) await openNote(noteId);
-  else {
+  if (noteId) {
+    await openNote(noteId);
+    // the cabinet's folder you came in by (#/v/writing/<id>/<part>): Draft is the page, Canvas is this project's own canvas
+    if (part === 'canvas' && current && kindOf(current) === 'page') {
+      const own = (await listNotes(vault.id)).find((n) => n.meta?.kind === 'canvas' && n.meta?.forNote === current.id)
+        || await createNote(vault.id, { title: `${current.title || 'Project'} · canvas`, meta: { kind: 'canvas', forNote: current.id } });
+      await openNote(own.id);
+    } else if (part === 'notes') requestAnimationFrame(() => $('#w-links', noteEl)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+    else if (part === 'voice') requestAnimationFrame(() => recEl?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  } else {
     const notes = await listNotes(vault.id);
     if (notes[0]) await openNote(notes[0].id); else { renderEmpty(); renderList(); }
   }

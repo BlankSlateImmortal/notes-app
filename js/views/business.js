@@ -24,7 +24,7 @@ const steps = (n) => n.meta?.steps || [];
 const tagsOf = (n) => [...new Set((n.text || '').match(/#[\w-]+/g) || [])];
 const refOf = (n) => `BUS-${String(n.meta?.ref || 0).padStart(2, '0')}`;
 
-export async function render(root, { vault, noteId }) {
+export async function render(root, { vault, noteId, part }) {
   root.innerHTML = `
   <div class="b-page">
     <nav class="b-nav">
@@ -205,6 +205,7 @@ export async function render(root, { vault, noteId }) {
     });
     $('#b-tags', view).textContent = tagsOf(n).join('  ') || 'NO TAGS';
     $('.b-title', view).addEventListener('input', (e) => ed.patch({ title: e.target.value }));
+    import('../stars/project.js').then((m) => { if (current === n) return m.mountProjectBar(view.querySelector('.b-detail-head'), 'business', n, (f) => patchMeta(f)); }).catch(() => {}); // its orbit and its cabinet
     $('#b-move', view).addEventListener('change', async (e) => {
       const to = e.target.value; if (!to) return;
       const nid = current.id;
@@ -333,7 +334,13 @@ export async function render(root, { vault, noteId }) {
   const onNotes = (e) => { if (!current && mode === 'grid' && (!e.detail || e.detail.vaultId === vault.id)) renderHome(); };
   bus.addEventListener('notes', onNotes);
 
-  if (noteId) await openEntry(noteId); else await renderHome();
+  if (noteId) {
+    await openEntry(noteId);
+    // the cabinet's folder you came in by (#/v/business/<id>/<part>)
+    const to = { plan: '#b-plan', 'money-want-time': '#b-verdict', links: '#b-links' }[part];
+    if (to) requestAnimationFrame(() => view.querySelector(to)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+    else if (part === 'map') { mode = 'map'; await renderHome(); }
+  } else await renderHome();
 
   return async () => {
     bus.removeEventListener('notes', onNotes);
