@@ -3,7 +3,7 @@
 // A session is today's list of 3-5 intentions, each `{ id, text, star, orbit, windowMins, startedAt, status, link? }`.
 // The orbits it names are open; everything else is sealed (dim on the sky, its rooms refuse to open, its notes left out of
 // search and Recent). Life is always open. This is self-discipline in a static site, not security.
-import { starById, orbitOfNote, starOfVault } from '../stars/model.js';
+import { starById, orbitOfNote, starOfVault, isReadable } from '../stars/model.js';
 
 export const MIN_N = 3;
 export const MAX_N = 5;
@@ -149,6 +149,7 @@ export function isNoteVisible(session, note, vault, now = Date.now()) {
   if (!vault || note?.meta?.inbox) return true; // a quick note: it lands in the Inbox, which is always visible
   const star = starOfVault(vault);
   if (star === 'life') return true;
+  if (isReadable(star, vault, note)) return true; // your own writing is never hidden
   const s = starById(star);
   const orbit = s && s.tag && vault.id === s.vault ? orbitOfNote(note, s) : null;
   if (orbit) return isOrbitOpen(session, star, orbit, now);

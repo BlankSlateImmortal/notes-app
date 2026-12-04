@@ -163,3 +163,16 @@ test('free roam: everything open, no clock, ends only when you end it, review ke
   assert.deepEqual([rv.roam, rv.total, rv.hours, rv.mins], [true, 0, 1.5, 90]);
   assert.ok(!isOrbitOpen(r, 'hobbies', 'music', T0 + 2 * H)); // once ended it seals again
 });
+
+test('your own writing is never sealed: the room, and notes not yet on an orbit; tagged ones follow the list', async () => {
+  const { isReadable } = await import('../js/stars/model.js');
+  const wr = { id: 'writing' }, yt = { id: 'youtube' };
+  const s = session(); // names youtube, writing/Stories and business/Clients only
+  assert.ok(isReadable('writing', wr)); // the room
+  assert.ok(isReadable('writing', wr, { meta: {} })); // an old note
+  assert.ok(!isReadable('writing', wr, { meta: { orbit: 'Scripting' } })); // put on an orbit: the list decides
+  assert.ok(!isReadable('youtube', yt, { meta: {} })); // other rooms are still locked
+  assert.ok(isNoteVisible(null, { meta: {} }, wr, T0)); // even with the gate up
+  assert.ok(!isNoteVisible(s, { meta: { orbit: 'Scripting' } }, wr, T0));
+  assert.ok(isNoteVisible(s, { meta: {} }, wr, T0));
+});

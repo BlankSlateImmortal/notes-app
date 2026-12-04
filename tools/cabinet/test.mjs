@@ -511,6 +511,18 @@ scenario('lock: rooms outside the session are sealed; breaking the seal waits; S
   noErrors('lock');
 });
 
+scenario('writing: never sealed, not even at the gate, but orbit-tagged work follows the list', async () => {
+  await fresh('', { gate: true });
+  await evalJs(`(async()=>{ const s=await import('/js/store.js'); await s.createNote('writing',{title:'Chapter one',html:'<p>x</p>',text:'x'}); await s.createNote('writing',{title:'Tagged',html:'<p>y</p>',text:'y',meta:{orbit:'Scripting'}}); })()`);
+  await evalJs(`location.hash = '#/v/writing'`);
+  check('with the gate up, the Writing room still opens and lists the notes', await waitFor(`document.body.dataset.theme === 'writing' && /CHAPTER ONE|Chapter one/i.test(document.querySelector('#app').innerText)`, 5000));
+  check('the gate links to it', await (async () => { await evalJs(`location.hash = '#/'`); return waitFor(`!!document.querySelector('.ig-read')`, 4000); })());
+  const id = await evalJs(`(async()=>{ const s=await import('/js/store.js'); return (await s.listNotes('writing')).find((n)=>n.title==='Tagged').id; })()`);
+  await evalJs(`location.hash = '#/v/writing/${id}'`); await wait(900);
+  check('a note put on an orbit is still governed by the list (the gate here)', await evalJs(`!!document.querySelector('.ig-gate')`));
+  noErrors('writing lock');
+});
+
 scenario('free roam: no list, every room open, the bar shows the time, END ROAM brings the gate back', async () => {
   await fresh('', { gate: true });
   check('the gate offers FREE ROAM', await waitFor(`!!document.querySelector('[data-act=roam]')`, 6000));
@@ -535,6 +547,7 @@ scenario('sky: stars, warp, a star\'s system, items and their cabinets', async (
   check('a warp starts', await waitFor(`${sk}.warping`, 1500));
   await wait(900);
   check('a second press skips it and lands in the star\'s system', await evalJs(`(${sk}.skip(), true)`) && await waitFor(`${sk}.mode === 'system' && ${sk}.cur === 'youtube'`, 4000), await evalJs(`${sk}.mode + ' ' + ${sk}.cur`));
+  check('each orbit ring has its name scrolling round it', await evalJs(`[...document.querySelectorAll('.ss-tp')].length === 3 && [...document.querySelectorAll('.ss-tp')].every((t) => /YOUTUBE/.test(t.textContent))`));
   check('the system lists YouTube\'s orbits', await evalJs(`/SCRIBBLES/i.test(document.querySelector('.sk').textContent) && /ANOVELTY/i.test(document.querySelector('.sk').textContent)`));
   const id = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const n = await s.createNote('youtube', { title: 'The door gag', meta: { stage: 'script', channel: 'Scribbles' } }); return n.id; })()`);
   await evalJs(`location.hash = '#/m/youtube/${id}'`);

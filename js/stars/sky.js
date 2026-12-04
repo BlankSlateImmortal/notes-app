@@ -8,6 +8,7 @@
 import { esc } from '../ui.js';
 import { sound, isMuted, setMuted, loaded as soundLoaded } from '../cabinet/sound.js';
 import { agoLabel, glowOf, daysSince } from '../cabinet/orbit.js';
+import { bridge } from '../cabinet/gsap.js';
 import { route, at, flightEase, bankOf, LAYOUT, WORLD, PHASE } from './route.js';
 import { onTaps, prompt as liesPrompt } from '../cabinet/lies.js';
 
@@ -275,6 +276,10 @@ export async function mountSky(el, opts = {}) {
 
   /* ---------- inside a star ---------- */
   let sysT = 0;
+  let diving = null; // { t0, dur } while a moon is being flown into
+  const DIVE_MS = 1000;
+  let ringEls = [];
+  const ellLen = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))); // Ramanujan
   let sysRaf = 0;
   function enter(id) { // already at this star: look inside it
     cur = id; mode = 'system'; sel = { o: 0, m: 0 };
@@ -327,7 +332,17 @@ export async function mountSky(el, opts = {}) {
       const [a, b, t] = RINGS[Math.min(i, RINGS.length - 1)];
       return { o, a: a * fit, b: b * fit, t, th: i * 2.1 + 0.4, cx, cy };
     });
-    svg.innerHTML = rings.map((r, i) => `<ellipse class="ss-e${i === sel.o ? ' on' : ''}" cx="${r.cx}" cy="${r.cy}" rx="${r.a}" ry="${r.b}" transform="rotate(${r.t} ${r.cx} ${r.cy})" fill="none"></ellipse>`).join('');
+    // each ring has its name scrolling round it, as on the old orbits home: STAR · ORBIT · n MOONS · touched
+    rings.forEach((r, i) => {
+      const n = r.o.moons.length;
+      const what = r.o.kind === 'cabinet' ? `${n} MOON${n === 1 ? '' : 'S'}` : 'A ROOM';
+      r.label = ` ${up(s.name)} · ${up(r.o.name)} · ORBIT Nº${i + 1} · ${what} · ${agoLabel(r.o.last)} · `;
+      r.L = ellLen(r.a, r.b); r.phase = r.phase || 0; r.key = '';
+    });
+    svg.innerHTML = rings.map((r, i) => `<g class="ss-g${i === sel.o ? ' on' : ''}" transform="rotate(${r.t} ${r.cx} ${r.cy})"><ellipse class="ss-e${i === sel.o ? ' on' : ''}" cx="${r.cx}" cy="${r.cy}" rx="${r.a}" ry="${r.b}" fill="none"></ellipse>`
+      + `<path id="ss-p${i}" d="M${r.cx - r.a} ${r.cy} a${r.a} ${r.b} 0 1 1 ${2 * r.a} 0 a${r.a} ${r.b} 0 1 1 ${-2 * r.a} 0" fill="none" stroke="none"></path>`
+      + `<text class="ss-txt" lengthAdjust="spacing"><textPath class="ss-tp" href="#ss-p${i}" startOffset="0"></textPath></text></g>`).join('');
+    ringEls = [...svg.querySelectorAll('.ss-g')].map((g) => ({ g, txt: g.querySelector('.ss-txt'), tp: g.querySelector('.ss-tp') }));
     E.sys.querySelector('.ss-moons').innerHTML = rings.map((r, i) => r.o.moons.map((m, k) => {
       const open = isOpen(s.id, r.o.id);
       const g = glowOf(m.last);
@@ -337,14 +352,33 @@ export async function mountSky(el, opts = {}) {
   function sysTick(now) {
     if (!alive || mode !== 'system') return;
     const dt = Math.min(50, now - (sysT || now)) / 1000; sysT = now;
+    const p = diving ? Math.min(1, (performance.now() - diving.t0) / diving.dur) : 0;
+    if (diving) {
+      const k = Math.max(0.01, 1 - p * p * p); // power3.in: slow at first, then everything is pulled in
+      rings.forEach((r) => { r.k = k; });
+      const core = E.sys.querySelector('.ss-core');
+      if (core) core.style.transform = `scale(${1 + 6 * p * p}) rotate(${135 * p}deg)`;
+      E.flash.style.opacity = p < 0.8 ? 0 : Math.min(1, (p - 0.8) / 0.2);
+    }
     rings.forEach((r, i) => {
       const w = (0.28 / (1 + daysSince(r.o.last) / 10) + 0.04) * dt;
       r.th += w;
+      const e = ringEls[i];
+      if (diving && e) e.g.setAttribute('transform', `rotate(${r.t} ${r.cx} ${r.cy}) translate(${r.cx} ${r.cy}) scale(${r.k}) translate(${-r.cx} ${-r.cy})`);
+      if (e) { // the name scrolls round at the pace the moons travel
+        r.phase = (r.phase + (w * r.L) / (Math.PI * 2)) % r.L;
+        const reps = Math.max(1, Math.round(r.L / (r.label.length * 10.5)));
+        const key = r.label + reps;
+        if (key !== r.key) { r.key = key; e.tp.textContent = r.label.repeat(reps * 2); }
+        e.txt.setAttribute('textLength', (2 * r.L).toFixed(1));
+        e.tp.setAttribute('startOffset', (r.phase - r.L).toFixed(1));
+      }
       const moons = E.sys.querySelectorAll(`.ss-moon[data-o="${i}"]`);
       const rad = (r.t * Math.PI) / 180;
       moons.forEach((m, k) => {
         const th = r.th + (k * Math.PI * 2) / Math.max(1, moons.length);
-        const px = r.a * Math.cos(th), py = r.b * Math.sin(th);
+        const kk = r.k ?? 1;
+        const px = r.a * kk * Math.cos(th), py = r.b * kk * Math.sin(th);
         m.style.transform = `translate(${(r.cx + px * Math.cos(rad) - py * Math.sin(rad)).toFixed(1)}px, ${(r.cy + px * Math.sin(rad) + py * Math.cos(rad)).toFixed(1)}px)`;
       });
     });
@@ -357,7 +391,7 @@ export async function mountSky(el, opts = {}) {
     const open = isOpen(s.id, o.id);
     const m = o.moons[sel.m];
     E.sys.querySelectorAll('.ss-orb').forEach((n, i) => n.classList.toggle('on', i === oi));
-    E.sys.querySelectorAll('.ss-e').forEach((n, i) => n.classList.toggle('on', i === oi));
+    E.sys.querySelectorAll('.ss-g').forEach((n, i) => { n.classList.toggle('on', i === oi); n.querySelector('.ss-e').classList.toggle('on', i === oi); });
     E.sys.querySelectorAll('.ss-moon').forEach((n) => n.classList.toggle('sel', +n.dataset.o === oi && +n.dataset.m === sel.m));
     E.sys.querySelector('.ss-title').textContent = up(m ? m.name : o.name);
     const d = m ? daysSince(m.last) : Infinity;
@@ -374,8 +408,13 @@ export async function mountSky(el, opts = {}) {
     if (!isOpen(s.id, o.id)) { opts.onSealed?.(s.id, o.id); return; }
     if (!m) { opts.onNewItem?.(s.id, o.id); return; }
     sound.whoosh?.();
-    E.root.classList.add('is-leaving');
-    setTimeout(() => opts.onOpenMoon?.(s, o, m), reduced() ? 0 : 320);
+    if (reduced()) { E.root.classList.add('is-leaving'); setTimeout(() => opts.onOpenMoon?.(s, o, m), 320); return; }
+    // the way in, as on the old orbits home: the panel falls away, every ring collapses into the star, the star flares and turns,
+    // white, then the cabinet (a white veil carries across the page change)
+    if (diving) return;
+    diving = { t0: performance.now(), dur: DIVE_MS };
+    E.root.classList.add('is-diving');
+    setTimeout(() => { bridge('#ffffff', { hold: 60 }); opts.onOpenMoon?.(s, o, m); }, DIVE_MS + 80);
   }
 
   /* ---------- events ---------- */

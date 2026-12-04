@@ -64,7 +64,7 @@ export async function mountGate() {
         <button class="ig-x" type="submit" aria-label="Add this intention">+</button>
       </form>
       <ul class="ig-why" aria-live="polite"></ul>
-      <div class="ig-foot"><button class="ig-btn main" type="button" data-act="begin" disabled>✦ BEGIN SESSION</button><span class="ig-k ig-count"></span><button class="ig-btn ig-roam" type="button" data-act="roam" title="No list: everything stays open until you end it">◌ FREE ROAM</button></div>
+      <div class="ig-foot"><button class="ig-btn main" type="button" data-act="begin" disabled>✦ BEGIN SESSION</button><span class="ig-k ig-count"></span><a class="ig-btn ig-read" href="#/v/writing" title="Your writing is never sealed">READ YOUR WRITING →</a><button class="ig-btn ig-roam" type="button" data-act="roam" title="No list: everything stays open until you end it">◌ FREE ROAM</button></div>
     </div>
     <aside class="ig-side">
       <div class="ig-k">WHAT THIS OPENS</div>

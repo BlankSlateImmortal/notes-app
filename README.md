@@ -74,6 +74,10 @@ every frame on it is **IN CUT** (frames go drawn, shot, in cut). When every inte
 shows done, missed, hours and skips. The lock is self-discipline on a static site, not security: clearing browser
 storage clears it. It is per device and never synced.
 
+**Your Writing is never sealed:** the Writing room, and every note not put on an orbit, opens even with the gate up or a
+list that skips it. Only a note you put on an orbit (or make a project) follows the list. The gate has a READ YOUR WRITING
+link. (`readable: true` on the Writing star in `js/stars/model.js`.)
+
 **Free roam** (the dashed button at the gate) skips the list: nothing is sealed, there is no clock, and the bar just counts
 the time until you press END ROAM, which brings the gate back. Only the hours are kept for the review.
 

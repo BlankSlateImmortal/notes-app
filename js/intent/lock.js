@@ -3,7 +3,7 @@
 import { getVault, getNote, listVaults } from '../store.js';
 import { currentSession } from './store.js';
 import { isOrbitOpen, isStarOpen, isNoteVisible, keyOf } from './model.js';
-import { starById, starOfVault, orbitOfNote, isHiddenStar, MIGRATION } from '../stars/model.js';
+import { starById, starOfVault, orbitOfNote, isHiddenStar, isReadable, MIGRATION } from '../stars/model.js';
 
 /**
  * May this address open? parts = location.hash split on '/'. Returns { ok: true } or { ok: false, why, star, orbit }.
@@ -14,7 +14,14 @@ export async function guard(parts, now = Date.now()) {
   const root = parts[0] || '';
   if (root === 'life') return { ok: true };
   const session = await currentSession(now);
-  if (!session) return { ok: false, why: 'gate' };
+  if (!session) { // the gate is up: only Life, and your own Writing, which is never sealed
+    if (root === 'v' && parts[1]) {
+      const vault = await getVault(decodeURIComponent(parts[1]));
+      const note = parts[2] ? await getNote(decodeURIComponent(parts[2])).catch(() => null) : null;
+      if (vault && (isReadable(starOfVault(vault), vault, note) || note?.meta?.inbox)) return { ok: true };
+    }
+    return { ok: false, why: 'gate' };
+  }
   if (root === '' || root === 's') return { ok: true }; // the sky and a star's system: they draw sealed things dim and refuse on entry
   if (root === 'c') { // an old cabinet address: send it to its star
     const id = decodeURIComponent(parts[1] || '').replace(/-\d+$/, '');
@@ -38,6 +45,7 @@ export async function guard(parts, now = Date.now()) {
     if (isHiddenStar(star)) return { ok: true };
     const note = parts[2] ? await getNote(decodeURIComponent(parts[2])).catch(() => null) : null;
     if (note?.meta?.inbox) return { ok: true }; // a quick note, always reachable
+    if (isReadable(star, vault, note)) return { ok: true }; // Writing: the room and any note not on an orbit
     // a room orbit that names this vault (Music, TV, Movies) is opened by its own orbit
     const s = starById(star);
     const own = s?.orbits.find((o) => o.vault === vault.id);
@@ -52,8 +60,8 @@ export async function guard(parts, now = Date.now()) {
 /** Keep the notes the session lets you see (search results, Recent). Cheap: one vault lookup table. */
 export async function visibleNotes(notes, now = Date.now()) {
   const session = await currentSession(now);
-  if (!session) return notes.filter((n) => n.meta?.inbox);
   const vaults = new Map((await listVaults()).map((v) => [v.id, v]));
+  if (!session) return notes.filter((n) => n.meta?.inbox || isReadable(starOfVault(vaults.get(n.vaultId)), vaults.get(n.vaultId), n));
   return notes.filter((n) => isNoteVisible(session, n, vaults.get(n.vaultId), now) || isHiddenStar(starOfVault(vaults.get(n.vaultId))));
 }
 
