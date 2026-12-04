@@ -144,3 +144,7 @@ body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 .pj-link { color: var(--ink, #111); text-decoration: underline; } .pj-link small { font-size: 9px; opacity: .7; letter-spacing: .04em; }
 .pj-hint { opacity: .6; }
 .pj-btn:focus-visible, .pj-sel:focus-visible, .pj-link:focus-visible { outline: 3px dashed currentColor; outline-offset: 2px; }
+/* system view: the sync tag sits at the scene's right edge, clear of the star's caption; long orbit names are cut, not spilled */
+.is-system .sk-top { justify-content: flex-end; }
+.ss-orb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-orb i { flex: none; white-space: nowrap; }
