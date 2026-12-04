@@ -310,6 +310,7 @@ export async function mountSky(el, opts = {}) {
   }
   function leave() { // back out to the sky, resting on this star
     mode = 'sky'; E.sys.hidden = true; E.sys.innerHTML = ''; cancelAnimationFrame(sysRaf);
+    E.root.classList.add('is-in'); // the sky is only visible with is-in / is-system / is-warp; a star opened by route never had is-in, so leaving it went black
     E.root.classList.remove('is-system');
     buildWorld(); const d = defOf(cur); setCam(d.cx, d.cy, 1);
     opts.onMode?.('sky', cur);
@@ -497,7 +498,8 @@ export async function mountSky(el, opts = {}) {
       sky = data.sky; isOpen = data.isOpen || (() => true);
       buildWorld();
       paintRecent(data.recent);
-      if (mode === 'sky') { const d = defOf(cur); if (d) setCam(d.cx, d.cy, 1); if (first) E.root.classList.add('is-in'); }
+      if (first) E.root.classList.add('is-in');
+      if (mode === 'sky') { const d = defOf(cur); if (d) setCam(d.cx, d.cy, 1); }
       if (mode === 'system' && !warp) { E.root.classList.add('is-system'); buildSystem(); const d = defOf(cur); if (d) setCam(d.cx, d.cy, 1); }
       first = false;
       opts.onSettled?.();

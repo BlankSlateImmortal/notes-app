@@ -626,6 +626,12 @@ scenario('sky: stars, warp, a star\'s system, items and their cabinets', async (
   await evalJs(`document.querySelector('#yt-cv [data-tool=frame], #yt-cv [data-t=frame]')?.click()`);
   await evalJs(`location.hash = '#/'`);
   check('home is the sky again', await settle());
+  // a star opened by its address (back from a moon, a reload, a link), then left for the sky, must not go black
+  await evalJs(`location.hash = '#/s/youtube'`);
+  check('a star opened by address shows its system', await waitFor(`${sk}.mode === 'system' && getComputedStyle(document.querySelector('.sk')).opacity === '1'`, 5000));
+  await evalJs(`document.querySelector('[data-act="sky"]').click()`);
+  await wait(500);
+  check('leaving it for the sky keeps the sky visible (no black screen)', await evalJs(`${sk}.mode === 'sky' && getComputedStyle(document.querySelector('.sk')).opacity === '1'`), await evalJs(`getComputedStyle(document.querySelector('.sk')).opacity`));
   noErrors('sky');
 });
 
