@@ -45,32 +45,43 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 | Music · Studio | dark recording session | your own songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer; demos also play on the turntable |
 | Life (the core orbit) | Glass CRT, white / amber / green phosphor | the Daily Log + Life Plan tracker as 22 teletext pages: Food, Workout, Money, Action (with the laptop helper's tracked sessions on P407); a prompt for pages and entries (`meal oats 520 32`, `weight 180`, `spent 42 on software`); Action reads script time, stages, titles and thumbnails from the YouTube room |
 
-## The space home
+## The sky (stars, orbits, moons)
 
-The home is space, black and white (`js/cabinet/space.js`). Each **cabinet** is an orbit around
-a star, with its name scrolling round the ring; each folder in it is a **moon** on that ring. The
-cabinet you opened last sits on the inner orbit; moons are bright when their folder was used lately
-and faint when it has gone quiet. A cabinet holds 4 folders at most: **Hobbies** holds YouTube, Writing
-and Epitaph, and **Work** holds Business. A new folder goes into the first cabinet with room, or starts a
-new one. A third cabinet is hidden and only opens with its code; it is not described here.
+The home is a night sky, black and white (`js/stars/`). Each **star** is a part of your life: **Life** at the
+centre (never sealed), then **YouTube**, **Writing**, **Business** and **Hobbies**. A star's **orbits** are the
+channels or kinds of work in it (YouTube: Scribbles, Anovelty, LostInThoughtMindAdrift; Writing: Stories, Scripting,
+Epitaph; Business: Operations, Clients, Money; Hobbies: Fitness, Music, TV shows, Movies). A **moon** is one item on an
+orbit: a video, or a Writing or Business note you made a **project**. A moon opens a **cabinet** of four parts
+(YouTube: Script / Canvas / Recordings / Thumbnails; Writing: Draft / Canvas / Notes / Voice; Business: Plan /
+Money·Want·Time / Links / Map), and each folder opens the room on that part. A third star, School, is hidden and only
+opens with its code; it is not described here.
 
-The panel on the right is the same thing as a list. Pick a cabinet and press OPEN CABINET (or click
-it again) to fly into it; click a folder there, or a moon, to go straight to that folder. SEARCH,
-+ NOTE, + FOLDER, SOUND and the SYNC tag are at the bottom of the panel. Recent notes are along the
-bottom of the screen.
+No data moves: an orbit is read from a note's `meta.channel` (YouTube) or `meta.orbit` (Writing, Business); a project has
+`meta.cabinet`. Press a star (or an edge marker) and your ship flies there along a route that avoids the other stars:
+charge, flight, landing (a second press or Escape skips it). Inside a star, pick an orbit and a moon in the panel, then
+OPEN. `+ ITEM` makes a video or project on the orbit, `+ ORBIT` adds your own, SEARCH, + NOTE, SOUND and the SYNC tag are
+at the top. Over an open Writing or Business note a bar sets its orbit and the PROJECT switch.
 
-Inside a cabinet (`js/cabinet/lineart.js`, address `#/c/<cabinet>`) the cabinet is drawn in white
+### Intentions (the lock)
+
+Every session starts at a gate: **3 to 5 intentions**, each a specific line (6 words or more, an action or a number,
+no "work on" or "some"), the orbit it belongs to, and a window (within 1, 2, 3 or 6 hours, or a clock time). Only the
+orbits your list names are open; everything else is **sealed** (dim on the sky, its rooms show a sealed screen, its
+notes are left out of search and Recent). **Break the seal** logs a skip on today's review and opens after 60 seconds.
+Life is always open, and a quick note made while its room is sealed lands in an always-visible Inbox. A bar along the
+bottom shows time left and ticks each intention off; a canvas can be linked at the gate and the intention is done when
+every frame on it is **IN CUT** (frames go drawn, shot, in cut). When every intention is done or out of time, a review
+shows done, missed, hours and skips. The lock is self-discipline on a static site, not security: clearing browser
+storage clears it. It is per device and never synced.
+
+Inside a moon's cabinet (`js/cabinet/lineart.js`, address `#/m/<star>/<id>`) the cabinet is drawn in white
 lines. Point at a folder and a selector frames its tab; click to take it half out, and click again
-(or OPEN) to open it. It lifts, turns on its side, opens like a book, and its page is a window into
-what it opens: the room itself, which then fills the screen. A folder that holds other vaults (School,
-Writing) opens its file instead: leaf through the papers sideways (or with ←/→) and press "Open …".
-Going back from a room plays it all in reverse. Escape or Back puts a folder back; Escape again, or
-◀ ORBIT, returns to the orbits. Arrow keys move along the folders.
+(or OPEN) to open it. Going back from a room returns to the cabinet. Escape or Back puts a folder back.
 
 - **Sound:** SOUND in the panel mutes and unmutes the sounds. Sounds are made
   in the browser (`js/cabinet/sound.js`), so there are no files to download, they never
   play before your first tap, and they stop while the tab is hidden.
-- **Turning animations off:** the space home is replaced by the plain drawer when your device
+- **Turning animations off:** the sky is replaced by the plain drawer when your device
   asks for reduced motion (the system "reduce motion" setting), when the browser has no CSS
   3D, or when the `animations` setting is off. That setting has no button yet; to set it
   from the browser's developer console, run
@@ -79,6 +90,7 @@ Going back from a room plays it all in reverse. Escape or Back puts a folder bac
   works with no connection after one online visit.
 - **GPA tests:** `node --test tests/unf-gpa.test.mjs` checks the School GPA math (made-up data).
 - **Laptop tracker:** `tools/tracker/` records YouTube-folder work and focused Blender time as sessions in the private data repo; setup, install and uninstall are in `tools/tracker/README.md`.
+- **Unit tests:** `node --test tests/*.test.mjs` (stars, intentions, routes, canvas frames, GPA; made-up data).
 - **Tests:** `node tools/cabinet/test.mjs` runs the headless checks (needs `chromium` and
   Node 22 or later). Add `keyboard` or another word after it to run only matching checks.
 
@@ -97,7 +109,7 @@ so installed copies pick up the change.
 ## Sync (phone + laptop)
 
 Every vault syncs through a **private** GitHub repo (for example `notes-data`), so the same notes, pictures and recordings appear on each device.
-Set it up once per device: the SYNC tag in the space home's panel → paste the repo as `owner/name` and a
+Set it up once per device: the SYNC tag on the sky → paste the repo as `owner/name` and a
 fine-grained token with Contents read/write on that repo only → Connect.
 
 - **What syncs:** notes (title, text, pictures, recordings, vault moves and deletes), the vault list, and attachments.

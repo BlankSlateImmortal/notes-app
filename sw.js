@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v58';
+const VERSION = 'v59';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -65,7 +65,6 @@ const SHELL = [
   './js/life/import.js',
   './js/life/sync.js',
   './js/cabinet/gsap.js',
-  './js/cabinet/space.js',
   './js/cabinet/lineart.js',
   './assets/vendor/gsap.min.js',
   './assets/vendor/ScrambleTextPlugin.min.js',

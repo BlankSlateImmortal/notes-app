@@ -61,23 +61,26 @@ async function open(url, { width = 1280, height = 900, reducedMotion = false } =
 async function fresh(hash = '', opts = {}) {
   await open(BASE, opts);
   await evalJs(`(async()=>{ sessionStorage.clear(); localStorage.clear(); for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name); })()`);
-  errors = [];
+  await send('Page.navigate', { url: 'about:blank' }); await wait(400); // closes the app's connections so the database deletes finish
+  await open(BASE, opts); // the root first: a room's own address would be refused until the flags below are set
   if (opts.lies) await evalJs(`sessionStorage.setItem('vaults-lies-open', '1')`);
-  await open(`${BASE}${hash}`, opts);
-  await waitFor(`!!document.querySelector('.sp, .la, .d-drawer, [data-theme]')`, 8000);
+  // The intentions lock seals every orbit until a session names it. These checks are about the rooms, so a session that names every orbit
+  // (window 12 h) is seeded, unless a scenario passes `gate: true` to see the gate itself.
+  if (!opts.gate) await evalJs(`(async()=>{ const { STARS } = await import('/js/stars/model.js'); const { startSession } = await import('/js/intent/store.js');
+    await startSession(STARS.filter((s) => s.id !== 'life').flatMap((s) => s.orbits.map((o) => ({ text: 'Open every orbit for the test', star: s.id, orbit: o.id, windowMins: 720 })))); })()`);
+  if (hash) { await evalJs(`location.hash = ${JSON.stringify(hash.replace(/^#?/, ''))}`); }
+  errors = [];
+  await send('Page.reload'); await wait(1200); // a real load of the address, reading the session and flags
+  await waitFor(`!!document.querySelector('.sk, .la, .d-drawer, [data-theme]')`, 8000);
 }
 async function waitFor(expr, ms = 5000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) { if (await evalJs(expr).catch(() => false)) return true; await wait(100); }
   return false;
 }
-// The space home (plan 8): the orbits at #/ are settled once their way in is over; one cabinet at #/c/<id> once it has arrived.
-const hub = `document.querySelector('.sp').__sp`;
-const la = `document.querySelector('.la').__la`;
-const settle = () => waitFor(`!!document.querySelector('.sp') && document.querySelector('.sp').__sp && !document.querySelector('.sp').__sp.intro`, 9000);
-const arrived = () => waitFor(`!!document.querySelector('.la') && !document.querySelector('.la').__la.state.busy`, 9000);
-async function toCabinet(id = 'hobbies') { await evalJs(`location.hash = '#/c/${id}'`); return arrived(); }
-const foldIndex = (re) => `[...document.querySelectorAll('.la-fold')].findIndex(b=>${re}.test(b.getAttribute('aria-label')))`;
+// The sky (stars plan): #/ is settled once no warp is under way.
+const sk = `document.querySelector('.sk').__sk`;
+const settle = () => waitFor(`!!document.querySelector('.sk') && !!document.querySelector('.sk').__sk && !document.querySelector('.sk').__sk.warping`, 9000);
 
 // ---- tiny test harness ----
 const results = [];
@@ -87,64 +90,12 @@ const scenario = (name, fn) => scenarios.push([name, fn]);
 const noErrors = (label) => check(`${label}: no page errors`, errors.length === 0, errors.slice(0, 2).join(' | '));
 
 // ---- scenarios ----
-scenario('space home: cabinets as orbits', async () => {
-  await fresh();
-  check('the orbits mount', await settle());
-  const cabs = await evalJs(`${hub}.cabs.map(c=>({ id:c.id, n:c.folders.length, f:c.folders.map(f=>f.id) }))`);
-  check('Life is the inner orbit, then Hobbies and Work (Lies hidden)', cabs.map((c) => c.id).join() === 'life,hobbies,work', JSON.stringify(cabs));
-  check('Life\'s moons are its channels: Food, Workout, Money, Action', cabs[0].f.join() === 'life-food,life-workout,life-money,life-action');
-  check('Hobbies holds YouTube, Writing, Epitaph', cabs.find((c) => c.id === 'hobbies')?.f.slice().sort().join() === 'epitaph,writing,youtube');
-  check('Work holds Business', cabs.find((c) => c.id === 'work')?.f.join() === 'business');
-  check('School is nowhere on the orbits', await evalJs(`![...document.querySelectorAll('.sp-moon, .sp-cab, .sp-row')].some(e=>/school|lies/i.test(e.textContent + e.ariaLabel))`));
-  check('no cabinet holds more than 4 folders', cabs.every((c) => c.n <= 4));
-  check('one moon per folder', await evalJs(`document.querySelectorAll('.sp-moon').length`) === cabs.reduce((n, c) => n + c.n, 0));
-  check('the panel lists the cabinets and the picked one\'s folders', await evalJs(`document.querySelectorAll('.sp-cab').length === 3 && document.querySelectorAll('.sp-row').length >= 1`));
-  await evalJs(`${hub}.pick(1)`); await wait(300);
-  await evalJs(`document.querySelector('[data-act=fly]').click()`);
-  check('OPEN CABINET flies into it', await waitFor(`location.hash.startsWith('#/c/')`, 4000), await evalJs('location.hash'));
-  check('the line-art cabinet arrives', await arrived());
-  await wait(1200);
-  check('that cabinet now sits on the inner orbit', await (async () => { await evalJs(`document.querySelector('[data-act=orbit]').click()`); await settle(); return evalJs(`${hub}.cabs[0].id === 'life' && ${hub}.cabs[1].id === 'hobbies'`); })());
-  check('…and Life stays nearest the star', true);
-  noErrors('space home');
-});
-
-scenario('cabinet: every folder opens and comes back', async () => {
-  await fresh();
-  await settle();
-  const folders = await evalJs(`(async()=>{ const { loadCabinet } = await import('/js/cabinet/model.js'); const { cabinets } = await loadCabinet(); return cabinets.filter(c=>!c.core).flatMap(c=>c.folders.map(f=>({ cab:c.id, id:f.id, href:f.href, file:(f.children||[]).length>0, external:f.external }))); })()`);
-  for (const f of folders) {
-    check(`${f.id}: its cabinet arrives`, await toCabinet(f.cab));
-    const k = await evalJs(foldIndex(`/${f.id}/i`));
-    await evalJs(`${la}.pull(${k})`); await wait(800);
-    if (f.external) {
-      await evalJs(`window.__opened = null; window.open = (u) => { window.__opened = u; }; document.querySelector('[data-act=open]').click()`);
-      check(`${f.id}: opens its own site`, await evalJs(`window.__opened === ${JSON.stringify(f.href)}`));
-      continue;
-    }
-    await evalJs(`document.querySelector('[data-act=open]').click()`);
-    if (f.file) {
-      check(`${f.id}: its file grows out of the open folder`, await waitFor(`!!document.querySelector('.cab-file')`, 6000));
-      await wait(800);
-      await evalJs(`history.back()`);
-      check(`${f.id}: closing the file puts the folder back in hand`, await waitFor(`!document.querySelector('.cab-file') && ${la}.state.openK == null && ${la}.state.pulled === ${k} && !${la}.state.busy`, 6000));
-      continue;
-    }
-    check(`${f.id}: the camera goes through into ${f.href}`, await waitFor(`location.hash === ${JSON.stringify(f.href)} && !document.querySelector('.la, .la-portal') && !document.getElementById('app').style.cssText`, 8000), await evalJs('location.hash'));
-    await evalJs(`location.hash = '#/'`);
-    check(`${f.id}: back goes into its cabinet, not the orbits`, await waitFor(`location.hash === '#/c/${f.cab}'`, 3000), await evalJs('location.hash'));
-    check(`${f.id}: the room shrinks back into the folder, now in hand`, await waitFor(`!!document.querySelector('.la') && ${la}.state.pulled != null && !${la}.state.busy && !document.querySelector('.la-portal, .cab-veil')`, 8000));
-  }
-  check('#/c/life is not a cabinet: it opens Life', await (async () => { await evalJs(`location.hash = '#/c/life'`); return waitFor(`location.hash === '#/life' && !!document.querySelector('.lf')`, 5000); })());
-  noErrors('every folder');
-});
-
 scenario('fallback: animations off gives the plain drawer', async () => {
   await fresh();
   await evalJs(`(async()=>{ const s = await import('/js/store.js'); await s.setSetting('animations', false); })()`);
   await open(BASE);
   await waitFor(`!!document.querySelector('.d-drawer')`, 6000);
-  check('plain drawer is shown', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.sp, .la')`));
+  check('plain drawer is shown', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.sk, .la')`));
   check('its folders are plain links', await evalJs(`document.querySelectorAll('.d-drawer a').length >= 5`));
   await evalJs(`location.hash = '#/c/hobbies'`); await wait(800);
   check('a cabinet address falls back to the drawer too', await evalJs(`location.hash === '#/' && !!document.querySelector('.d-drawer') && !document.querySelector('.la')`), await evalJs('location.hash'));
@@ -154,7 +105,7 @@ scenario('fallback: animations off gives the plain drawer', async () => {
 scenario('reduced motion: no space home', async () => {
   await fresh('', { reducedMotion: true });
   await wait(1500);
-  check('plain drawer under reduced motion', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.sp, .la, .cab-zoom')`));
+  check('plain drawer under reduced motion', await evalJs(`!!document.querySelector('.d-drawer') && !document.querySelector('.sk, .la, .cab-zoom')`));
   noErrors('reduced motion');
 });
 
@@ -163,107 +114,13 @@ scenario('direct links: no animation, nothing waits', async () => {
   check('room renders at once', await waitFor(`document.body.dataset.theme === 'youtube'`, 4000));
   check('no veil or portal', await evalJs(`!document.querySelector('.cab-zoom, .la-portal') && !window.__vaultsVeil`));
   await evalJs(`location.hash = '#/'`);
-  check('coming back from a direct link: the orbits, no veil', await settle() && await evalJs(`location.hash === '#/' && !document.querySelector('.cab-veil, .la')`));
+  check('coming back from a direct link: the sky, no veil', await settle() && await evalJs(`location.hash === '#/' && !document.querySelector('.cab-veil, .la')`));
   noErrors('direct links');
 });
 
-scenario('keyboard: arrows, Enter, Escape in a cabinet', async () => {
-  await fresh();
-  await settle();
-  await toCabinet('hobbies');
-  const key = (k) => evalJs(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true }))`);
-  await key('ArrowUp'); await wait(300);
-  check('an arrow focuses the front folder and the selector frames it', await evalJs(`document.activeElement.classList.contains('la-fold') && ${la}.state.hovered != null && getComputedStyle(document.querySelector('.la-sel')).opacity > 0.5`), await evalJs(`JSON.stringify([document.activeElement.className, ${la}.state, getComputedStyle(document.querySelector('.la-sel')).opacity])`));
-  await key('ArrowUp'); await wait(300);
-  const k = await evalJs(`[...document.querySelectorAll('.la-fold')].indexOf(document.activeElement)`);
-  check('the next arrow moves toward the back', k === (await evalJs(`document.querySelectorAll('.la-fold').length`)) - 2, String(k));
-  await evalJs(`document.activeElement.click()`); await wait(800);
-  check('Enter/click takes it out', await evalJs(`${la}.state.pulled === ${k}`));
-  await key('Escape'); await wait(700);
-  check('Escape puts it back', await evalJs(`${la}.state.pulled == null`));
-  await key('Escape');
-  check('Escape again returns to the orbits', await waitFor(`location.hash === '#/'`, 2000));
-  noErrors('keyboard');
-});
-
-scenario('back button puts a pulled folder back', async () => {
-  await fresh();
-  await settle();
-  await toCabinet('hobbies');
-  await evalJs(`${la}.pull(1)`); await wait(800);
-  await evalJs(`history.back()`); await wait(700);
-  check('Back put it back and stayed in the cabinet', await evalJs(`location.hash === '#/c/hobbies' && ${la}.state.pulled == null`), await evalJs('location.hash'));
-  noErrors('back button');
-});
-
-scenario('moons: straight to a folder', async () => {
-  await fresh();
-  await settle();
-  const c = await evalJs(`${hub}.cabs.findIndex(c=>c.id==='hobbies')`);
-  const yt = await evalJs(`${hub}.cabs[${c}].folders.findIndex(f=>f.id==='youtube')`);
-  await evalJs(`${hub}.pick(${c}); ${hub}.toFolder(${c}, ${yt})`);
-  check('a moon goes straight into its room', await waitFor(`location.hash === '#/v/youtube' && document.body.dataset.theme === 'youtube'`, 5000), await evalJs('location.hash'));
-  check('…and the white bridge goes away', await waitFor(`!document.querySelector('.sp-bridge')`, 3000));
-  await evalJs(`location.hash = '#/'`);
-  await settle();
-  const sc = await evalJs(`${hub}.cabs.findIndex(c=>c.id==='hobbies')`);
-  const wr = await evalJs(`${hub}.cabs[${sc}].folders.findIndex(f=>f.id==='writing')`);
-  await evalJs(`${hub}.pick(${sc}); ${hub}.toFolder(${sc}, ${wr})`);
-  check('Writing\'s moon opens its file out of the cabinet', await waitFor(`!!document.querySelector('.cab-file')`, 9000));
-  check('…and the address is the cabinet, so Back does not reopen it', await evalJs(`location.hash === '#/c/hobbies'`), await evalJs('location.hash'));
-  noErrors('moons');
-});
-
-scenario('lies: hidden, opened by the star and a code, closed once you leave', async () => {
-  await fresh();
-  await settle();
-  for (const h of ['#/c/lies', '#/v/school', '#/v/unf', '#/v/unf-edit', '#/c/lies/school']) {
-    await evalJs(`location.hash = '${h}'`); await wait(900);
-    check(`${h} without the code goes home`, await evalJs(`location.hash === '#/'`), await evalJs('location.hash'));
-  }
-  await settle();
-  const tap = `(async()=>{ const b=document.querySelector('.sp-star-hit'); for (let i=0;i<5;i++){ b.click(); await new Promise(r=>setTimeout(r,80)); } })()`;
-  await evalJs(tap); await wait(500);
-  check('5 taps on the star open the prompt, asking to set a code', await evalJs(`!!document.querySelector('.lies-prompt') && /SET A CODE/.test(document.querySelector('.lies-k').textContent)`));
-  const type = (v) => evalJs(`(()=>{ const i=document.querySelector('.lies-in'); i.value=${JSON.stringify(v)}; i.form.requestSubmit(); })()`);
-  await type('made-up-test-code'); await wait(200);
-  check('it asks again to confirm', await evalJs(`/AGAIN/.test(document.querySelector('.lies-k').textContent)`));
-  await type('made-up-test-code');
-  check('the right code reveals Lies and flies into it', await waitFor(`location.hash === '#/c/lies'`, 9000), await evalJs('location.hash'));
-  check('the Lies cabinet holds School', await arrived() && await evalJs(`[...document.querySelectorAll('.la-fold')].some(b=>/school/i.test(b.ariaLabel))`));
-  const stored = await evalJs(`(async()=>{ const s = await import('/js/store.js'); return JSON.stringify(await s.getSetting('lies-lock', null)); })()`);
-  check('only a salted hash is kept, never the code', !stored.includes('made-up-test-code') && /"salt"/.test(stored));
-  await evalJs(`document.querySelector('[data-act=orbit]').click()`);
-  await settle();
-  check('leaving Lies hides it again', await evalJs(`location.hash === '#/' && !${hub}.cabs.some(c=>c.id==='lies')`));
-  await evalJs(`location.hash = '#/v/unf'`); await wait(900);
-  check('…and its pages need the code again', await evalJs(`location.hash === '#/'`), await evalJs('location.hash'));
-  await settle();
-  await evalJs(tap); await wait(500);
-  check('next time the prompt asks for the code', await evalJs(`!!document.querySelector('.lies-prompt') && !/SET/.test(document.querySelector('.lies-k').textContent)`));
-  await type('wrong'); await wait(1200);
-  check('a wrong code keeps it shut', await evalJs(`!!document.querySelector('.lies-prompt') && location.hash === '#/'`));
-  await type('made-up-test-code');
-  check('the right one opens it', await waitFor(`location.hash === '#/c/lies'`, 9000));
-  await arrived();
-  await evalJs(`(async()=>{ const k=${foldIndex('/school/i')}; ${la}.pull(k); await new Promise(r=>setTimeout(r,800)); document.querySelector('[data-act=open]').click(); })()`);
-  await waitFor(`!!document.querySelector('.cab-file')`, 6000); await wait(800);
-  await evalJs(`document.querySelectorAll('.cab-file-tab')[1].click()`); await wait(400);
-  await evalJs(`(document.querySelector('.cab-file-paper.is-front .cab-file-open') || document.querySelector('.cab-file-ctrls .cab-file-open')).click()`);
-  check('a School page opens while Lies is open', await waitFor(`location.hash === '#/v/unf-grades' && document.body.dataset.theme === 'unf'`, 6000), await evalJs('location.hash'));
-  await evalJs(`location.hash = '#/'`);
-  check('back from it lands in the Lies cabinet, still open', await waitFor(`location.hash === '#/c/lies' && !!document.querySelector('.la')`, 4000), await evalJs('location.hash'));
-  check('…with School\'s file open again on that paper', await waitFor(`!!document.querySelector('.cab-file')`, 4000));
-  noErrors('lies');
-});
-
-scenario('life: the core orbit opens the Glass computer, every page draws, entries save', async () => {
-  await fresh();
-  await settle();
-  await evalJs(`${hub}.pick(0)`); await wait(300);
-  check('picking Life says so', await evalJs(`/OPEN LIFE/.test(document.querySelector('[data-act=fly]').textContent) && /CHANNELS/.test(document.querySelector('.sp-head').textContent)`));
-  await evalJs(`document.querySelector('[data-act=fly]').click()`);
-  check('OPEN LIFE flies into the computer', await waitFor(`location.hash === '#/life' && document.body.dataset.theme === 'life' && !!document.querySelector('.lf')`, 6000), await evalJs('location.hash'));
+scenario('life: the core opens the Glass computer, every page draws, entries save', async () => {
+  await fresh('#/life');
+  check('Life opens at once and is never sealed, even with no session', await waitFor(`location.hash === '#/life' && document.body.dataset.theme === 'life' && !!document.querySelector('.lf')`, 6000), await evalJs('location.hash'));
   await wait(1900);
   const lf = `document.querySelector('.lf').__lf`;
   const pages = ['000', '101', '102', '103', '104', '201', '202', '203', '204', '301', '302', '303', '304', '305', '306', '401', '402', '403', '404', '405', '406'];
@@ -304,7 +161,7 @@ scenario('life: the core orbit opens the Glass computer, every page draws, entri
   await pick(exp); await wait(500);
   check('running it again finds nothing new', await evalJs(`/NOTHING NEW TO ADD/.test(document.querySelector('.s-body').textContent)`));
   await evalJs(`document.querySelector('.lf-back').click()`);
-  check('◀ ORBITS goes home', await settle() && await evalJs(`location.hash === '#/' || location.hash === ''`));
+  check('◀ goes back to the sky', await settle() && await evalJs(`location.hash === '#/' || location.hash === ''`));
   noErrors('life');
 });
 
@@ -402,18 +259,18 @@ scenario('music library: crates on the record, synced lyrics, moments, link impo
   noErrors('music library');
 });
 
-scenario('hub controls: search, quick note, sound, sync', async () => {
+scenario('sky controls: search, quick note, sound, sync', async () => {
   await fresh();
   await settle();
   await evalJs(`document.querySelector('[data-act=search]').click()`); await wait(300);
   check('SEARCH opens the search sheet', await evalJs(`document.querySelector('.d-page').classList.contains('is-searching') && document.activeElement === document.querySelector('#d-q')`));
   await evalJs(`document.querySelector('#d-q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
   check('Escape closes it', await evalJs(`!document.querySelector('.d-page').classList.contains('is-searching')`));
-  const before = await evalJs(`document.querySelector('.sp-sound').getAttribute('aria-pressed')`);
-  await evalJs(`document.querySelector('.sp-sound').click()`); await wait(300);
-  check('SOUND switches', await evalJs(`document.querySelector('.sp-sound').getAttribute('aria-pressed')`) !== before);
-  check('the sync tag says sync is off before it is set up', await evalJs(`document.querySelector('.sp-sync').classList.contains('sy-off')`));
-  await evalJs(`document.querySelector('.sp-sync').click()`); await wait(500);
+  const before = await evalJs(`document.querySelector('.sk-sound').getAttribute('aria-pressed')`);
+  await evalJs(`document.querySelector('.sk-sound').click()`); await wait(300);
+  check('SOUND switches', await evalJs(`document.querySelector('.sk-sound').getAttribute('aria-pressed')`) !== before);
+  check('the sync tag says sync is off before it is set up', await evalJs(`document.querySelector('.sk-sync').classList.contains('sy-off')`));
+  await evalJs(`document.querySelector('.sk-sync').click()`); await wait(500);
   check('the sync tag opens the sheet', await evalJs(`!!document.querySelector('.sy-sheet')`));
   check('no media options before sync is set up', await evalJs(`!document.querySelector('#sy-media')`));
   await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
@@ -423,28 +280,14 @@ scenario('hub controls: search, quick note, sound, sync', async () => {
     try { await s.blobURL('stub1'); return 'no error'; } catch (e) { return e.message; } })()`);
   check('a song kept only in the repo says plainly when sync is not connected', /sync is not connected/.test(stubMsg), stubMsg);
   await evalJs(`(async()=>{ const s = await import('/js/store.js'); await s.setSetting('unf-sync', { repo: 'me/notes-data', token: 'x' }); })()`);
-  await evalJs(`document.querySelector('.sp-sync').click()`); await wait(500);
+  await evalJs(`document.querySelector('.sk-sync').click()`); await wait(500);
   check('once connected the sheet offers the big-song setting with storage info', await evalJs(`document.querySelectorAll('#sy-media option').length === 3 && /Songs over 100 MB/.test(document.querySelector('.sy-sheet').textContent)`));
   await evalJs(`(()=>{ const m = document.querySelector('#sy-media'); m.value = 'lazy'; m.dispatchEvent(new Event('change', { bubbles: true })); })()`); await wait(400);
   check('choosing "fetch when first played" is remembered', await evalJs(`(async()=>{ const s = await import('/js/store.js'); return (await s.getSetting('media-mode', 'auto')) === 'lazy'; })()`));
   await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(200);
   await evalJs(`document.querySelector('[data-act=note]').click()`);
   check('+ NOTE makes a note in Writing', await waitFor(`location.hash.startsWith('#/v/writing/')`, 4000), await evalJs('location.hash'));
-  noErrors('hub controls');
-});
-
-scenario('school: Canvas, Grades, Schedule, Degree Evaluation and Edit are papers in School\'s file', async () => {
-  await fresh('#/c/lies', { lies: true }); // straight in: going home first would close Lies
-  await arrived();
-  await evalJs(`(async()=>{ const k=${foldIndex('/school/i')}; ${la}.pull(k); await new Promise(r=>setTimeout(r,800)); document.querySelector('[data-act=open]').click(); })()`);
-  await waitFor(`!!document.querySelector('.cab-file')`, 6000);
-  await wait(800);
-  check('School opens as a file of 5 papers (Canvas, Grades, Schedule, Degree Evaluation, Edit)', await evalJs(`[...document.querySelectorAll('.cab-file-tab')].map(t=>t.textContent).join('|') === 'Canvas|Grades|Schedule|Degree Evaluation|Edit'`), await evalJs(`[...document.querySelectorAll('.cab-file-tab')].map(t=>t.textContent).join('|')`));
-  await evalJs(`document.querySelectorAll('.cab-file-tab')[3].click()`); await wait(400);
-  await evalJs(`(document.querySelector('.cab-file-paper.is-front .cab-file-open') || document.querySelector('.cab-file-ctrls .cab-file-open')).click()`);
-  check('Open Degree Evaluation goes to that page', await waitFor(`location.hash === '#/v/unf' && document.body.dataset.theme === 'unf' && !!document.querySelector('.ud')`, 6000), await evalJs('location.hash'));
-  check('a page shows only itself (no tabs to the other papers)', await evalJs(`!document.querySelector('.unf-tabs')`));
-  noErrors('UNF folder');
+  noErrors('sky controls');
 });
 
 scenario('unf edit: terms and courses, numbers, saved locally only', async () => {
@@ -588,7 +431,7 @@ scenario('unf degree evaluation and schedule views', async () => {
 scenario('writing: menu bar, shelf, page tools and a canvas that saves and plays', async () => {
   await fresh('#/v/writing');
   await waitFor(`!!document.querySelector('.wo-bar')`, 5000);
-  check('menu bar and shelf are there', await evalJs(`document.querySelectorAll('.wo-menu').length === 4 && document.querySelectorAll('.wo-ico').length === 4`));
+  check('menu bar and shelf are there', await evalJs(`document.querySelectorAll('.wo-menu').length === 4 && document.querySelectorAll('.wo-ico').length === 4`), await evalJs(`document.querySelectorAll('.wo-menu').length + ' ' + document.querySelectorAll('.wo-ico').length + ' ' + location.hash`));
   await evalJs(`(async()=>{ const s=await import('/js/store.js'); const a=await s.createNote('writing',{title:'Logbook',html:'<p>x</p>',text:'x'}); await s.createNote('writing',{title:'Keeper',html:'<h3>One</h3><p>See <a href="#/v/writing/'+a.id+'">Logbook</a></p>',text:'See Logbook',meta:{tags:['ghost'],goal:100}}); location.hash='#/v/writing/'+a.id; })()`);
   await wait(900);
   check('a note linked from another lists it under LINKS HERE', await waitFor(`/KEEPER/.test(document.querySelector('#w-links')?.textContent || '')`, 3000), await evalJs(`document.querySelector('#w-links')?.textContent`));
@@ -625,6 +468,72 @@ scenario('watch list: TV shows and Movies score, sort and track titles', async (
   noErrors('watch list');
 });
 
+scenario('gate: no session shows the gate; vague lines bounce; a good list opens the sky', async () => {
+  await fresh('', { gate: true });
+  check('with no session the gate is up', await waitFor(`!!document.querySelector('#ig-text') && document.body.classList.contains('ig-on')`, 6000));
+  check('BEGIN is off until there are 3 good lines', await evalJs(`document.querySelector('[data-act=begin]').disabled`));
+  const add = (text, orbit, win) => evalJs(`(()=>{ const t=document.querySelector('#ig-text'); t.value=${JSON.stringify(text)};
+    const o=document.querySelector('#ig-orbit'); o.value=${JSON.stringify(orbit)}; o.dispatchEvent(new Event('change',{bubbles:true}));
+    const w=document.querySelector('#ig-win'); w.value=${JSON.stringify(win)}; w.dispatchEvent(new Event('change',{bubbles:true}));
+    t.form.requestSubmit(); })()`);
+  await add('work on some stuff', 'youtube/Scribbles', '180'); await wait(300);
+  check('a vague line is refused with a reason', await evalJs(`document.querySelectorAll('.ig-why li').length > 0 && document.querySelectorAll('.ig-row').length === 0`));
+  await add('Edit the 5-6 s door gag section of the video', 'youtube/Scribbles', '180'); await wait(200);
+  await add('Write 600 words of the night bus chapter', 'writing/Stories', '180'); await wait(200);
+  await add('Invoice the three open clients for May', 'business/Clients', '120'); await wait(300);
+  check('three good lines are listed and the sides show what opens', await evalJs(`document.querySelectorAll('.ig-row').length === 3 && document.querySelectorAll('.ig-open .ig-lock').length === 3`));
+  check('BEGIN is on', await evalJs(`!document.querySelector('[data-act=begin]').disabled`));
+  await evalJs(`document.querySelector('[data-act=begin]').click()`);
+  check('beginning drops the gate and shows the sky and the bar', await waitFor(`!document.body.classList.contains('ig-on') && !!document.querySelector('.sk') && !!document.querySelector('.ih')`, 6000));
+  check('only the named stars are open on the sky', await evalJs(`[...document.querySelectorAll('.sk-star')].filter((b) => !b.classList.contains('sealed')).map((b) => b.dataset.id).sort().join()`) === 'business,life,writing,youtube');
+  noErrors('gate');
+});
+
+scenario('lock: rooms outside the session are sealed; breaking the seal waits; School stays hidden', async () => {
+  await fresh('', { gate: true });
+  await evalJs(`(async()=>{ const { startSession } = await import('/js/intent/store.js');
+    await startSession([['Edit the 5-6 s door gag section of the video','youtube','Scribbles',180],['Write 600 words of the night bus chapter','writing','Stories',180],['Draw frames 7-12 of the next sketch storyboard','youtube','Scribbles',120]]
+      .map(([text, star, orbit, windowMins]) => ({ text, star, orbit, windowMins }))); })()`);
+  await send('Page.reload'); await wait(1200);
+  await evalJs(`location.hash = '#/v/youtube'`);
+  check('a named room opens', await waitFor(`document.body.dataset.theme === 'youtube'`, 4000));
+  await evalJs(`location.hash = '#/v/business'`);
+  check('an unnamed room shows the sealed screen', await waitFor(`!!document.querySelector('.ig-sealed-page')`, 4000));
+  await evalJs(`document.querySelector('.ig-sealed-page [data-act=break]').click()`); await wait(1300);
+  check('breaking the seal starts a countdown and logs the skip', await evalJs(`/\\d/.test(document.querySelector('.ig-wait').textContent) && !!document.querySelector('.ig-sealed-page')`)
+    && await evalJs(`(async()=>{ const s = await (await import('/js/intent/store.js')).currentSession(); return s.breaks.length === 1 && s.breaks[0].unsealAt - s.breaks[0].at === 60000; })()`));
+  await evalJs(`document.querySelector('.ig-sealed-page [data-act=back]').click()`);
+  check('BACK returns to the sky', await waitFor(`!document.querySelector('.ig-sealed-page') && !!document.querySelector('.sk')`, 4000));
+  for (const h of ['#/c/lies', '#/v/school', '#/v/unf']) {
+    await evalJs(`location.hash = '${h}'`); await wait(900);
+    check(`${h} without the Lies code goes to the sky`, await evalJs(`location.hash === '#/'`), await evalJs('location.hash'));
+  }
+  noErrors('lock');
+});
+
+scenario('sky: stars, warp, a star\'s system, items and their cabinets', async () => {
+  await fresh();
+  check('the sky mounts and settles', await settle());
+  check('five stars, School not among them', await evalJs(`[...document.querySelectorAll('.sk-star')].map((b) => b.dataset.id).sort().join()`) === 'business,hobbies,life,writing,youtube');
+  await evalJs(`${sk}.fire('youtube')`);
+  check('a warp starts', await waitFor(`${sk}.warping`, 1500));
+  await wait(900);
+  check('a second press skips it and lands in the star\'s system', await evalJs(`(${sk}.skip(), true)`) && await waitFor(`${sk}.mode === 'system' && ${sk}.cur === 'youtube'`, 4000), await evalJs(`${sk}.mode + ' ' + ${sk}.cur`));
+  check('the system lists YouTube\'s orbits', await evalJs(`/SCRIBBLES/i.test(document.querySelector('.sk').textContent) && /ANOVELTY/i.test(document.querySelector('.sk').textContent)`));
+  const id = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const n = await s.createNote('youtube', { title: 'The door gag', meta: { stage: 'script', channel: 'Scribbles' } }); return n.id; })()`);
+  await evalJs(`location.hash = '#/m/youtube/${id}'`);
+  check('a video\'s moon opens a cabinet of four folders', await waitFor(`document.querySelectorAll('.la-fold').length === 4`, 6000), await evalJs(`document.querySelectorAll('.la-fold').length`));
+  check('the folders are Script, Canvas, Recordings, Thumbnails', await evalJs(`[...document.querySelectorAll('.la-fold')].map((b) => b.getAttribute('aria-label')).join(' ').match(/script.*canvas.*recordings.*thumbnails/i) !== null`));
+  await evalJs(`location.hash = '#/v/youtube/${id}/canvas'`);
+  check('the Canvas part starts a canvas for that video', await waitFor(`!!document.querySelector('[data-act=startcv]')`, 5000));
+  await evalJs(`document.querySelector('[data-act=startcv]').click()`);
+  check('…which mounts and counts its frames', await waitFor(`!!document.querySelector('#yt-cv .cv-port') && /NO FRAMES YET/.test(document.querySelector('#yt-cvprog').textContent)`, 5000));
+  await evalJs(`document.querySelector('#yt-cv [data-tool=frame], #yt-cv [data-t=frame]')?.click()`);
+  await evalJs(`location.hash = '#/'`);
+  check('home is the sky again', await settle());
+  noErrors('sky');
+});
+
 scenario('rooms: every room still renders on its own', async () => {
   await fresh();
   const rooms = { writing: 'writing', youtube: 'youtube', business: 'business', music: 'music', school: 'grades', 'unf-grades': 'unf', 'unf-schedule': 'unf', unf: 'unf', 'unf-edit': 'unf' };
@@ -632,7 +541,7 @@ scenario('rooms: every room still renders on its own', async () => {
     if (['school', 'unf-grades', 'unf-schedule', 'unf', 'unf-edit'].includes(id)) await evalJs(`sessionStorage.setItem('vaults-lies-open', '1')`);
     await evalJs(`location.hash = '#/v/${id}'`);
     const ok = await waitFor(`document.body.dataset.theme === '${theme}' && document.querySelector('#app').children.length > 0`, 5000);
-    check(`${id} room renders (theme ${theme})`, ok);
+    check(`${id} room renders (theme ${theme})`, ok, ok ? '' : `${await evalJs('location.hash')} theme=${await evalJs('document.body.dataset.theme')} ${await evalJs(`(document.querySelector('#app')||document.body).innerText.slice(0,80)`)}`);
     check(`${id}: no cabinet leftovers`, await evalJs(`!document.querySelector('.cab-zoom, .cab-stage, .la, .la-portal')`));
   }
   noErrors('rooms');

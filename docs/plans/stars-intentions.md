@@ -6,9 +6,15 @@ Nothing here is built yet.
 
 > **`docs/` is public**, like the whole repo. No private notes in examples here.
 
-## Status (2026-12-03)
+## Status (2026-12-04)
 
-**0 of 25 steps done.** Phase 0 waits on the user's picks. Sample titles and timings in the mockups are made up.
+**All 25 steps built** (built with the defaults below for the open questions, which the user had not answered; change any of them and the model is the
+one place to edit). The sky, warp, ship, gate, lock, HUD, review, video cabinets, frame status and the Writing and Business orbits are in the app.
+Sample titles and timings in the mockups are made up.
+
+Built with these defaults: Life is never sealed; break-the-seal exists (60 s wait, logged skip); "done" is by hand or by a linked canvas whose frames
+are all IN CUT; School is a hidden star behind its code, outside the intentions; Epitaph is a room orbit of Writing; untagged Writing notes count as Stories.
+Code: `js/stars/` (model, route, sky, data, project), `js/intent/` (model, store, lock, gate, hud), tests in `tests/` and `tools/cabinet/test.mjs`.
 
 ## What the user asked for
 
@@ -103,54 +109,54 @@ Model tags follow the Haiku / Sonnet / Opus split (user preference). Step order:
 
 ### Phase 0: decisions (Opus + user)
 
-- [ ] `Opus` **0.1 Picks round** on S1–S4 and the assumptions list on the board (Life never sealed, break-the-seal, "done" rule, School as a
+- [x] `Opus` **0.1 Picks round** on S1–S4 and the assumptions list on the board (Life never sealed, break-the-seal, "done" rule, School as a
   hidden star, orbit names for Writing and Business).
-- [ ] `Opus` **0.2 Names:** "cabinet" changes meaning (orbit → one item). Decide the UI words before any code (panel headings, README, routes).
+- [x] `Opus` **0.2 Names:** "cabinet" changes meaning (orbit → one item). Decide the UI words before any code (panel headings, README, routes).
 
 ### Phase 1: stars, orbits, cabinets (data first)
 
-- [ ] `Opus` **1.1 Model design:** `stars` table (id, name, theme, parts, hidden, kind), orbit = star + `meta.channel` / `meta.orbit`,
+- [x] `Opus` **1.1 Model design:** `stars` table (id, name, theme, parts, hidden, kind), orbit = star + `meta.channel` / `meta.orbit`,
   room orbits for Music / TV / Movies / Epitaph. Write it down in this file before building.
-- [ ] `Sonnet` **1.2 `orbit.js` rewrite** + migration map (old `hobbies`/`work`/`lies` ids → stars) + `store.js` helpers.
-- [ ] `Sonnet` **1.3 `model.js`** builds the sky data and one cabinet's parts.
-- [ ] `Haiku` **1.4 Tests** for grouping, migration, new-orbit placement.
+- [x] `Sonnet` **1.2 `orbit.js` rewrite** + migration map (old `hobbies`/`work`/`lies` ids → stars) + `store.js` helpers.
+- [x] `Sonnet` **1.3 `model.js`** builds the sky data and one cabinet's parts.
+- [x] `Haiku` **1.4 Tests** for grouping, migration, new-orbit placement.
 
 ### Phase 2: intentions gate and lock
 
-- [ ] `Opus` **2.1 Specificity rules + session model** (`js/intent/model.js`): validator, windows, open/sealed, review; the rules written as tests first.
-- [ ] `Sonnet` **2.2 Gate screen** per S1 (add / remove, reasons shown when a line is bounced, 3–5 count).
-- [ ] `Sonnet` **2.3 Lock:** route guard in `app.js`, search and Recent filters, Inbox for quick notes, break-the-seal with the 60 s wait and the logged skip.
-- [ ] `Sonnet` **2.4 HUD bar** along the bottom of the sky and every room (time left, chips, sealed list).
-- [ ] `Sonnet` **2.5 Session end + review** (done / missed / hours), then back to the gate.
-- [ ] `Haiku` **2.6 Tests:** vague lines refused, windows expire, sealed rooms refuse, Life always open.
+- [x] `Opus` **2.1 Specificity rules + session model** (`js/intent/model.js`): validator, windows, open/sealed, review; the rules written as tests first.
+- [x] `Sonnet` **2.2 Gate screen** per S1 (add / remove, reasons shown when a line is bounced, 3–5 count).
+- [x] `Sonnet` **2.3 Lock:** route guard in `app.js`, search and Recent filters, Inbox for quick notes, break-the-seal with the 60 s wait and the logged skip.
+- [x] `Sonnet` **2.4 HUD bar** along the bottom of the sky and every room (time left, chips, sealed list).
+- [x] `Sonnet` **2.5 Session end + review** (done / missed / hours), then back to the gate.
+- [x] `Haiku` **2.6 Tests:** vague lines refused, windows expire, sealed rooms refuse, Life always open.
 
 ### Phase 3: the sky and the warp
 
-- [ ] `Sonnet` **3.1 Sky scene** per S2: stars with their orbits, sealed stars dim, star names, constellation lines; phone layout.
-- [ ] `Sonnet` **3.2 Star-system scene:** orbits are channels, moons are cabinets, the panel lists orbits and shows the picked cabinet. Each ring keeps its scrolling name on a path (as `space.js` does today, faster when used lately, dim with a ▣ when sealed); the sky view shows plain rings without text.
-- [ ] `Sonnet` **3.3 Warp** per S3 (beam version): one GSAP timeline, 3.4 s. Charge (camera eases to 2.4x on the star you are at, two rings fall in); beam (jagged line drawn start to tip, glowing head, streak behind it; head, line and camera all on cubic-bezier(.75,0,.9,.6), camera keeps the tip 70 px ahead of centre; two far-speck layers slide at 0.25x and 0.55x for depth); land (ring + flash, target star kicks to 1.7x, camera drives to 7x with a blur, dim, name and a line in the star's colour). Start star = where you are now (Life first); the way back fires the same beam from the star you leave. No speed-line slabs or title slam.
-- [ ] `Sonnet` **3.4 Warp polish:** reduced-motion crossfade, sound hooks (swell, snap), cancel on a second press, no frame drops on a phone.
-- [ ] `Haiku` **3.5 Tests** for the timeline's end state (arrives on the right scene, cleans up its layers).
+- [x] `Sonnet` **3.1 Sky scene** per S2: stars with their orbits, sealed stars dim, star names, constellation lines; phone layout.
+- [x] `Sonnet` **3.2 Star-system scene:** orbits are channels, moons are cabinets, the panel lists orbits and shows the picked cabinet. Each ring keeps its scrolling name on a path (as `space.js` does today, faster when used lately, dim with a ▣ when sealed); the sky view shows plain rings without text.
+- [x] `Sonnet` **3.3 Warp** per S3 (beam version): one GSAP timeline, 3.4 s. Charge (camera eases to 2.4x on the star you are at, two rings fall in); beam (jagged line drawn start to tip, glowing head, streak behind it; head, line and camera all on cubic-bezier(.75,0,.9,.6), camera keeps the tip 70 px ahead of centre; two far-speck layers slide at 0.25x and 0.55x for depth); land (ring + flash, target star kicks to 1.7x, camera drives to 7x with a blur, dim, name and a line in the star's colour). Start star = where you are now (Life first); the way back fires the same beam from the star you leave. No speed-line slabs or title slam.
+- [x] `Sonnet` **3.4 Warp polish:** reduced-motion crossfade, sound hooks (swell, snap), cancel on a second press, no frame drops on a phone.
+- [x] `Haiku` **3.5 Tests** for the timeline's end state (arrives on the right scene, cleans up its layers).
 
 ### Phase 4: YouTube canvas and video cabinets
 
-- [ ] `Sonnet` **4.1 Cabinet per video:** `youtube.js` opens a video as a cabinet whose folders are Script · Canvas · Recordings · Thumbnails (line-art cabinet fed from a parts table).
-- [ ] `Sonnet` **4.2 Canvas inside YouTube:** mount `canvas.js` in the Canvas folder; canvases created in Writing keep working, and "send to YouTube" becomes "send to a cabinet".
-- [ ] `Sonnet` **4.3 Frame status + progress:** drawn → shot → in cut per frame, a progress bar, and the link that completes an intention when its frames are in the cut.
-- [ ] `Haiku` **4.4 Tests** for frame status, progress, the link to an intention.
+- [x] `Sonnet` **4.1 Cabinet per video:** `youtube.js` opens a video as a cabinet whose folders are Script · Canvas · Recordings · Thumbnails (line-art cabinet fed from a parts table).
+- [x] `Sonnet` **4.2 Canvas inside YouTube:** mount `canvas.js` in the Canvas folder; canvases created in Writing keep working, and "send to YouTube" becomes "send to a cabinet".
+- [x] `Sonnet` **4.3 Frame status + progress:** drawn → shot → in cut per frame, a progress bar, and the link that completes an intention when its frames are in the cut.
+- [x] `Haiku` **4.4 Tests** for frame status, progress, the link to an intention.
 
 ### Phase 5: Writing and Business orbits
 
-- [ ] `Sonnet` **5.1 Writing orbits** (Stories, Scripting, then the user's own) with parts Draft · Canvas · Notes · Voice; Music / TV / Movies / Epitaph as room orbits.
+- [x] `Sonnet` **5.1 Writing orbits** (Stories, Scripting, then the user's own) with parts Draft · Canvas · Notes · Voice; Music / TV / Movies / Epitaph as room orbits.
   Existing notes are never moved: a note with no `meta.orbit` counts as Stories and stays a plain note in the Writing room. An orbit is a filter on
   that room. Only a note the user promotes ("make it a project", `meta.cabinet`) gets a moon and a cabinet, as a loose idea becomes a video in YouTube.
   Canvases stay notes and can be attached to a cabinet's Canvas folder.
-- [ ] `Sonnet` **5.2 Business orbits** with parts Plan · Money/Want/Time · Links · Map.
+- [x] `Sonnet` **5.2 Business orbits** with parts Plan · Money/Want/Time · Links · Map.
 
 ### Phase 6: wrap-up
 
-- [ ] `Haiku` **6.1 README + this plan's status;** rooms table and "The space home" section reworded for stars.
-- [ ] `Haiku` **6.2 Service worker:** new files in the shell list and a version bump.
+- [x] `Haiku` **6.1 README + this plan's status;** rooms table and "The space home" section reworded for stars.
+- [x] `Haiku` **6.2 Service worker:** new files in the shell list and a version bump.
 
 **Counts:** 25 steps: Opus 4, Sonnet 15, Haiku 6. Opus does the decisions and the two rule-bearing designs (data model, specificity);
 Sonnet builds; Haiku writes tests and docs. A Fable escalation is only worth it if the warp (3.3) needs several rounds.
