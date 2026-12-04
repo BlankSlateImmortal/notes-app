@@ -52,7 +52,11 @@ export const STARS = [
     { id: 'movies', name: 'Movies', kind: KIND.ROOM, href: '#/v/movies', vault: 'movies' },
   ] },
   { id: 'school', name: 'School', num: '05', color: '#aaaaaa', hidden: true, kind: KIND.ROOM, vault: 'school', orbits: [
-    { id: 'school', name: 'School', kind: KIND.ROOM, href: '#/v/school', vault: 'school' },
+    { id: 'school', name: 'Canvas', kind: KIND.ROOM, href: '#/v/school', vault: 'school' },
+    { id: 'unf-grades', name: 'Grades', kind: KIND.ROOM, href: '#/v/unf-grades', vault: 'unf-grades' },
+    { id: 'unf-schedule', name: 'Schedule', kind: KIND.ROOM, href: '#/v/unf-schedule', vault: 'unf-schedule' },
+    { id: 'unf', name: 'Degree Evaluation', kind: KIND.ROOM, href: '#/v/unf', vault: 'unf' },
+    { id: 'unf-edit', name: 'Edit', kind: KIND.ROOM, href: '#/v/unf-edit', vault: 'unf-edit' },
   ] },
 ];
 

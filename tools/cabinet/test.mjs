@@ -523,6 +523,32 @@ scenario('writing: never sealed, not even at the gate, but orbit-tagged work fol
   noErrors('writing lock');
 });
 
+scenario('school: hidden; 5 taps on the sky caption, a code, a flight to it, its room, hidden again once you leave', async () => {
+  await fresh();
+  await settle();
+  check('School is not on the sky', await evalJs(`![...document.querySelectorAll('.sk-star')].some((b) => b.dataset.id === 'school')`));
+  const type = (v) => evalJs(`(()=>{ const i=document.querySelector('.lies-in'); i.value=${JSON.stringify(v)}; i.form.requestSubmit(); })()`);
+  await evalJs(`(async()=>{ const b=document.querySelector('.sk-brand'); for (let i=0;i<5;i++){ b.click(); await new Promise(r=>setTimeout(r,80)); } })()`); await wait(500);
+  check('5 taps on the caption ask to set a code', await evalJs(`!!document.querySelector('.lies-prompt') && /SET A CODE/.test(document.querySelector('.lies-k').textContent)`));
+  await type('made-up-test-code'); await wait(250);
+  check('it asks again to confirm', await evalJs(`/AGAIN/.test(document.querySelector('.lies-k').textContent)`));
+  await type('made-up-test-code');
+  check('School appears and the ship flies to it', await waitFor(`[...document.querySelectorAll('.sk-star')].some((b) => b.dataset.id === 'school') && document.querySelector('.sk').__sk.warping`, 4000));
+  await evalJs(`document.querySelector('.sk').__sk.skip()`);
+  check('it lands in School\'s system', await waitFor(`document.querySelector('.sk').__sk.mode === 'system' && document.querySelector('.sk').__sk.cur === 'school'`, 5000));
+  const stored = await evalJs(`(async()=>{ const s = await import('/js/store.js'); return JSON.stringify(await s.getSetting('lies-lock', null)); })()`);
+  check('only a salted hash is kept, never the code', !stored.includes('made-up-test-code') && /"salt"/.test(stored));
+  check('School has a room orbit for each of its pages', await evalJs(`['CANVAS','GRADES','SCHEDULE','DEGREE EVALUATION','EDIT'].every((n) => [...document.querySelectorAll('.ss-orb b')].some((b) => b.textContent === n))`));
+  await evalJs(`document.querySelector('.ss-open').click()`);
+  check('OPEN goes to School\'s room', await waitFor(`location.hash === '#/v/school' && document.body.dataset.theme === 'grades'`, 6000), await evalJs('location.hash'));
+  await evalJs(`location.hash = '#/'`);
+  await settle(); await wait(600);
+  check('back on the sky, School is hidden again', await evalJs(`![...document.querySelectorAll('.sk-star')].some((b) => b.dataset.id === 'school')`));
+  await evalJs(`location.hash = '#/v/school'`); await wait(900);
+  check('…and its address needs the code again', await evalJs(`location.hash === '#/'`), await evalJs('location.hash'));
+  noErrors('school');
+});
+
 scenario('free roam: no list, every room open, the bar shows the time, END ROAM brings the gate back', async () => {
   await fresh('', { gate: true });
   check('the gate offers FREE ROAM', await waitFor(`!!document.querySelector('[data-act=roam]')`, 6000));

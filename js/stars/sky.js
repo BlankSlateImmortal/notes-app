@@ -449,8 +449,9 @@ export async function mountSky(el, opts = {}) {
     }
   };
   document.addEventListener('keydown', onKey);
-  // Lies: tap the star you are at 5 times for the hidden prompt (js/cabinet/lies.js)
-  const offTaps = onTaps(E.stars, 5, async () => { if (warp) return; if (await liesPrompt()) opts.onUnlock?.(); });
+  // School (hidden): tap the title caption at the top left 5 times for the code prompt (js/cabinet/lies.js). A star can't take the
+  // taps: tapping a star flies to it.
+  const offTaps = onTaps(E.brand, 5, async () => { if (warp) return; if (await liesPrompt()) opts.onUnlock?.(); });
 
   const paintSound = () => { const off = isMuted(); E.sound.textContent = off ? 'SOUND OFF' : 'SOUND ON'; E.sound.setAttribute('aria-pressed', String(!off)); };
   soundLoaded.then(paintSound);
@@ -480,6 +481,8 @@ export async function mountSky(el, opts = {}) {
       E.sync.querySelector('span').textContent = up(text);
     },
     get cur() { return cur; },
+    /** Fly to a star by id (used after the School code is typed). */
+    fly(id) { if (alive && mode === 'sky') fire(id); },
     destroy() {
       alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(sysRaf); ro.disconnect(); offTaps();
       document.removeEventListener('keydown', onKey);

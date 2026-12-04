@@ -158,3 +158,5 @@ body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 .sk.is-diving .ss-panel, .sk.is-diving .sk-top, .sk.is-diving .sk-tools, .sk.is-diving .sk-recent, .sk.is-diving .ss-head { opacity: 0; transition: opacity .4s ease-in; pointer-events: none; }
 .sk.is-diving .ss-moon span { opacity: 0; transition: opacity .3s; }
 .sk.is-diving .ss-core { transition: none; }
+
+.sk-brand { cursor: default; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; padding: 10px 6px; margin: -10px -6px; }
