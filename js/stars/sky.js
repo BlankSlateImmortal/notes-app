@@ -50,7 +50,18 @@ export async function mountSky(el, opts = {}) {
     <div class="sk-edges" aria-label="Other stars"></div>
     <div class="sk-sys" hidden></div>
     <div class="sk-flash" aria-hidden="true"></div>
-    <div class="sk-card" aria-hidden="true"><b></b><span></span></div>
+    <div class="sk-sl" aria-hidden="true"></div>
+    <div class="sk-hud" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><span class="h1"></span><span class="rec">● REC</span><span class="h3"></span><span class="h4">FOLLOW CAM</span></div>
+    <div class="sk-impact" aria-hidden="true"><i class="sk-ring2"></i><span class="sk-sparks"></span></div>
+    <div class="sk-card" aria-hidden="true">
+      <div class="sk-strip" style="--i:0;--from:-105%;--to:105%;top:0"></div><div class="sk-strip" style="--i:1;--from:105%;--to:-105%;top:20%"></div>
+      <div class="sk-strip" style="--i:2;--from:-105%;--to:105%;top:40%"></div><div class="sk-strip" style="--i:3;--from:105%;--to:-105%;top:60%"></div>
+      <div class="sk-strip" style="--i:4;--from:-105%;--to:105%;top:80%"></div>
+      <div class="sk-face"><div class="sk-ht"></div>
+        <svg class="sk-glyph" viewBox="0 0 120 120"><path d="M60 0 C63 47 73 57 120 60 C73 63 63 73 60 120 C57 73 47 63 0 60 C47 57 57 47 60 0 Z"></path></svg>
+        <div class="sk-vg"></div><div class="sk-stk"></div><div class="sk-ttl"></div><div class="sk-cap"></div></div>
+      <div class="sk-bar t"></div><div class="sk-bar b"></div>
+    </div>
     <div class="sk-tag" aria-hidden="true"></div>
     <header class="sk-top"><span class="sk-k sk-brand"></span><button class="sk-sync" type="button" data-act="sync"><i></i><span>SYNC</span></button></header>
     <nav class="sk-tools" aria-label="Tools">
@@ -68,7 +79,7 @@ export async function mountSky(el, opts = {}) {
   const E = {
     root: $('.sk'), shake: $('.sk-shake'), cam: $('.sk-cam'), world: $('.sk-world'), stars: $('.sk-stars'), feeds: $('.sk-feeds'), trail: $('.sk-trail'),
     portal: $('.sk-portal'), ship: $('.sk-ship'), sr: $('.sk-ship .sr'), sp: $('.sk-ship .sp'), edges: $('.sk-edges'), sys: $('.sk-sys'), flash: $('.sk-flash'),
-    card: $('.sk-card'), tag: $('.sk-tag'), brand: $('.sk-brand'), recent: $('.sk-recent'), sync: $('.sk-sync'), sound: $('.sk-sound'), far: $('.sk-far'),
+    card: $('.sk-card'), hud: $('.sk-hud'), sl: $('.sk-sl'), impact: $('.sk-impact'), tag: $('.sk-tag'), brand: $('.sk-brand'), recent: $('.sk-recent'), sync: $('.sk-sync'), sound: $('.sk-sound'), far: $('.sk-far'),
   };
   E.portal.querySelector('.po').style.backgroundImage = `url(${A}portal-open.webp)`;
   E.portal.querySelector('.pl').style.backgroundImage = `url(${A}portal-loop.webp)`;
@@ -190,8 +201,13 @@ export async function mountSky(el, opts = {}) {
     warp = { id, rt, t0: performance.now(), fromSystem, bank: bankCache, dive, shakeDone: false, ended: false };
     E.trail.setAttribute('d', '');
     E.card.style.cssText = `--c:${B_.card[0]};--i:${B_.card[1]}`;
-    E.card.firstElementChild.textContent = B_.name;
-    E.card.lastElementChild.textContent = B_.id === 'life' ? 'THE CORE' : `${B_.orbits} ORBITS`;
+    E.card.querySelector('.sk-ttl').textContent = B_.name;
+    E.card.querySelector('.sk-cap').textContent = B_.id === 'life' ? 'THE CORE' : `${B_.orbits} ORBITS`;
+    E.card.querySelector('.sk-stk').textContent = `ORBITS · ${String(B_.orbits).padStart(2, '0')}`;
+    E.hud.querySelector('.h1').textContent = `ROUTE · ${A_.name} → ${B_.name}`;
+    E.hud.querySelector('.h3').textContent = rt.style;
+    { const e = rt.tans[Math.floor(rt.N * 0.85)]; E.sl.style.transform = `rotate(${(Math.atan2(e.y, e.x) * 180 / Math.PI).toFixed(2)}deg)`; } // speed lines lie along the route's end
+    E.root.style.setProperty('--D', `${WARP_MS}ms`);
     // the start: the camera sits on the star you leave (from inside a star it zooms out to the sky first)
     setCam(A_.cx, A_.cy, 1);
     cancelAnimationFrame(raf);
@@ -206,6 +222,9 @@ export async function mountSky(el, opts = {}) {
     const u = clamp((now - w.t0) / WARP_MS);
     const A_ = defOf(cur), B_ = defOf(w.id), rt = w.rt;
     let cx, cy, z = 1, blur = 0;
+    // the recording frame (on while the beam flies) and the speed lines (peak in the cruise), as in the S3 board
+    E.hud.style.opacity = u < 0.03 ? 0 : u < 0.1 ? (u - 0.03) / 0.07 : u < 0.7 ? 1 : u < 0.72 ? (0.72 - u) / 0.02 : 0;
+    E.sl.style.opacity = u < 0.34 ? 0 : u < 0.48 ? ((u - 0.34) / 0.14) * 0.9 : u < 0.6 ? 0.9 : u < 0.7 ? ((0.7 - u) / 0.1) * 0.9 : 0;
     const zFar = clamp(2.4 - rt.total / 2600, 1.5, 2.4); // a long flight zooms out less (you still see the world pass)
     if (u < PHASE.charge) { // CHARGE: camera eases in on the star you leave; the portal opens; the ship rises out of it
       const k = ss(u / PHASE.charge);
@@ -236,17 +255,14 @@ export async function mountSky(el, opts = {}) {
       E.tag.classList.add('on');
     } else { // LAND: the ship is inside the star; white frame, camera drives in; the card slams in over the star
       const k = (u - PHASE.flightEnd) / (1 - PHASE.flightEnd);
+      if (!w.landed) { w.landed = true; E.root.classList.add('land'); } // the impact ring, sparks and the slit panels run from here (css, in step with --D)
       cx = B_.cx; cy = B_.cy; z = lerp(1.5, 7, easeIn(clamp(k * 1.25))); blur = 6 * ss(k * 1.1);
       E.ship.style.opacity = 0;
       E.trail.style.opacity = clamp(1 - k * 3) * 0.9;
       E.tag.classList.remove('on');
       E.flash.style.opacity = k < 0.12 ? ss(k / 0.12) : clamp(1 - (k - 0.12) / 0.3);
       if (!w.shakeDone && k > 0.02) { w.shakeDone = true; E.shake.classList.remove('hit'); void E.shake.offsetWidth; E.shake.classList.add('hit'); }
-      const c = clamp((k - 0.32) / 0.2);
-      E.card.style.opacity = c > 0 ? 1 : 0;
-      E.card.style.transform = `translateY(${(1 - easeOut(c)) * -100}%)`;
       if (k > 0.5 && !w.entered) { w.entered = true; cur = w.id; mode = 'system'; sel = { o: 0, m: 0 }; buildSystem(); E.root.classList.add('is-system'); }
-      if (k > 0.7) { const s = clamp((k - 0.7) / 0.3); E.card.style.transform = `translateY(${s * 100}%)`; E.card.style.opacity = 1 - s * 0.4; }
     }
     setCam(cx, cy, z, blur);
     if (u >= 1 && !w.ended) { w.ended = true; finish(w); return; }
@@ -254,7 +270,11 @@ export async function mountSky(el, opts = {}) {
   }
   function finish(w) {
     warp = null;
-    E.flash.style.opacity = 0; E.card.style.opacity = 0; E.card.style.transform = ''; E.trail.setAttribute('d', ''); E.portal.style.opacity = 0; E.ship.style.opacity = 0;
+    E.flash.style.opacity = 0; E.hud.style.opacity = 0; E.sl.style.opacity = 0; E.trail.setAttribute('d', '');
+    if (w.landed) { // the same panels slide away over the star's own view
+      E.card.classList.add('out');
+      setTimeout(() => { E.card.classList.remove('out'); E.root.classList.remove('land'); }, 1000);
+    } else E.root.classList.remove('land'); E.portal.style.opacity = 0; E.ship.style.opacity = 0;
     E.root.classList.remove('is-warp');
     E.shake.classList.remove('hit');
     cur = w.id;
@@ -465,6 +485,9 @@ export async function mountSky(el, opts = {}) {
       : '<span class="sk-k">NO NOTES YET · OPEN A STAR, OR + NOTE</span>';
   };
 
+  // the impact sparks and the speed lines (random once per mount)
+  E.impact.querySelector('.sk-sparks').innerHTML = Array.from({ length: 14 }, (_, i) => `<b style="transform:rotate(${(i * 360 / 14 + Math.random() * 14).toFixed(1)}deg)"><i style="width:${(50 + Math.random() * 80).toFixed(0)}px"></i></b>`).join('');
+  E.sl.innerHTML = Array.from({ length: 20 }, () => { const side = Math.random() < 0.5 ? -1 : 1; return `<i style="top:${(side * (70 + Math.random() * 270)).toFixed(0)}px;width:${(180 + Math.random() * 520).toFixed(0)}px;opacity:${(0.35 + Math.random() * 0.6).toFixed(2)};animation-duration:${(0.14 + Math.random() * 0.14).toFixed(2)}s;animation-delay:-${(Math.random() * 0.2).toFixed(2)}s"></i>`; }).join('');
   measure();
   let first = true;
   E.root.__sk = { get cur() { return cur; }, get mode() { return mode; }, fire: (id) => fire(id), enter, leave, pick: pickMoon, get warping() { return !!warp; }, skip };

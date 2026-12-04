@@ -84,12 +84,6 @@ body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 .sk-portal i { position: absolute; left: -120px; top: -120px; width: 240px; height: 240px; background-repeat: no-repeat; opacity: 0; }
 .sk-portal .po { background-size: 2880px 240px; } .sk-portal .pl { background-size: 3840px 240px; } .sk-portal .pc { background-size: 2400px 240px; }
 
-/* the title card: five slit panels' worth of flat colour with the star's name, slid in over the landing */
-.sk-card { position: absolute; inset: 0; z-index: 45; background: var(--c, #f2f2f2); color: var(--i, #050505); opacity: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transform: translateY(-100%);
-  background-image: radial-gradient(rgba(0, 0, 0, .12) 1px, transparent 1.4px); background-size: 7px 7px; box-shadow: inset 0 0 160px rgba(0, 0, 0, .35); }
-.sk-card b { font: 900 clamp(48px, 11vw, 150px)/.9 'Archivo', sans-serif; font-stretch: 125%; letter-spacing: -.02em; text-shadow: 3px 0 #ff2d55aa, -3px 0 #2d7bffaa; }
-.sk-card span { font: 600 13px/1 'JetBrains Mono', monospace; letter-spacing: .3em; }
-
 /* inside a star */
 .sk-sys { position: absolute; inset: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr) 380px; background: radial-gradient(60% 70% at 40% 50%, #101010 0%, #050505 75%); animation: sk-sysin .55s cubic-bezier(.2, .8, .2, 1) both; }
 .sk-sys[hidden] { display: none; }
@@ -179,3 +173,52 @@ body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 }
 @media (max-width: 760px) { .sk-name span, .sk-name em { display: none; } .sk-name b { font-size: 15px; } }
 @media (max-width: 760px) { .ss-txt { display: none; } .ss-g.on .ss-txt { display: block; } } /* a phone: only the picked ring carries its name */
+
+/* ---- the landing, ported from the S3 board: HUD recording frame, speed lines, impact, slit panels, bars, panels sliding away ---- */
+.sk { --D: 3400ms; }
+.sk-sl { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; pointer-events: none; z-index: 44; }
+.sk-sl i { position: absolute; left: 0; height: 1.5px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff); animation: sk-sll .2s linear infinite; }
+@keyframes sk-sll { from { transform: translateX(800px); } to { transform: translateX(-1000px); } }
+.sk-hud { position: absolute; inset: 0 0 56px 0; opacity: 0; pointer-events: none; z-index: 46; }
+.sk-hud i { position: absolute; width: 34px; height: 34px; border: 2px solid #f2f2f2; }
+.sk-hud .tl { left: 22px; top: 22px; border-right: 0; border-bottom: 0; } .sk-hud .tr { right: 22px; top: 22px; border-left: 0; border-bottom: 0; }
+.sk-hud .bl { left: 22px; bottom: 22px; border-right: 0; border-top: 0; } .sk-hud .br { right: 22px; bottom: 22px; border-left: 0; border-top: 0; }
+.sk-hud span { position: absolute; font: 400 10px/1 'JetBrains Mono', monospace; letter-spacing: .2em; color: #f2f2f2; white-space: nowrap; }
+.sk-hud .h1 { left: 70px; top: 30px; } .sk-hud .rec { right: 70px; top: 30px; animation: sk-blink .6s step-end infinite; } .sk-hud .h3 { left: 70px; bottom: 30px; } .sk-hud .h4 { right: 70px; bottom: 30px; }
+@keyframes sk-blink { 50% { opacity: 0; } }
+.sk-impact { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 47; }
+.sk-ring2 { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border: 1.5px solid #fff; border-radius: 50%; opacity: 0; }
+.sk-sparks b { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.sk-sparks i { position: absolute; left: 0; top: -1px; height: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0)); opacity: 0; }
+.sk.land .sk-ring2 { animation: sk-ring2 calc(var(--D) * .28) cubic-bezier(.1, .7, .2, 1) both; }
+@keyframes sk-ring2 { 0% { transform: scale(.3); opacity: .95; } 100% { transform: scale(8); opacity: 0; } }
+.sk.land .sk-sparks i { animation: sk-spark calc(var(--D) * .22) cubic-bezier(.1, .7, .2, 1) both; }
+@keyframes sk-spark { 0% { opacity: 1; transform: translateX(18px) scaleX(.1); } 100% { opacity: 0; transform: translateX(150px) scaleX(1); } }
+.sk-card { position: absolute; inset: 0 0 0 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 1; background: none; display: block; transform: none; box-shadow: none; }
+.sk-strip { position: absolute; left: 0; width: 100%; height: 20.2%; background: var(--c, #f2f2f2); transform: translateX(var(--from)); }
+.sk.land .sk-strip { animation: sk-sin calc(var(--D) * .09) cubic-bezier(.2, .8, .2, 1) calc(var(--D) * (.02 + var(--i) * .012)) both; }
+@keyframes sk-sin { from { transform: translateX(var(--from)); } to { transform: translateX(0); } }
+.sk-face { position: absolute; inset: 0; opacity: 0; color: var(--i, #050505); }
+.sk.land .sk-face { animation: sk-facein calc(var(--D) * .02) linear calc(var(--D) * .10) forwards; }
+@keyframes sk-facein { to { opacity: 1; } }
+.sk-ht { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(0, 0, 0, .2) 1.2px, transparent 1.6px); background-size: 7px 7px; }
+.sk-vg { position: absolute; inset: 0; box-shadow: inset 0 0 190px rgba(0, 0, 0, .6); }
+.sk-glyph { position: absolute; right: -120px; top: 50%; width: min(560px, 90vw); height: min(560px, 90vw); margin-top: calc(min(560px, 90vw) / -2); fill: rgba(0, 0, 0, .26); transform: rotate(12deg); }
+.sk-ttl { position: absolute; left: 0; width: 100%; top: 50%; margin-top: -76px; text-align: center; font: 900 clamp(40px, 10vw, 128px)/1 'Unbounded', 'Archivo', sans-serif; letter-spacing: -.02em; color: var(--i, #050505); text-shadow: 5px 0 0 rgba(0, 220, 255, .55), -5px 0 0 rgba(255, 40, 90, .55); }
+.sk.land .sk-ttl { animation: sk-title calc(var(--D) * .14) cubic-bezier(.2, .8, .2, 1) calc(var(--D) * .10) both; }
+@keyframes sk-title { from { transform: scale(1.14) skewX(-6deg); letter-spacing: .06em; opacity: 0; } to { transform: none; opacity: 1; } }
+.sk-stk { position: absolute; left: 46px; top: 50px; writing-mode: vertical-rl; font: 600 13px/1 'JetBrains Mono', monospace; letter-spacing: .7em; color: var(--i, #050505); }
+.sk-cap { position: absolute; left: 0; width: 100%; top: 50%; margin-top: 84px; text-align: center; font: 600 14px/1 'JetBrains Mono', monospace; letter-spacing: .3em; color: var(--i, #050505); }
+.sk-bar { position: absolute; left: 0; width: 100%; height: 46px; background: #050505; }
+.sk-bar.t { top: 0; transform: translateY(-100%); } .sk-bar.b { bottom: 0; transform: translateY(100%); }
+.sk.land .sk-bar.t { animation: sk-bar-t calc(var(--D) * .06) ease-out calc(var(--D) * .06) forwards; }
+.sk.land .sk-bar.b { animation: sk-bar-b calc(var(--D) * .06) ease-out calc(var(--D) * .06) forwards; }
+@keyframes sk-bar-t { to { transform: none; } } @keyframes sk-bar-b { to { transform: none; } }
+/* after landing: the same panels slide away over the star's own view */
+.sk.land .sk-card.out .sk-strip { animation: sk-sout .5s cubic-bezier(.6, 0, .9, .4) calc(var(--i) * .05s) forwards; transform: none; }
+@keyframes sk-sout { from { transform: translateX(0); } to { transform: translateX(var(--to)); } }
+.sk.land .sk-card.out .sk-face, .sk.land .sk-card.out .sk-bar { animation: sk-fade .25s ease-out forwards; opacity: 1; transform: none; }
+.sk.land .sk-card.out .sk-ttl { animation: none; }
+@keyframes sk-fade { to { opacity: 0; } }
+@media (max-width: 760px) { .sk-hud .h3, .sk-hud .h4 { display: none; } .sk-hud .h1 { left: 56px; font-size: 9px; } .sk-hud .rec { right: 56px; } .sk-stk { left: 22px; top: 30px; } .sk-bar { height: 34px; } }
+@media (prefers-reduced-motion: reduce) { .sk-hud, .sk-sl, .sk-impact, .sk-card { display: none; } }

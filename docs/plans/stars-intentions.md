@@ -239,3 +239,12 @@ Rebuilt the launch portal from online references (Stargate Atlantis gate: heavy 
 - Horizon: two 4D Voronoi caustic layers drifting against each other, outward ripples, hot core, rim glow, lightning arcs. Opens from a point of light and drains back on close (flash capped so the pattern stays visible).
 - Same sheet format as v1 (12/16/10 frames, 384 px, shown at 240 px) so StarsSky only swapped the three blob ids.
 - Source: tools/beam-render/portal/portal.py (v2); v1 kept in portal/v1/.
+
+
+## Update 2026-12-04 (landing ported from the S3 board)
+
+The real warp's landing had one flat card sliding down. It now has the board's layers (`js/stars/sky.js` frame(), `css/stars.css`): a HUD recording
+frame while the ship flies, speed lines that peak in the cruise (along the end of the route), the impact ring and 14 sparks, five slit panels that slam in from
+alternating sides over the white frame, the face (halftone, glyph, vignette, vertical `ORBITS · nn`, huge title with RGB fringe, caption), letterbox bars, then the
+panels slide away over the star's own view. Timings are fractions of one `--D` (3.4 s) like the board. Reduced motion hides all of it. The title font is
+Unbounded 900 from the same Google Fonts link (Archivo until it loads).

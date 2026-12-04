@@ -613,7 +613,7 @@ scenario('sky: stars, warp, a star\'s system, items and their cabinets', async (
   check('a warp starts', await waitFor(`${sk}.warping`, 1500));
   await wait(900);
   check('a second press skips it and lands in the star\'s system', await evalJs(`(${sk}.skip(), true)`) && await waitFor(`${sk}.mode === 'system' && ${sk}.cur === 'youtube'`, 4000), await evalJs(`${sk}.mode + ' ' + ${sk}.cur`));
-  check('each orbit ring has its name scrolling round it', await evalJs(`[...document.querySelectorAll('.ss-tp')].length === 3 && [...document.querySelectorAll('.ss-tp')].every((t) => /YOUTUBE/.test(t.textContent))`));
+  check('each orbit ring has its name scrolling round it', await waitFor(`[...document.querySelectorAll('.ss-tp')].length === 3 && [...document.querySelectorAll('.ss-tp')].every((t) => /YOUTUBE/.test(t.textContent))`, 3000));
   check('the system lists YouTube\'s orbits', await evalJs(`/SCRIBBLES/i.test(document.querySelector('.sk').textContent) && /ANOVELTY/i.test(document.querySelector('.sk').textContent)`));
   const id = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const n = await s.createNote('youtube', { title: 'The door gag', meta: { stage: 'script', channel: 'Scribbles' } }); return n.id; })()`);
   await evalJs(`location.hash = '#/m/youtube/${id}'`);
