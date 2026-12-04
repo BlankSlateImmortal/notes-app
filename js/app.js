@@ -6,6 +6,7 @@ import * as spotify from './spotify.js';
 import { toast, THEME_COLOR, ZOOMED_KEY } from './ui.js';
 import { cabinetIdOf, isHidden } from './cabinet/orbit.js';
 import * as lies from './cabinet/lies.js';
+import * as lock from './intent/lock.js';
 
 export const APP_NAME = 'Vaults';
 
@@ -32,6 +33,7 @@ async function inLies(parts) {
   return !!v && isHidden(cabinetIdOf(v));
 }
 let inRoom = null; // { id, theme } of the vault room on screen, if any
+let overlay = null; // the intentions gate or the sealed screen, when one is up
 let routing = Promise.resolve();
 
 async function route() {
@@ -55,6 +57,22 @@ async function route() {
       zoomed = null;
     }
   } else lies.close();
+  // The intentions lock (js/intent/lock.js): no session yet shows the gate; a room the list does not touch shows the sealed screen.
+  if (overlay) { overlay(); overlay = null; }
+  const verdict = await lock.guard(parts);
+  if (verdict.redirect) { history.replaceState(history.state, '', verdict.redirect); parts = verdict.redirect.replace(/^#\/?/, '').split('/').filter(Boolean); toDrawer = !(parts[0] === 'v' && parts[1]); }
+  if (!verdict.ok) {
+    if (cleanup) { await cleanup(); cleanup = null; }
+    document.getElementById('app').innerHTML = '';
+    document.body.dataset.theme = 'drawer';
+    document.querySelector('meta[name="theme-color"]').content = '#050505';
+    inRoom = null;
+    const ig = await import('./intent/gate.js');
+    overlay = verdict.why === 'gate'
+      ? await ig.mountGate()
+      : await ig.mountSealed(verdict, { onOpen: go, onBack: () => { location.hash = '#/'; } });
+    return;
+  }
   if (toDrawer && inRoom && zoomed && zoomed.id === inRoom.id && !window.__vaultsVeil
     && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     const veil = document.createElement('div');
@@ -130,6 +148,10 @@ async function start() {
   // Coming back from the Spotify sign-in page?
   const signIn = await spotify.finishSignIn().catch(() => ({ ok: false }));
   window.addEventListener('hashchange', go);
+  // a session started or ran out: show the sky (or the gate with its review) again
+  window.addEventListener('intent:began', go);
+  window.addEventListener('intent:ended', go);
+  import('./intent/hud.js').then((m) => m.mountHud()).catch((e) => console.error('hud', e));
   go();
   if (signIn && !signIn.ok) toast('Spotify sign-in did not finish. Try again.');
   if (signIn?.ok && signIn.pendingPlaylistId) {

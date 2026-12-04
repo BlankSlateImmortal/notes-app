@@ -139,7 +139,7 @@ export function isVaultOpen(session, vault, now = Date.now()) {
 
 /** Is a note visible (search, Recent)? Quick notes with no home land in the Inbox, which is always visible. */
 export function isNoteVisible(session, note, vault, now = Date.now()) {
-  if (!vault) return true; // an inbox note
+  if (!vault || note?.meta?.inbox) return true; // a quick note: it lands in the Inbox, which is always visible
   const star = starOfVault(vault);
   if (star === 'life') return true;
   const s = starById(star);
@@ -174,5 +174,5 @@ export function leftLabel(ms) {
 
 /** The orbit picker's keys, from the sky (stars with open sealed state not needed): every non-hidden, non-Life orbit. */
 export function pickable(sky) {
-  return sky.filter((s) => !s.hidden && s.id !== 'life').flatMap((s) => s.orbits.map((o) => ({ key: keyOf(s.id, o.id), star: s.id, orbit: o.id, label: `${s.name} · ${o.name}` })));
+  return sky.filter((s) => !s.hidden && s.id !== 'life').flatMap((s) => s.orbits.map((o) => ({ key: keyOf(s.id, o.id), star: s.id, orbit: o.id, name: o.name, label: `${s.name} · ${o.name}` })));
 }

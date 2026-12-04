@@ -133,6 +133,7 @@ test('rooms and notes follow the lock; quick notes land in the always-open Inbox
   assert.ok(!isNoteVisible(s, { meta: { channel: 'Anovelty' } }, yt, T0)); // sealed orbit inside an open star
   assert.ok(!isNoteVisible(s, { meta: {} }, hob, T0));
   assert.ok(isNoteVisible(s, { meta: {} }, null, T0)); // inbox
+  assert.ok(isNoteVisible(s, { meta: { inbox: true } }, hob, T0)); // a quick note made while its vault is sealed
 });
 
 test('the HUD helpers', () => {
