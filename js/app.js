@@ -143,6 +143,8 @@ async function start() {
   const signIn = await spotify.finishSignIn().catch(() => ({ ok: false }));
   window.addEventListener('hashchange', go);
   import('./goals-bar.js').then((m) => m.mountGoals()).catch((e) => console.error('goals', e));
+  import('./stopwatch-bar.js').then((m) => m.mountStopwatch()).catch((e) => console.error('stopwatch', e));
+  import('./timer-run.js').then((m) => m.startAutoTiming()).catch((e) => console.error('timing', e));
   go();
   if (signIn && !signIn.ok) toast('Spotify sign-in did not finish. Try again.');
   if (signIn?.ok && signIn.pendingPlaylistId) {

@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v66';
+const VERSION = 'v67';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -121,6 +121,25 @@ const SHELL = [
   './js/sync-panel.js',
   './js/unf-dashboard.js',
   './js/unf-terms.js',
+  './m/',
+  './m/index.html',
+  './m/manifest.webmanifest',
+  './m/app.js',
+  './m/today.js',
+  './m/timer.js',
+  './m/voice.js',
+  './m/stats.js',
+  './css/phone.css',
+  './css/timer.css',
+  './js/events.js',
+  './js/timing.js',
+  './js/quests.js',
+  './js/event-store.js',
+  './js/events-sync.js',
+  './js/watch-run.js',
+  './js/timer-run.js',
+  './js/stopwatch-bar.js',
+  './js/sync-kv.js',
 ];
 
 self.addEventListener('install', (e) => {

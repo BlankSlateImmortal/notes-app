@@ -1,7 +1,7 @@
 // Thin promise wrapper around IndexedDB. Everything the app keeps lives here,
 // on the device, so the app works with no connection.
 const DB_NAME = 'vaults-app';
-const VERSION = 1;
+const VERSION = 2; // 2: the event log (js/events.js). A new store only: nothing existing is touched.
 let dbp = null;
 
 export function open() {
@@ -10,13 +10,15 @@ export function open() {
     const r = indexedDB.open(DB_NAME, VERSION);
     r.onupgradeneeded = () => {
       const d = r.result;
-      d.createObjectStore('notes', { keyPath: 'id' }).createIndex('vaultId', 'vaultId');
-      d.createObjectStore('blobs', { keyPath: 'id' }).createIndex('noteId', 'noteId');
-      d.createObjectStore('vaults', { keyPath: 'id' });
-      d.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
-      d.createObjectStore('meta', { keyPath: 'key' });
+      const has = (n) => d.objectStoreNames.contains(n);
+      if (!has('notes')) d.createObjectStore('notes', { keyPath: 'id' }).createIndex('vaultId', 'vaultId');
+      if (!has('blobs')) d.createObjectStore('blobs', { keyPath: 'id' }).createIndex('noteId', 'noteId');
+      if (!has('vaults')) d.createObjectStore('vaults', { keyPath: 'id' });
+      if (!has('outbox')) d.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
+      if (!has('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+      if (!has('events')) d.createObjectStore('events', { keyPath: 'id' }).createIndex('at', 'at');
     };
-    r.onsuccess = () => resolve(r.result);
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; resolve(r.result); }; // another tab upgrading: step aside
     r.onerror = () => reject(r.error);
   });
   return dbp;

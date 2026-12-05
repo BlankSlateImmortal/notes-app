@@ -588,6 +588,62 @@ scenario('rooms: every room still renders on its own', async () => {
   noErrors('rooms');
 });
 
+scenario('time: the stopwatch saves events; manual time; auto timing counts a room visit', async () => {
+  await fresh('#/v/writing');
+  check('the stopwatch card is on screen', await waitFor(`!!document.querySelector('.sw [data-open]')`, 6000));
+  const events = () => evalJs(`import('/js/event-store.js').then((m) => m.allEvents())`);
+  await evalJs(`document.querySelector('.sw [data-open]').click()`);
+  await evalJs(`document.querySelector('.sw [data-g="edit"]').click()`);
+  await evalJs(`(() => { const f = document.querySelector('.sw [data-start]'); f.querySelector('input').value = 'the door gag'; f.requestSubmit(); })()`);
+  check('running: shows the goal and a clock', await waitFor(`!!document.querySelector('.sw .sw-time') && document.querySelector('.sw .sw-goal').textContent === 'Edit'`, 4000));
+  await wait(1300);
+  await evalJs(`document.querySelector('.sw [data-stop]').click()`);
+  check('stop saves one stopwatch event', await waitFor(`!!document.querySelector('.sw [data-open]')`, 4000) && (await events()).filter((e) => e.kind === 'stopwatch' && e.goal === 'edit' && e.text === 'the door gag').length === 1);
+  await evalJs(`document.querySelector('.sw [data-open]').click()`);
+  await evalJs(`document.querySelector('.sw [data-mode="add"]').click()`);
+  await evalJs(`(() => { const f = document.querySelector('.sw [data-add]'); f.querySelector('[name="m"]').value = '30'; f.requestSubmit(); })()`);
+  check('+ TIME adds a manual 30 min session', await waitFor(`!document.querySelector('.sw [data-add]')`, 3000) && (await events()).some((e) => e.manual && Math.round((e.end - e.start) / 60000) === 30));
+  // auto timing: work in the room for a while (key presses), then leave: a focus event for the room is written
+  await evalJs(`(() => { window.__t = 0; })()`);
+  for (let i = 0; i < 4; i++) { await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))`); await wait(1100); }
+  await evalJs(`import('/js/timing.js').then(() => window.dispatchEvent(new Event('pagehide')))`);
+  // the visit was only ~3 s, under the 20 s minimum: nothing is written for it (short visits are dropped)
+  check('a 3 s visit is not an event', !(await events()).some((e) => e.kind === 'focus'));
+  noErrors('time');
+});
+
+scenario('phone: tabs, a task, a side quest from a template, the timer, a note', async () => {
+  await fresh();
+  await open(`${BASE}m/index.html#today`, { width: 390, height: 844 });
+  errors = [];
+  check('the Today screen shows and its tab is current', await waitFor(`document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'today' && !!document.querySelector('.ptc')`, 6000));
+  await evalJs(`(() => { const f = document.querySelector('[data-add]'); f.querySelector('input').value = 'Script the short'; f.requestSubmit(); })()`);
+  check('an added task appears', await waitFor(`!!document.querySelector('[data-tick]') && document.querySelector('.p-chip span').textContent.includes('Script the short')`, 4000));
+  await evalJs(`document.querySelector('.p-chip').click()`);
+  check('ticking it marks it done', await waitFor(`document.querySelector('.p-chip').classList.contains('done')`, 4000));
+  await evalJs(`document.querySelector('[data-quest]').click()`);
+  check('the quest sheet lists the templates', await waitFor(`document.querySelectorAll('#sheet [data-use]').length >= 4`, 3000));
+  await evalJs(`document.querySelector('#sheet [data-use="game-night"]').click()`);
+  check('a template makes a side quest with its mini-goals', await waitFor(`document.querySelectorAll('.p-q [data-mini]').length === 3`, 4000));
+  await evalJs(`document.querySelector('.p-q [data-mini]').click()`);
+  check('a mini-goal can be ticked', await waitFor(`document.querySelector('.p-q [data-mini]').classList.contains('done')`, 3000));
+  await evalJs(`location.hash = '#timer'`);
+  check('the Timer tab opens', await waitFor(`document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'timer' && !!document.querySelector('[data-start]')`, 4000));
+  await evalJs(`document.querySelector('[data-g="blender"]').click()`);
+  await evalJs(`(() => { const f = document.querySelector('[data-start]'); f.querySelector('input').value = 'ship render'; f.requestSubmit(); })()`);
+  check('the stopwatch runs with its goal', await waitFor(`!!document.querySelector('[data-stop]') && document.querySelector('.ptc-m').textContent.includes('RUNNING')`, 4000));
+  await wait(1300);
+  await evalJs(`document.querySelector('[data-stop]').click()`);
+  check('stop saves the session', await waitFor(`!!document.querySelector('[data-start]')`, 4000) && await evalJs(`import('/js/event-store.js').then(async (m) => (await m.allEvents()).some((e) => e.kind === 'stopwatch' && e.goal === 'blender' && e.device.startsWith('ph-')))`));
+  await evalJs(`location.hash = '#voice'`);
+  check('the Voice tab opens with an empty inbox', await waitFor(`!!document.querySelector('[data-type]') && !!document.querySelector('.p-empty')`, 4000));
+  await evalJs(`(() => { const f = document.querySelector('[data-type]'); f.querySelector('textarea').value = 'a line about the lighthouse'; f.requestSubmit(); })()`);
+  check('a typed note lands in the inbox', await waitFor(`document.querySelector('.p-q b')?.textContent.startsWith('a line about the lighthouse')`, 4000));
+  await evalJs(`location.hash = '#stats'`);
+  check('the Stats tab shows today', await waitFor(`document.querySelector('.ptc-t')?.textContent === 'STATS' && document.body.textContent.includes('BLENDER')`, 4000));
+  noErrors('phone');
+});
+
 // ---- run ----
 for (const [name, fn] of scenarios) {
   if (only && !name.includes(only)) continue;

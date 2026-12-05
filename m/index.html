@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vaults · Phone</title>
+<meta name="theme-color" content="#050505">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Unbounded:wght@900&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../css/phone.css">
+</head>
+<body>
+<main id="screen" aria-live="polite"></main>
+<div class="p-sync" id="p-sync" role="status"></div>
+<nav class="p-tabs" aria-label="Phone sections">
+  <a href="#today" data-tab="today">TODAY</a>
+  <a href="#timer" data-tab="timer">TIMER</a>
+  <a href="#voice" data-tab="voice">VOICE</a>
+  <a href="#stats" data-tab="stats">STATS</a>
+</nav>
+<div id="sheet" class="p-sheet" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

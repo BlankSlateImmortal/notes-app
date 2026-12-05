@@ -53,6 +53,7 @@ export function autoSync() {
       const s = await syncAll({ onProgress });
       if (s.status === 'synced') { // Life travels in its own file (js/life/sync.js); a problem there never fails the notes
         try { const m = await import('./life/sync.js'); s.life = await m.syncLifeNow(); } catch (e) { s.lifeError = e.message; }
+        try { const m = await import('./events-sync.js'); s.events = await m.syncEventsNow(); } catch (e) { s.eventsError = e.message; } // time + phone events, own files
       }
       return s;
     },

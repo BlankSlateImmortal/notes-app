@@ -1,0 +1,19 @@
+/* The laptop stopwatch card (js/stopwatch-bar.js): sits just above the goals bar, bottom right. Same black, hairline, mono as the bar. */
+.sw { position: fixed; z-index: 299; right: 16px; bottom: 56px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; max-width: min(560px, calc(100vw - 32px));
+  padding: 8px 10px; background: #050505; border: 1px solid #3a3a3a; color: #f2f2f2; font: 400 11px/1 'JetBrains Mono', monospace; letter-spacing: .12em; }
+.sw:has(.sw-dot) { flex-direction: row; align-items: center; gap: 10px; }
+.sw-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; width: 100%; }
+.sw-k, .sw-line { color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.sw-goal { font-weight: 600; }
+.sw-time { font: 600 14px/1 'JetBrains Mono', monospace; letter-spacing: .08em; min-width: 5ch; text-align: right; }
+.sw-dot { width: 8px; height: 8px; border-radius: 50%; background: #e3102b; animation: sw-blink 1.2s step-end infinite; }
+@keyframes sw-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .sw-dot { animation: none; } }
+.sw-btn, .sw-chip { min-height: 36px; padding: 0 12px; border: 1px solid #f2f2f2; background: transparent; color: #f2f2f2; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; cursor: pointer; }
+.sw-chip { border-color: #5c5c5c; color: #d0d0d0; }
+.sw-chip[aria-pressed="true"], .sw-btn.main { background: #f2f2f2; color: #050505; border-color: #f2f2f2; }
+.sw-btn:hover { background: #f2f2f2; color: #050505; }
+.sw-btn:focus-visible, .sw-chip:focus-visible, .sw-in:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.sw-in { flex: 1; min-width: 120px; min-height: 36px; padding: 0 10px; border: 1px solid #5c5c5c; background: #0c0c0c; color: #f2f2f2; font: 400 12px/1 'JetBrains Mono', monospace; letter-spacing: .04em; }
+.sw-min { flex: none; min-width: 0; width: 96px; }
+@media (max-width: 760px) { .sw { right: 8px; left: 8px; max-width: none; } }

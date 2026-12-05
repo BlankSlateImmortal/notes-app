@@ -45,6 +45,13 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 | Music · Studio | dark recording session | your own songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer; demos also play on the turntable |
 | Life (the core orbit) | Glass CRT, white / amber / green phosphor | the Daily Log + Life Plan tracker as 22 teletext pages: Food, Workout, Money, Action (with the laptop helper's tracked sessions on P407); a prompt for pages and entries (`meal oats 520 32`, `weight 180`, `spent 42 on software`); Action reads script time, stages, titles and thumbnails from the YouTube room |
 
+## Time and the phone (Section 2)
+
+- **Event log** (`js/events.js`): an append-only list of small facts (auto-timed visits, stopwatch sessions, tasks, notes). Nothing is edited or deleted, so two devices merge by union and never clash. It is kept in IndexedDB (database version 2, a new store only) and travels in one private file per month, `events-YYYY-MM.json`, in the data repo (`js/events-sync.js`, same engine as Life).
+- **Auto timing** (`js/timer-run.js`, `js/timing.js`): key presses, taps and scrolls inside a room count as working there. A gap over 5 minutes is idle and is not counted; visits under 20 seconds are dropped; the sky and cabinets are not timed.
+- **Stopwatch** (`js/stopwatch-bar.js`): the card above the goals bar. Pick Script / Edit / Blender / Post / Other, add a line, start. `+ TIME` adds minutes you forgot. A stopwatch session replaces the auto-timed minutes it overlaps in day totals.
+- **Phone app** (`m/`, install from `.../m/`): TODAY (tasks, side quests from editable templates with mini-goals), TIMER (the same stopwatch), VOICE (typed or recorded notes with live text where the browser has speech recognition, into an untagged inbox), STATS (time by kind of work and by room). It shares the on-device database and sync with the main app; connect the private repo once in the main app (School > Edit > Sync & files) and the phone uses it.
+
 ## The sky (stars, orbits, moons)
 
 The home is a night sky, black and white (`js/stars/`). Each **star** is a part of your life: **Life** at the
@@ -89,7 +96,7 @@ lines. Point at a folder and a selector frames its tab; click to take it half ou
   works with no connection after one online visit.
 - **GPA tests:** `node --test tests/unf-gpa.test.mjs` checks the School GPA math (made-up data).
 - **Laptop tracker:** `tools/tracker/` records YouTube-folder work and focused Blender time as sessions in the private data repo; setup, install and uninstall are in `tools/tracker/README.md`.
-- **Unit tests:** `node --test tests/*.test.mjs` (stars, goals, routes, canvas frames, GPA; made-up data).
+- **Unit tests:** `node --test tests/*.test.mjs` (stars, goals, routes, canvas frames, GPA, events and time; made-up data).
 - **Tests:** `node tools/cabinet/test.mjs` runs the headless checks (needs `chromium` and
   Node 22 or later). Add `keyboard` or another word after it to run only matching checks.
 
