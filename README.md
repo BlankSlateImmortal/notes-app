@@ -48,7 +48,7 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 ## The sky (stars, orbits, moons)
 
 The home is a night sky, black and white (`js/stars/`). Each **star** is a part of your life: **Life** at the
-centre (never sealed), then **YouTube**, **Writing**, **Business** and **Hobbies**. A star's **orbits** are the
+centre, then **YouTube**, **Writing**, **Business** and **Hobbies**. A star's **orbits** are the
 channels or kinds of work in it (YouTube: Scribbles, Anovelty, LostInThoughtMindAdrift; Writing: Stories, Scripting,
 Epitaph; Business: Operations, Clients, Money; Hobbies: Fitness, Music, TV shows, Movies). A **moon** is one item on an
 orbit: a video, or a Writing or Business note you made a **project**. A moon opens a **cabinet** of four parts
@@ -62,27 +62,15 @@ charge, flight, landing (a second press or Escape skips it). Inside a star, pick
 OPEN. `+ ITEM` makes a video or project on the orbit, `+ ORBIT` adds your own, SEARCH, + NOTE, SOUND and the SYNC tag are
 at the top. Over an open Writing or Business note a bar sets its orbit and the PROJECT switch.
 
-### Intentions (the lock)
+### Today's goals (no lock)
 
-Every session starts at a gate: **3 to 5 intentions**, each a specific line (6 words or more, an action or a number,
-no "work on" or "some"), the orbit it belongs to, and a window (within 1, 2, 3 or 6 hours, or a clock time). Only the
-orbits your list names are open; everything else is **sealed** (dim on the sky, its rooms show a sealed screen, its
-notes are left out of search and Recent). **Break the seal** logs a skip on today's review and opens after 60 seconds.
-Life is always open, and a quick note made while its room is sealed lands in an always-visible Inbox. A bar along the
-bottom shows time left and ticks each intention off; a canvas can be linked at the gate and the intention is done when
-every frame on it is **IN CUT** (frames go drawn, shot, in cut). When every intention is done or out of time, a review
-shows done, missed, hours and skips. The lock is self-discipline on a static site, not security: clearing browser
-storage clears it. It is per device and never synced.
-
-**Your Writing is never sealed:** the Writing room, and every note not put on an orbit, opens even with the gate up or a
-list that skips it. Only a note you put on an orbit (or make a project) follows the list. The gate has a READ YOUR WRITING
-link. (`readable: true` on the Writing star in `js/stars/model.js`.)
-
-**Free roam** (the dashed button at the gate) skips the list: nothing is sealed, there is no clock, and the bar just counts
-the time until you press END ROAM, which brings the gate back. Only the hours are kept for the review.
+Nothing is sealed. Every star, orbit and room is always open. A quiet bar along the bottom keeps **today's goals** in view:
+one plain line each (up to 8), tap to tick, × to drop, **+ GOAL** to add. A new day starts empty and the old list is kept
+in the device history. Goals are per device for now (`js/goals.js`, `js/goals-bar.js`). The earlier intentions lock (gate,
+sealed screens, break-the-seal, free roam) was removed in slice 1; the tag `slice-0` still has it.
 
 **Checklist** (✓ TASKS on the sky): a plain list for things away from the computer (clean the car, rake leaves). Add a task, tick it
-by hand, double-click to reword, delete it; done ones can be shown and cleared. It is never sealed by the lock, and it is a Life
+by hand, double-click to reword, delete it; done ones can be shown and cleared. It is a Life
 collection (`js/life/tasks.js`), so it syncs with the rest of Life. On a phone the tool row is icons, with ORBIT and SOUND behind ⋯.
 
 Inside a moon's cabinet (`js/cabinet/lineart.js`, address `#/m/<star>/<id>`) the cabinet is drawn in white
@@ -101,7 +89,7 @@ lines. Point at a folder and a selector frames its tab; click to take it half ou
   works with no connection after one online visit.
 - **GPA tests:** `node --test tests/unf-gpa.test.mjs` checks the School GPA math (made-up data).
 - **Laptop tracker:** `tools/tracker/` records YouTube-folder work and focused Blender time as sessions in the private data repo; setup, install and uninstall are in `tools/tracker/README.md`.
-- **Unit tests:** `node --test tests/*.test.mjs` (stars, intentions, routes, canvas frames, GPA; made-up data).
+- **Unit tests:** `node --test tests/*.test.mjs` (stars, goals, routes, canvas frames, GPA; made-up data).
 - **Tests:** `node tools/cabinet/test.mjs` runs the headless checks (needs `chromium` and
   Node 22 or later). Add `keyboard` or another word after it to run only matching checks.
 

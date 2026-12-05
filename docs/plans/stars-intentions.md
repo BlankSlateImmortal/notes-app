@@ -248,3 +248,9 @@ frame while the ship flies, speed lines that peak in the cruise (along the end o
 alternating sides over the white frame, the face (halftone, glyph, vignette, vertical `ORBITS · nn`, huge title with RGB fringe, caption), letterbox bars, then the
 panels slide away over the star's own view. Timings are fractions of one `--D` (3.4 s) like the board. Reduced motion hides all of it. The title font is
 Unbounded 900 from the same Google Fonts link (Archivo until it loads).
+
+
+## Update 2026-12-04 (slice 1)
+
+The intentions lock described above (gate, sealing, break-the-seal, free roam, linked canvases) was removed. Today's goals are a free-text list in a
+quiet bar (`js/goals.js`, `js/goals-bar.js`). The tag `slice-0` still has the lock.

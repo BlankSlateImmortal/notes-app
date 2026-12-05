@@ -2,8 +2,6 @@
 import { listVaults, allNotes, getSetting, setSetting, openedTimes, pendingCount, bus } from '../store.js';
 import { buildSky } from './model.js';
 import { isOpen as liesOpen } from '../cabinet/lies.js';
-import { isOrbitOpen, isStarOpen } from '../intent/model.js';
-import { currentSession } from '../intent/store.js';
 
 /** Newest entry per Life channel (device settings, js/life/data.js), so Life's moons glow like the rest. */
 async function lifeActivity(noteTimes) {
@@ -24,23 +22,20 @@ export async function addCustomOrbit(starId, name) {
   return n;
 }
 
-/** The sky plus the live open/sealed answer from today's session, the pending sync count and the notes (for Recent and search). */
+/** The sky, the pending sync count and the notes (for Recent and search). */
 export async function loadSky() {
-  const [vaults, notes, openedAt, custom, session, pending] = await Promise.all([listVaults(), allNotes(), openedTimes(), customOrbits(), currentSession(), pendingCount()]);
+  const [vaults, notes, openedAt, custom, pending] = await Promise.all([listVaults(), allNotes(), openedTimes(), customOrbits(), pendingCount()]);
   const noteTimes = {};
   notes.forEach((n) => { noteTimes[n.vaultId] = Math.max(noteTimes[n.vaultId] || 0, n.updatedAt || 0); });
   const showHidden = liesOpen();
   const sky = buildSky({ vaults, notes, openedAt, showHidden, customOrbits: custom, lifeLast: await lifeActivity(noteTimes) });
-  // School is governed by its own code (lies.js), not by intentions; Life is always open
-  const isOpen = (starId, orbitId) => starId === 'school' || (orbitId ? isOrbitOpen(session, starId, orbitId) : isStarOpen(session, starId));
-  return { sky, isOpen, vaults, notes, pending, session };
+  return { sky, vaults, notes, pending };
 }
 
 export function watchSky(cb) {
   const run = () => loadSky().then(cb);
   bus.addEventListener('vaults', run);
   bus.addEventListener('notes', run);
-  bus.addEventListener('intent', run);
   run();
-  return () => { bus.removeEventListener('vaults', run); bus.removeEventListener('notes', run); bus.removeEventListener('intent', run); };
+  return () => { bus.removeEventListener('vaults', run); bus.removeEventListener('notes', run); };
 }

@@ -33,9 +33,9 @@ const CARD = {
 const RINGS = [[170, 56, -14], [255, 84, 10], [335, 110, -22], [405, 132, 8], [470, 150, -6]]; // a, b, tilt, per orbit in a star
 
 /**
- * Mount the sky into `el`. opts: { start: 'life' | star id, mode: 'sky' | 'system', onOpenMoon(star, orbit, moon), onSealed(star, orbit),
+ * Mount the sky into `el`. opts: { start: 'life' | star id, mode: 'sky' | 'system', onOpenMoon(star, orbit, moon),
  *   onSearch(), onQuickNote(), onNewItem(), onNewOrbit(), onSync(), onUnlock(), onMode(mode, starId) }.
- * Resolves { update({ sky, isOpen, recent }), setSync({ tone, text }), destroy() }.
+ * Resolves { update({ sky, recent }), setSync({ tone, text }), destroy() }.
  */
 export async function mountSky(el, opts = {}) {
   el.innerHTML = `
@@ -89,7 +89,6 @@ export async function mountSky(el, opts = {}) {
 
   let alive = true;
   let sky = [];
-  let isOpen = () => true;
   let defs = []; // stars with their world position
   let cur = opts.start && LAYOUT[opts.start] ? opts.start : 'life';
   let mode = opts.mode === 'system' ? 'system' : 'sky';
@@ -123,15 +122,14 @@ export async function mountSky(el, opts = {}) {
   function buildWorld() {
     defs = sky.map((s) => ({ ...LAYOUT[s.id], id: s.id, name: up(s.name), card: CARD[s.id] || CARD.life, orbits: s.orbits.length, star: s }));
     E.stars.innerHTML = defs.map((d) => {
-      const open = isOpen(d.id);
       const here = d.id === cur;
       const nMoons = d.star.orbits.reduce((n, o) => n + (o.kind === 'cabinet' ? o.moons.length : 0), 0);
       const sub = d.id === 'life' ? 'THE CORE · FED BY EVERY STAR' : `${d.orbits} ORBIT${d.orbits === 1 ? '' : 'S'}${nMoons ? ` · ${nMoons} CABINET${nMoons === 1 ? '' : 'S'}` : ''}`;
       const rings = d.star.orbits.slice(0, 4).map((o, i) => { const [a, b, t] = RINGS[i]; const k = d.size / 100; return `<i class="sk-orb" style="width:${(a * 0.55 * k * 2).toFixed(0)}px;height:${(b * 0.55 * k * 2).toFixed(0)}px;transform:translate(-50%,-50%) rotate(${t}deg)"></i>`; }).join('');
       return `<div class="sk-sx" data-id="${d.id}" style="left:${d.cx}px;top:${d.cy}px">${rings}
-        <button class="sk-star${open ? '' : ' sealed'}" type="button" data-id="${d.id}" style="width:${d.size}px;height:${d.size}px;margin:${-d.size / 2}px 0 0 ${-d.size / 2}px" aria-label="${esc(d.name)}${open ? '' : ', sealed'}${here ? ', you are here' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true">${STAR_PATH}</svg></button>
+        <button class="sk-star" type="button" data-id="${d.id}" style="width:${d.size}px;height:${d.size}px;margin:${-d.size / 2}px 0 0 ${-d.size / 2}px" aria-label="${esc(d.name)}${here ? ', you are here' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true">${STAR_PATH}</svg></button>
         ${here ? `<i class="sk-here" style="width:${d.size * 1.7}px;height:${d.size * 1.7}px"></i>` : ''}
-        <div class="sk-name${open ? '' : ' sealed'}" style="top:${d.size / 2 + 22}px"><b>${esc(d.name)}</b><span>${open ? '' : '▣ '}${esc(sub)}</span>${here ? '<em>YOU ARE HERE</em>' : ''}</div></div>`;
+        <div class="sk-name" style="top:${d.size / 2 + 22}px"><b>${esc(d.name)}</b><span>${esc(sub)}</span>${here ? '<em>YOU ARE HERE</em>' : ''}</div></div>`;
     }).join('');
     const life = defOf('life');
     E.feeds.innerHTML = life ? defs.filter((d) => d.id !== 'life' && FEED[d.id]).map((d) => {
@@ -334,8 +332,7 @@ export async function mountSky(el, opts = {}) {
       </aside>`;
     E.sys.querySelector('.ss-fly').innerHTML = defs.filter((d) => d.id !== cur).map((d) => `<button class="sk-btn sm" type="button" data-fly="${d.id}">${esc(d.name)}</button>`).join('');
     E.sys.querySelector('.ss-orbits').innerHTML = orbits.map((o, i) => {
-      const open = isOpen(s.id, o.id);
-      return `<button class="ss-orb${i === sel.o ? ' on' : ''}${open ? '' : ' sealed'}" type="button" role="listitem" data-o="${i}"><b>${esc(up(o.name))}</b><i>${open ? (o.kind === 'cabinet' ? `${o.moons.length} CABINET${o.moons.length === 1 ? '' : 'S'}` : o.external ? 'LINK ↗' : agoLabel(o.last)) : '▣ SEALED'}</i></button>`;
+      return `<button class="ss-orb${i === sel.o ? ' on' : ''}" type="button" role="listitem" data-o="${i}"><b>${esc(up(o.name))}</b><i>${o.kind === 'cabinet' ? `${o.moons.length} CABINET${o.moons.length === 1 ? '' : 'S'}` : o.external ? 'LINK ↗' : agoLabel(o.last)}</i></button>`;
     }).join('') || '<p class="sk-k">NO ORBITS YET</p>';
     layoutSystem();
     pickMoon(sel.o, sel.m, true);
@@ -367,9 +364,8 @@ export async function mountSky(el, opts = {}) {
       + `<text class="ss-txt" lengthAdjust="spacing"><textPath class="ss-tp" href="#ss-p${i}" startOffset="0"></textPath></text></g>`).join('');
     ringEls = [...svg.querySelectorAll('.ss-g')].map((g) => ({ g, txt: g.querySelector('.ss-txt'), tp: g.querySelector('.ss-tp') }));
     E.sys.querySelector('.ss-moons').innerHTML = rings.map((r, i) => r.o.moons.map((m, k) => {
-      const open = isOpen(s.id, r.o.id);
       const g = glowOf(m.last);
-      return `<button class="ss-moon${open ? '' : ' sealed'}${i === sel.o && k === sel.m ? ' sel' : ''}" type="button" data-o="${i}" data-m="${k}" aria-label="${esc(m.name)}, ${open ? 'open it' : 'sealed'}"><i style="--g:${g.toFixed(2)}"></i><span>${esc(up(m.name))}</span></button>`;
+      return `<button class="ss-moon${i === sel.o && k === sel.m ? ' sel' : ''}" type="button" data-o="${i}" data-m="${k}" aria-label="${esc(m.name)}, open it"><i style="--g:${g.toFixed(2)}"></i><span>${esc(up(m.name))}</span></button>`;
     }).join('')).join('');
   }
   function sysTick(now) {
@@ -411,24 +407,22 @@ export async function mountSky(el, opts = {}) {
     const s = skyOf(cur); const o = s?.orbits[oi]; if (!o) return;
     sel = { o: oi, m: Math.min(mi, Math.max(0, o.moons.length - 1)) };
     if (!quiet) sound.tick?.();
-    const open = isOpen(s.id, o.id);
     const m = o.moons[sel.m];
     E.sys.querySelectorAll('.ss-orb').forEach((n, i) => n.classList.toggle('on', i === oi));
     E.sys.querySelectorAll('.ss-g').forEach((n, i) => { n.classList.toggle('on', i === oi); n.querySelector('.ss-e').classList.toggle('on', i === oi); });
     E.sys.querySelectorAll('.ss-moon').forEach((n) => n.classList.toggle('sel', +n.dataset.o === oi && +n.dataset.m === sel.m));
     E.sys.querySelector('.ss-title').textContent = up(m ? m.name : o.name);
     const d = m ? daysSince(m.last) : Infinity;
-    E.sys.querySelector('.ss-meta').textContent = `${up(o.name)} · ${open ? (d === Infinity ? 'NOT OPENED YET' : d < 1 ? 'TOUCHED TODAY' : `TOUCHED ${Math.floor(d)} DAY${Math.floor(d) === 1 ? '' : 'S'} AGO`) : '▣ SEALED FOR THIS SESSION'}`;
+    E.sys.querySelector('.ss-meta').textContent = `${up(o.name)} · ${d === Infinity ? 'NOT OPENED YET' : d < 1 ? 'TOUCHED TODAY' : `TOUCHED ${Math.floor(d)} DAY${Math.floor(d) === 1 ? '' : 'S'} AGO`}`;
     const parts = o.kind === 'cabinet' && s.parts ? s.parts : [];
     E.sys.querySelector('.ss-ph').textContent = parts.length ? 'THE CABINET · FOUR PARTS' : (o.kind === 'room' ? 'A ROOM' : '');
     E.sys.querySelector('.ss-parts').innerHTML = parts.map((p) => `<div class="ss-part"><b>${esc(up(p))}</b></div>`).join('') || (m ? `<p class="sk-k">${o.external ? 'OPENS ITS OWN SITE' : 'OPENS THE ROOM'}</p>` : `<p class="sk-k">NOTHING HERE YET · + ITEM</p>`);
     const btn = E.sys.querySelector('.ss-open');
-    btn.textContent = !open ? '▣ SEALED · BREAK THE SEAL' : !m ? '+ NEW ITEM HERE' : o.kind === 'cabinet' ? '✦ OPEN CABINET' : '✦ OPEN';
+    btn.textContent = !m ? '+ NEW ITEM HERE' : o.kind === 'cabinet' ? '✦ OPEN CABINET' : '✦ OPEN';
   }
   function openSel() {
     const s = skyOf(cur); const o = s?.orbits[sel.o]; if (!o) return;
     const m = o.moons[sel.m];
-    if (!isOpen(s.id, o.id)) { opts.onSealed?.(s.id, o.id); return; }
     if (!m) { opts.onNewItem?.(s.id, o.id); return; }
     sound.whoosh?.();
     if (reduced()) { E.root.classList.add('is-leaving'); setTimeout(() => opts.onOpenMoon?.(s, o, m), 320); return; }
@@ -495,7 +489,7 @@ export async function mountSky(el, opts = {}) {
   return {
     update(data) {
       if (!alive) return;
-      sky = data.sky; isOpen = data.isOpen || (() => true);
+      sky = data.sky;
       buildWorld();
       paintRecent(data.recent);
       if (first) E.root.classList.add('is-in');

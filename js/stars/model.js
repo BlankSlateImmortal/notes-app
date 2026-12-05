@@ -35,7 +35,7 @@ export const STARS = [
     { id: 'Anovelty', name: 'Anovelty', kind: KIND.CABINET },
     { id: 'LostInThoughtMindAdrift', name: 'LostInThoughtMindAdrift', kind: KIND.CABINET },
   ] },
-  { id: 'writing', name: 'Writing', num: '02', color: '#2437ff', vault: 'writing', tag: 'orbit', readable: true, parts: PARTS.writing, orbits: [
+  { id: 'writing', name: 'Writing', num: '02', color: '#2437ff', vault: 'writing', tag: 'orbit', parts: PARTS.writing, orbits: [
     { id: 'Stories', name: 'Stories', kind: KIND.CABINET, fallback: true },
     { id: 'Scripting', name: 'Scripting', kind: KIND.CABINET },
     { id: 'epitaph', name: 'Epitaph', kind: KIND.ROOM, href: 'https://blankslateimmortal.github.io/Epitaph/', external: true },
@@ -160,13 +160,8 @@ export function tagsForNew(starId, orbitId) {
 
 /** Days since, glow and labels reuse js/cabinet/orbit.js (daysSince, glowOf, agoLabel). */
 
-/** Writing is your own record: its room, and every note that is not on an orbit yet, is never sealed (the lock only governs
- *  new work put on an orbit, and the other rooms). `note` omitted = the room itself. */
-export function isReadable(star, vault, note) {
-  const s = typeof star === 'string' ? starById(star) : star;
-  if (!s?.readable || !vault || vault.id !== s.vault) return false;
-  return !note || !note.meta?.[s.tag];
-}
+/** The quick note's home: Writing, flagged as Inbox. */
+export const inboxFields = () => ({ meta: { inbox: true } });
 
 /** The orbits a note in this star can be put on: the table's cabinet orbits plus the user's own (+ ORBIT), names only. */
 export function orbitChoices(star, custom = []) {

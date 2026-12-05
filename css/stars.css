@@ -20,7 +20,6 @@ body[data-home="sky"] .d-result:hover, body[data-home="sky"] .d-result:focus { b
 body[data-home="sky"] .d-result small { color: #9a9a9a; font-family: 'JetBrains Mono', monospace; }
 body[data-home="sky"] .d-result span:last-child { color: #bdbdbd; }
 body[data-home="sky"] .d-cabinet { position: fixed; inset: 0 0 44px 0; max-width: none; width: auto; }
-body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 
 .sk { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(60% 70% at 50% 45%, #0b0b0b 0%, #050505 75%); opacity: 0; transition: opacity .6s ease; font-family: 'JetBrains Mono', monospace; color: #f2f2f2; }
 .sk.is-in, .sk.is-system, .sk.is-warp { opacity: 1; }
@@ -41,14 +40,12 @@ body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 .sk-sx { position: absolute; width: 0; height: 0; }
 .sk-orb { position: absolute; left: 0; top: 0; border: 1px solid rgba(255, 255, 255, .22); border-radius: 50%; pointer-events: none; }
 .sk-star { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: transparent; cursor: pointer; fill: #fff; filter: drop-shadow(0 0 10px rgba(255, 255, 255, .9)); }
-.sk-star.sealed { fill: #6a6a6a; filter: none; }
 .sk-star:focus-visible { outline: 2px solid #fff; outline-offset: 6px; }
 .sk-star svg { display: block; width: 100%; height: 100%; overflow: visible; animation: sk-spin 60s linear infinite; }
 @keyframes sk-spin { to { transform: rotate(360deg); } }
 .sk-name { position: absolute; left: -130px; text-align: center; width: 260px; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
 .sk-name b { display: block; font: 800 17px/1 'Archivo', sans-serif; font-stretch: 125%; letter-spacing: .04em; color: #f2f2f2; }
 .sk-name span { display: block; margin-top: 7px; font: 400 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .14em; color: #bdbdbd; }
-.sk-name.sealed b, .sk-name.sealed span { color: #8a8a8a; }
 .sk-name em { margin-top: 8px; padding: 4px 7px; background: #f2f2f2; color: #050505; font: 600 10px/1 'JetBrains Mono', monospace; font-style: normal; letter-spacing: .16em; }
 .sk-here { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); border: 1px dashed rgba(255, 255, 255, .6); border-radius: 50%; pointer-events: none; animation: sk-spin 40s linear infinite; }
 .sk-edges { position: absolute; inset: 0; pointer-events: none; }
@@ -98,7 +95,6 @@ body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 .ss-moon { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; margin: -9px 0 0 -9px; padding: 0; border: 0; background: transparent; cursor: pointer; color: #f2f2f2; pointer-events: auto;
   font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .08em; white-space: nowrap; min-height: 28px; }
 .ss-moon i { width: 18px; height: 18px; border-radius: 50%; background: #f2f2f2; opacity: var(--g, 1); display: block; flex: none; }
-.ss-moon.sealed { color: #8a8a8a; } .ss-moon.sealed i { background: #4a4a4a; }
 .ss-moon.sel i { box-shadow: 0 0 0 3px #050505, 0 0 0 5px var(--sc, #f2f2f2); }
 .ss-moon:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .ss-panel { border-left: 1px solid #3a3a3a; padding: 22px 28px 24px; background: #0a0a0a; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
@@ -107,7 +103,7 @@ body[data-home="sky"].ig-on .d-cabinet { inset: 0; }
 .ss-orbits { display: flex; flex-direction: column; }
 .ss-orb { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid #2a2a2a; background: transparent; color: #bdbdbd; cursor: pointer; text-align: left; }
 .ss-orb b { font: 800 14px/1 'Archivo', sans-serif; font-stretch: 125%; letter-spacing: .02em; } .ss-orb i { font: 400 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; font-style: normal; color: #9a9a9a; }
-.ss-orb.on { color: #f2f2f2; border-bottom-color: var(--sc, #f2f2f2); } .ss-orb.sealed, .ss-orb.sealed b { color: #7a7a7a; }
+.ss-orb.on { color: #f2f2f2; border-bottom-color: var(--sc, #f2f2f2); }
 .ss-orb:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .ss-title { margin-top: 14px; font: 800 30px/1.05 'Archivo', sans-serif; font-stretch: 125%; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .ss-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

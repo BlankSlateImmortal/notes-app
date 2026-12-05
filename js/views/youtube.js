@@ -273,17 +273,6 @@ export async function render(root, { vault, noteId, part }) {
     if (el) el.textContent = p.total ? `${p.cut} OF ${p.total} FRAMES IN CUT · ${p.shot} SHOT · ${p.drawn} DRAWN · ${p.secs} S` : 'NO FRAMES YET: ADD A FRAME TO THE CANVAS';
     if (bar) bar.style.width = `${p.pct}%`;
   };
-  // a frame moved on: a linked intention completes when every frame is in the cut (js/intent/model.js)
-  async function linkFrames(cn, frames) {
-    try {
-      const [{ currentSession, saveSession }, { applyFrameLink }] = await Promise.all([import('../intent/store.js'), import('../intent/model.js')]);
-      const session = await currentSession();
-      if (!session || !session.intentions.some((i) => i.link === cn.id && i.status !== 'done')) return;
-      const before = session.intentions.filter((i) => i.status === 'done').length;
-      applyFrameLink(session, cn.id, frames);
-      if (session.intentions.filter((i) => i.status === 'done').length !== before) { await saveSession(session); toast('Every frame is in the cut: that intention is done.'); }
-    } catch { /* no session: nothing to complete */ }
-  }
   async function renderCanvasPart() {
     cvh?.flush?.(); cvh?.destroy?.(); cvh = null;
     const host = $('#yt-cv', noteEl);
@@ -303,7 +292,7 @@ export async function render(root, { vault, noteId, part }) {
       vaultId: vault.id,
       onStatus: () => {},
       onOpenNote: (id) => { location.hash = `#/v/${encodeURIComponent(vault.id)}/${encodeURIComponent(id)}`; },
-      onFrames: (p, frames) => { paintFrames(p); linkFrames(cn, frames); },
+      onFrames: (p) => paintFrames(p),
     });
     paintFrames(framesProgress(cn.meta.canvas));
   }

@@ -6,8 +6,7 @@ import {
 } from '../store.js';
 import { loadCabinet, use3D } from '../cabinet/model.js';
 import { loadSky, addCustomOrbit } from '../stars/data.js';
-import { starById, cabinetOf, tagsForNew, KIND } from '../stars/model.js';
-import { visibleNotes, inboxFields } from '../intent/lock.js';
+import { starById, cabinetOf, tagsForNew, inboxFields, KIND } from '../stars/model.js';
 import { esc, $, debounce } from '../ui.js';
 import { APP_NAME } from '../app.js';
 import { getSync } from '../unf-sync.js';
@@ -132,8 +131,6 @@ export async function render(root, ctx = {}) {
     },
     // Lies' code was typed: show its star, then fly to it (it closes again once you leave it)
     onUnlock: async () => { await renderDrawer(); sky?.fly?.('school'); },
-    // a sealed orbit: the sealed screen, with its break-the-seal button (js/intent/gate.js)
-    onSealed: async (star, orbit) => { const { mountSealed } = await import('../intent/gate.js'); await mountSealed({ star, orbit }, { onOpen: () => renderDrawer(), onBack: () => {} }); },
     // a moon: a room orbit opens its room; an item opens as its cabinet
     onOpenMoon: (star, orbit, moon) => {
       markOpened(`orbit:${star.id}:${orbit.id}`).catch(() => {});
@@ -153,8 +150,8 @@ export async function render(root, ctx = {}) {
       paintSync(data.pending);
       $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${data.vaults.filter((v) => holdsNotes(v) && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
       const names = Object.fromEntries(data.vaults.map((v) => [v.id, v.name]));
-      const shown = await visibleNotes(data.notes);
-      sky.update({ sky: data.sky, isOpen: data.isOpen, recent: shown.slice(0, 4).map((n) => ({ href: noteHref(n), vault: names[n.vaultId] || n.vaultId, title: n.title })) });
+      const shown = data.notes;
+      sky.update({ sky: data.sky, recent: shown.slice(0, 4).map((n) => ({ href: noteHref(n), vault: names[n.vaultId] || n.vaultId, title: n.title })) });
       return;
     }
     if (space && ctx.moon) { // one moon's cabinet
@@ -203,7 +200,7 @@ export async function render(root, ctx = {}) {
         <span class="d-label">pull a tab to open a vault</span>
       </div>`;
     const names = Object.fromEntries(vaults.map((v) => [v.id, v.name]));
-    const recent = (await visibleNotes(notes)).slice(0, 6);
+    const recent = notes.slice(0, 6);
     $('#d-recent', root).innerHTML = recent.length
       ? `<span class="d-mono" style="color:var(--muted);margin-right:6px">RECENT</span>${recent.map((n) => `<a class="d-chip" href="${noteHref(n)}">${esc(names[n.vaultId] || n.vaultId)} / ${esc(n.title || 'untitled')}</a>`).join('')}`
       : '<span class="d-mono" style="color:var(--muted)">No notes yet. Open a vault, or press Quick note.</span>';
@@ -211,8 +208,7 @@ export async function render(root, ctx = {}) {
 
   const runSearch = debounce(async (q) => {
     if (!q.trim()) { results.hidden = true; return; }
-    const [rawHits, vaults] = await Promise.all([search(q), listVaults()]);
-    const hits = await visibleNotes(rawHits); // sealed orbits' notes are left out
+    const [hits, vaults] = await Promise.all([search(q), listVaults()]);
     const names = Object.fromEntries(vaults.map((v) => [v.id, v.name]));
     const ql = q.trim().toLowerCase();
     results.innerHTML = hits.length
@@ -221,7 +217,7 @@ export async function render(root, ctx = {}) {
         const snip = i >= 0 ? n.text.slice(Math.max(0, i - 30), i + 60) : n.text.slice(0, 80);
         return `<a class="d-result" href="${noteHref(n)}"><small>${esc(names[n.vaultId] || n.vaultId)}</small><b>${esc(n.title || 'Untitled')}</b><span>${esc(snip)}</span></a>`;
       }).join('')
-      : '<p class="d-sub" style="margin:10px 12px">Nothing found (notes in sealed orbits are left out for this session).</p>';
+      : '<p class="d-sub" style="margin:10px 12px">Nothing found.</p>';
     results.hidden = false;
   }, 150);
 
@@ -237,7 +233,7 @@ export async function render(root, ctx = {}) {
     $('#d-q', root).value = '';
     results.hidden = true;
   }
-  async function quickNote() { // lands in the Inbox: reachable even when Writing is sealed
+  async function quickNote() { // lands in the Inbox
     const n = await createNote('writing', inboxFields());
     location.hash = noteHref(n);
   }
@@ -307,7 +303,6 @@ export async function render(root, ctx = {}) {
   const refresh = () => renderDrawer();
   bus.addEventListener('vaults', refresh);
   bus.addEventListener('notes', refresh);
-  bus.addEventListener('intent', refresh);
   await renderDrawer();
 
   return () => {
@@ -317,7 +312,6 @@ export async function render(root, ctx = {}) {
     document.body.classList.remove('cab-ready');
     bus.removeEventListener('vaults', refresh);
     bus.removeEventListener('notes', refresh);
-    bus.removeEventListener('intent', refresh);
     bus.removeEventListener('sync', onSyncChange);
     bus.removeEventListener('outbox', onSyncChange);
     window.removeEventListener('online', onSyncChange);

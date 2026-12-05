@@ -30,7 +30,7 @@ export function route(a, b) {
 
 /* ---------- storyboard frame status (plan 4.3) ---------- */
 // A frame moves drawn -> shot -> in cut. A frame with no status counts as drawn (it is on the board). Progress is the share that is
-// IN CUT; when every frame is in the cut the canvas's linked intention is done (js/intent/model.js applyFrameLink).
+// IN CUT.
 export const FRAME_STATUS = ['drawn', 'shot', 'cut'];
 export const STATUS_LABEL = { drawn: 'DRAWN', shot: 'SHOT', cut: 'IN CUT' };
 export const frameStatus = (f) => (FRAME_STATUS.includes(f?.status) ? f.status : 'drawn');

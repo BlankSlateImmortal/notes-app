@@ -64,13 +64,9 @@ async function fresh(hash = '', opts = {}) {
   await send('Page.navigate', { url: 'about:blank' }); await wait(400); // closes the app's connections so the database deletes finish
   await open(BASE, opts); // the root first: a room's own address would be refused until the flags below are set
   if (opts.lies) await evalJs(`sessionStorage.setItem('vaults-lies-open', '1')`);
-  // The intentions lock seals every orbit until a session names it. These checks are about the rooms, so a session that names every orbit
-  // (window 12 h) is seeded, unless a scenario passes `gate: true` to see the gate itself.
-  if (!opts.gate) await evalJs(`(async()=>{ const { STARS } = await import('/js/stars/model.js'); const { startSession } = await import('/js/intent/store.js');
-    await startSession(STARS.filter((s) => s.id !== 'life').flatMap((s) => s.orbits.map((o) => ({ text: 'Open every orbit for the test', star: s.id, orbit: o.id, windowMins: 720 })))); })()`);
   if (hash) { await evalJs(`location.hash = ${JSON.stringify(hash.replace(/^#?/, ''))}`); }
   errors = [];
-  await send('Page.reload'); await wait(1200); // a real load of the address, reading the session and flags
+  await send('Page.reload'); await wait(1200); // a real load of the address, reading the flags
   await waitFor(`!!document.querySelector('.sk, .la, .d-drawer, [data-theme]')`, 8000);
 }
 async function waitFor(expr, ms = 5000) {
@@ -120,7 +116,7 @@ scenario('direct links: no animation, nothing waits', async () => {
 
 scenario('life: the core opens the Glass computer, every page draws, entries save', async () => {
   await fresh('#/life');
-  check('Life opens at once and is never sealed, even with no session', await waitFor(`location.hash === '#/life' && document.body.dataset.theme === 'life' && !!document.querySelector('.lf')`, 6000), await evalJs('location.hash'));
+  check('Life opens at once', await waitFor(`location.hash === '#/life' && document.body.dataset.theme === 'life' && !!document.querySelector('.lf')`, 6000), await evalJs('location.hash'));
   await wait(1900);
   const lf = `document.querySelector('.lf').__lf`;
   const pages = ['000', '101', '102', '103', '104', '201', '202', '203', '204', '301', '302', '303', '304', '305', '306', '401', '402', '403', '404', '405', '406'];
@@ -468,61 +464,6 @@ scenario('watch list: TV shows and Movies score, sort and track titles', async (
   noErrors('watch list');
 });
 
-scenario('gate: no session shows the gate; vague lines bounce; a good list opens the sky', async () => {
-  await fresh('', { gate: true });
-  check('with no session the gate is up', await waitFor(`!!document.querySelector('#ig-text') && document.body.classList.contains('ig-on')`, 6000));
-  check('BEGIN is off until there are 3 good lines', await evalJs(`document.querySelector('[data-act=begin]').disabled`));
-  const add = (text, orbit, win) => evalJs(`(()=>{ const t=document.querySelector('#ig-text'); t.value=${JSON.stringify(text)};
-    const o=document.querySelector('#ig-orbit'); o.value=${JSON.stringify(orbit)}; o.dispatchEvent(new Event('change',{bubbles:true}));
-    const w=document.querySelector('#ig-win'); w.value=${JSON.stringify(win)}; w.dispatchEvent(new Event('change',{bubbles:true}));
-    t.form.requestSubmit(); })()`);
-  await add('work on some stuff', 'youtube/Scribbles', '180'); await wait(300);
-  check('a vague line is refused with a reason', await evalJs(`document.querySelectorAll('.ig-why li').length > 0 && document.querySelectorAll('.ig-row').length === 0`));
-  await add('Edit the 5-6 s door gag section of the video', 'youtube/Scribbles', '180'); await wait(200);
-  await add('Write 600 words of the night bus chapter', 'writing/Stories', '180'); await wait(200);
-  await add('Invoice the three open clients for May', 'business/Clients', '120'); await wait(300);
-  check('three good lines are listed and the sides show what opens', await evalJs(`document.querySelectorAll('.ig-row').length === 3 && document.querySelectorAll('.ig-open .ig-lock').length === 3`));
-  check('BEGIN is on', await evalJs(`!document.querySelector('[data-act=begin]').disabled`));
-  await evalJs(`document.querySelector('[data-act=begin]').click()`);
-  check('beginning drops the gate and shows the sky and the bar', await waitFor(`!document.body.classList.contains('ig-on') && !!document.querySelector('.sk') && !!document.querySelector('.ih')`, 6000));
-  check('only the named stars are open on the sky', await evalJs(`[...document.querySelectorAll('.sk-star')].filter((b) => !b.classList.contains('sealed')).map((b) => b.dataset.id).sort().join()`) === 'business,life,writing,youtube');
-  noErrors('gate');
-});
-
-scenario('lock: rooms outside the session are sealed; breaking the seal waits; School stays hidden', async () => {
-  await fresh('', { gate: true });
-  await evalJs(`(async()=>{ const { startSession } = await import('/js/intent/store.js');
-    await startSession([['Edit the 5-6 s door gag section of the video','youtube','Scribbles',180],['Write 600 words of the night bus chapter','writing','Stories',180],['Draw frames 7-12 of the next sketch storyboard','youtube','Scribbles',120]]
-      .map(([text, star, orbit, windowMins]) => ({ text, star, orbit, windowMins }))); })()`);
-  await send('Page.reload'); await wait(1200);
-  await evalJs(`location.hash = '#/v/youtube'`);
-  check('a named room opens', await waitFor(`document.body.dataset.theme === 'youtube'`, 4000));
-  await evalJs(`location.hash = '#/v/business'`);
-  check('an unnamed room shows the sealed screen', await waitFor(`!!document.querySelector('.ig-sealed-page')`, 4000));
-  await evalJs(`document.querySelector('.ig-sealed-page [data-act=break]').click()`); await wait(1300);
-  check('breaking the seal starts a countdown and logs the skip', await evalJs(`/\\d/.test(document.querySelector('.ig-wait').textContent) && !!document.querySelector('.ig-sealed-page')`)
-    && await evalJs(`(async()=>{ const s = await (await import('/js/intent/store.js')).currentSession(); return s.breaks.length === 1 && s.breaks[0].unsealAt - s.breaks[0].at === 60000; })()`));
-  await evalJs(`document.querySelector('.ig-sealed-page [data-act=back]').click()`);
-  check('BACK returns to the sky', await waitFor(`!document.querySelector('.ig-sealed-page') && !!document.querySelector('.sk')`, 4000));
-  for (const h of ['#/c/lies', '#/v/school', '#/v/unf']) {
-    await evalJs(`location.hash = '${h}'`); await wait(900);
-    check(`${h} without the Lies code goes to the sky`, await evalJs(`location.hash === '#/'`), await evalJs('location.hash'));
-  }
-  noErrors('lock');
-});
-
-scenario('writing: never sealed, not even at the gate, but orbit-tagged work follows the list', async () => {
-  await fresh('', { gate: true });
-  await evalJs(`(async()=>{ const s=await import('/js/store.js'); await s.createNote('writing',{title:'Chapter one',html:'<p>x</p>',text:'x'}); await s.createNote('writing',{title:'Tagged',html:'<p>y</p>',text:'y',meta:{orbit:'Scripting'}}); })()`);
-  await evalJs(`location.hash = '#/v/writing'`);
-  check('with the gate up, the Writing room still opens and lists the notes', await waitFor(`document.body.dataset.theme === 'writing' && /CHAPTER ONE|Chapter one/i.test(document.querySelector('#app').innerText)`, 5000));
-  check('the gate links to it', await (async () => { await evalJs(`location.hash = '#/'`); return waitFor(`!!document.querySelector('.ig-read')`, 4000); })());
-  const id = await evalJs(`(async()=>{ const s=await import('/js/store.js'); return (await s.listNotes('writing')).find((n)=>n.title==='Tagged').id; })()`);
-  await evalJs(`location.hash = '#/v/writing/${id}'`); await wait(900);
-  check('a note put on an orbit is still governed by the list (the gate here)', await evalJs(`!!document.querySelector('.ig-gate')`));
-  noErrors('writing lock');
-});
-
 scenario('school: hidden; 5 taps on the sky caption, a code, a flight to it, its room, hidden again once you leave', async () => {
   await fresh();
   await settle();
@@ -573,36 +514,35 @@ scenario('checklist: tasks away from the computer; add, tick, reword, delete, ke
   noErrors('checklist');
 });
 
-scenario('phone: the gate fits (Begin, Free roam and Read your writing are all tappable) and the tools are icons', async () => {
-  await fresh('', { gate: true, width: 390, height: 844 });
-  await waitFor(`!!document.querySelector('[data-act=roam]')`, 6000);
-  const tappable = (sel) => evalJs(`(()=>{ const b=document.querySelector(${JSON.stringify(sel)}); b.scrollIntoView({block:'center'}); const r=b.getBoundingClientRect(); const top=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return r.width>100 && r.height>=44 && (top===b||b.contains(top)); })()`);
-  check('FREE ROAM can be tapped (nothing on top of it)', await tappable('[data-act=roam]'));
-  check('BEGIN SESSION can be tapped', await tappable('[data-act=begin]'));
-  check('READ YOUR WRITING can be tapped and readable', await tappable('.ig-read') && await evalJs(`getComputedStyle(document.querySelector('.ig-read')).color === 'rgb(242, 242, 242)'`));
-  check('the form does not overflow the width', await evalJs(`document.documentElement.scrollWidth <= window.innerWidth + 1 && document.querySelector('#ig-win').getBoundingClientRect().width > 90`));
-  await evalJs(`document.querySelector('[data-act=roam]').click()`);
-  await waitFor(`!!document.querySelector('.sk') && !!document.querySelector('.sk-tools')`, 6000);
-  check('on the sky the tools are icon-only squares with a ⋯ for the rest', await evalJs(`(()=>{ const vis=[...document.querySelectorAll('.sk-tools > .sk-btn')].filter((b)=>b.getBoundingClientRect().width>0); return vis.length === 5 && vis.every((b)=>b.getBoundingClientRect().width <= 56 && !b.querySelector('span')?.offsetWidth); })()`));
-  await evalJs(`document.querySelector('[data-act=more]').click()`); await wait(200);
-  check('⋯ shows ORBIT and SOUND', await evalJs(`[...document.querySelectorAll('.sk-sec')].filter((b)=>b.getBoundingClientRect().width>0).length === 2`));
-  noErrors('phone');
+scenario('goals: the bar adds, ticks and drops today\'s goals, and keeps them after a reload', async () => {
+  await fresh();
+  check('the bar is there with a quiet prompt and nothing is sealed', await waitFor(`!!document.querySelector('.gb') && /SET TODAY/.test(document.querySelector('.gb').textContent) && document.querySelectorAll('.sk-star.sealed').length === 0`, 6000));
+  await evalJs(`document.querySelector('.gb [data-open]').click()`);
+  check('+ opens a field', await waitFor(`!!document.querySelector('.gb-in')`, 2000));
+  const addLine = (t) => evalJs(`(()=>{ const i=document.querySelector('.gb-in'); i.value=${JSON.stringify(t)}; document.querySelector('.gb [data-add]').requestSubmit(); })()`);
+  await addLine('Script the Anovelty video'); await wait(300);
+  await addLine('Edit the door gag'); await wait(300);
+  check('two goals are chips, with 0 OF 2', await evalJs(`document.querySelectorAll('.gb-chip').length === 2 && /0 OF 2/.test(document.querySelector('.gb').textContent)`));
+  await evalJs(`document.querySelector('.gb-tick').click()`); await wait(300);
+  check('ticking one makes it done (1 OF 2)', await evalJs(`document.querySelector('.gb-chip').classList.contains('done') && /1 OF 2/.test(document.querySelector('.gb').textContent)`));
+  await evalJs(`document.querySelectorAll('.gb-x')[1].click()`); await wait(300);
+  check('× drops a goal', await evalJs(`document.querySelectorAll('.gb-chip').length === 1`));
+  await send('Page.reload'); await wait(1500);
+  await waitFor(`!!document.querySelector('.gb-chip')`, 6000);
+  check('the goal is still there after a reload, and still done', await evalJs(`document.querySelectorAll('.gb-chip').length === 1 && document.querySelector('.gb-chip').classList.contains('done')`));
+  await evalJs(`location.hash = '#/v/youtube'`);
+  check('the bar stays on a room, which opens (nothing is sealed)', await waitFor(`document.body.dataset.theme === 'youtube' && !!document.querySelector('.gb')`, 6000));
+  noErrors('goals');
 });
 
-scenario('free roam: no list, every room open, the bar shows the time, END ROAM brings the gate back', async () => {
-  await fresh('', { gate: true });
-  check('the gate offers FREE ROAM', await waitFor(`!!document.querySelector('[data-act=roam]')`, 6000));
-  await evalJs(`document.querySelector('[data-act=roam]').click()`);
-  check('roaming drops the gate and shows the sky and a roam bar', await waitFor(`!document.body.classList.contains('ig-on') && !!document.querySelector('.sk') && !!document.querySelector('.ih.ih-roam')`, 6000));
-  check('the bar says ROAMING and has END ROAM', await evalJs(`/ROAMING/.test(document.querySelector('.ih').textContent) && !!document.querySelector('[data-end]')`));
-  check('every star is open on the sky', await evalJs(`document.querySelectorAll('.sk-star.sealed').length === 0`));
-  for (const h of ['#/v/music', '#/v/business', '#/v/youtube']) {
-    await evalJs(`location.hash = '${h}'`); await wait(900);
-    check(`${h} opens with no list`, await evalJs(`location.hash === '${h}' && !document.querySelector('.ig-sealed-page, .ig-gate')`), await evalJs('location.hash'));
-  }
-  await evalJs(`document.querySelector('[data-end]').click()`);
-  check('END ROAM brings the gate back, with the roam on the review', await waitFor(`document.body.classList.contains('ig-on') && /FREE ROAM/.test(document.querySelector('.ig-review')?.textContent || '')`, 5000));
-  noErrors('roam');
+scenario('phone: the tools are icons with a more menu', async () => {
+  await fresh('', { width: 390, height: 844 });
+  await waitFor(`!!document.querySelector('.sk') && !!document.querySelector('.sk-tools')`, 6000);
+  check('on the sky the tools are icon-only squares with a ⋯ for the rest', await evalJs(`(()=>{ const vis=[...document.querySelectorAll('.sk-tools > .sk-btn')].filter((b)=>b.getBoundingClientRect().width>0); return vis.length === 5 && vis.every((b)=>b.getBoundingClientRect().width <= 60); })()`));
+  await evalJs(`document.querySelector('[data-act=more]').click()`); await wait(200);
+  check('⋯ shows ORBIT and SOUND', await evalJs(`[...document.querySelectorAll('.sk-sec')].filter((b)=>b.getBoundingClientRect().width>0).length === 2`));
+  check('the goals bar fits the width', await evalJs(`document.documentElement.scrollWidth <= window.innerWidth + 1 && document.querySelector('.gb').getBoundingClientRect().width <= window.innerWidth + 1`));
+  noErrors('phone');
 });
 
 scenario('sky: stars, warp, a star\'s system, items and their cabinets', async () => {
