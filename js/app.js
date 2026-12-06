@@ -149,6 +149,7 @@ async function start() {
   import('./stopwatch-bar.js').then((m) => m.mountStopwatch()).catch((e) => console.error('stopwatch', e));
   import('./timer-run.js').then((m) => m.startAutoTiming()).catch((e) => console.error('timing', e));
   import('./review/run.js').then((m) => m.startReview()).catch((e) => console.error('review', e)); // plan S7: the daily review
+  import('./stars/word-log.js').then((m) => m.startWordLog()).catch((e) => console.error('word log', e)); // board WR1: words written per day
   go();
   if (signIn && !signIn.ok) toast('Spotify sign-in did not finish. Try again.');
   if (signIn?.ok && signIn.pendingPlaylistId) {

@@ -9,8 +9,9 @@
 //   note       { op: 'add' | 'file', ref?, text?, voice?, via?, to? }                          quick notes and voice notes, as steps
 //   stat       { video, metric, value, week? }          weekly numbers (S8); only the shape is fixed here
 //   day        { op: 'end' }                            you ended the day by hand (S7, 7.1): the next activity starts a new day
+//   words      { ref, n }                               a writing note's word count now (board WR1: words written per day)
 
-export const KINDS = ['focus', 'stopwatch', 'task', 'note', 'stat', 'day'];
+export const KINDS = ['focus', 'stopwatch', 'task', 'note', 'stat', 'day', 'words'];
 export const GOALS = ['script', 'edit', 'blender', 'post', 'other'];
 export const GOAL_NAMES = { script: 'Script', edit: 'Edit', blender: 'Blender', post: 'Post', other: 'Other' };
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,6 +33,7 @@ const CHECK = {
     if (['done', 'undo', 'drop'].includes(e.op)) return !isStr(e.ref, 80) || !e.ref ? 'ref' : e.mini !== undefined && !(Number.isInteger(e.mini) && e.mini >= 0 && e.mini < 20) ? 'mini' : null;
     return 'op';
   },
+  words: (e) => (!isStr(e.ref, 120) || !e.ref ? 'ref' : !(Number.isInteger(e.n) && e.n >= 0 && e.n <= 1e7) ? 'n' : null), // a writing note's word count now
   note: (e) => {
     if (e.op === 'add') return !(isStr(e.text, 4000) && e.text.trim()) && !isStr(e.voice, 80) ? 'text' : null;
     if (e.op === 'file') return !isStr(e.ref, 80) || !e.ref || !isStr(e.to, 60) || !e.to ? 'ref' : null;
@@ -129,6 +131,31 @@ export function tasksFor(events, day) {
   return [...tasks.values()]
     .filter((t) => !t.dropped && (t.date === day || (!t.side && t.date < day && !t.done) || (t.done && dayOf(t.doneAt) === day)))
     .sort((a, b) => Number(a.side) - Number(b.side) || a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+}
+
+/* ---------- words written (Writing: board WR1) ---------- */
+
+/**
+ * Words written per day, from `words` snapshots ({ ref: note id, n: its word count then }). Each snapshot adds what grew since the
+ * one before (deleting words never subtracts). A note's very first snapshot counts from 0 only when the note was made that day;
+ * an older note starts counting from its first snapshot. Returns { days: { day: words }, notes: { id: { day: words } } }.
+ */
+export function wordsWritten(events, notes = []) {
+  const made = new Map(notes.map((n) => [n.id, dayOf(n.createdAt || 0)]));
+  const by = new Map();
+  events.filter((e) => e.kind === 'words').sort(order).forEach((e) => { if (!by.has(e.ref)) by.set(e.ref, []); by.get(e.ref).push(e); });
+  const days = {}, per = {};
+  for (const [ref, list] of by) {
+    let prev = null;
+    for (const e of list) {
+      const d = dayOf(e.at);
+      const base = prev === null ? (made.get(ref) === d ? 0 : e.n) : prev;
+      const grew = e.n - base;
+      if (grew > 0) { days[d] = (days[d] || 0) + grew; (per[ref] = per[ref] || {})[d] = (per[ref][d] || 0) + grew; }
+      prev = e.n;
+    }
+  }
+  return { days, notes: per };
 }
 
 /* ---------- notes: the untagged inbox ---------- */

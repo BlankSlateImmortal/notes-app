@@ -101,6 +101,18 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   ADMIN lane (side quests, Saturday STATS, Sunday REST); the capacity check counts only work still to do; debt and side quests;
   MOVE A POST DATE and + PLAN A VIDEO open a small date form; PRIORITY names the one thing to do first. On Sunday it shows the coming week.
 
+## Writing and Business star pages (boards WR1; Business borrows the look)
+
+- Every cabinet star now uses the board scene: its own glowing star, four tilted orbits, discs with labels, the floating plate.
+- **Writing**: cabinets rank by words written in the last 30 days (closer = more), Nº1 shows its count (840 W). Rings fill against
+  each project's own word goal (1K when none). Pips read IDEA · DRAFT 1 · DRAFT 2 · EDIT. Right column: words written per day with a
+  dashed daily-goal line (500, press it to change), this week / last week, goal days hit, no streaks; the voice-note inbox with FILE INTO
+  (a new project in that cabinet, or the YouTube ideas tray); START STOPWATCH · WRITING; + NEW NOTE; PRIORITY.
+- **Words history**: `js/stars/word-log.js` logs a writing note's word count as a `words` event a few seconds after you stop typing
+  (at most every 10 minutes while you keep going). `wordsWritten()` in js/events.js turns the log into words per day; deleting never
+  subtracts, and notes written before this existed start counting from their first log.
+- **Business**: the same scene and plate, no right column.
+
 ## Cutscenes (Section 5, S11)
 
 - **Cargo box** (`js/cutscene/cargo.js`, board Y6 A): filing an idea from the Unfiled tray into a cabinet, or moving an item to another

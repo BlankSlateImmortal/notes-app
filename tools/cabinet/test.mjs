@@ -826,6 +826,23 @@ scenario('cutscenes: the cargo box plays after a move, lands its line, and a tap
   noErrors('cutscenes');
 });
 
+scenario('writing star: the board look, words written, filing a voice note from the inbox', async () => {
+  await fresh('#/');
+  await evalJs(`(async()=>{ const s = await import('/js/store.js'); const { addEvent } = await import('/js/event-store.js');
+    const n = await s.createNote('writing', { title: 'Lighthouse keeper', text: 'word '.repeat(400), meta: { orbit: 'Stories', cab: 'Stories', cabinet: true } });
+    await addEvent({ kind: 'words', ref: n.id, n: 400 });
+    await addEvent({ kind: 'note', op: 'add', text: 'a bus driver who narrates everything', via: 'voice' }); })()`);
+  await evalJs(`location.hash = '#/s/writing'; location.reload()`); await wait(1500);
+  check('the Writing page has the board scene: tilted orbits and the floating plate', await waitFor(`document.querySelectorAll('.ys-orb').length === 4 && !!document.querySelector('.pg-plate .ys-card')`, 6000));
+  check('words written this week shows the 400 words', await waitFor(`/400 WORDS/.test(document.querySelector('.pg-week')?.textContent || '')`, 4000), await evalJs(`document.querySelector('.pg-week')?.innerText.slice(0, 300)`));
+  check('Stories is ranked nearest the star by words', await evalJs(`/400 W/.test(document.querySelector('.pg-cab[data-cab="Stories"]').textContent)`));
+  check('the inbox lists the voice note', await evalJs(`/BUS DRIVER/.test(document.querySelector('.wr-inbox').textContent)`));
+  await evalJs(`(() => { const s = document.querySelector('[data-inbox]'); s.value = 'Scripting'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  check('FILE INTO makes a project in that cabinet and empties the inbox', await waitFor(`/0 UNFILED/.test(document.querySelector('.wr-inbox')?.textContent || '') && /1 OF 4 IN PROGRESS/.test(document.querySelector('.pg-cab[data-cab="Scripting"]').textContent)`, 6000), await evalJs(`document.querySelector('.wr-inbox')?.textContent.slice(0, 120)`));
+  await evalJs(`document.querySelector('.cargo')?.click()`);
+  noErrors('writing star');
+});
+
 // ---- run ----
 for (const [name, fn] of scenarios) {
   if (only && !name.includes(only)) continue;

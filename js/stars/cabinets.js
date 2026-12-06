@@ -24,6 +24,8 @@ const KEYS = ['a', 'b', 'c', 'd']; // meta.st = { a, b, c, d } with 0 none, 1 ha
 
 export const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
 export const idOf = (name) => cleanName(name);
+/** The words a script or draft aims for: its own goal (Writing sets one per project), else 1K. */
+export const goalOf = (note) => (Number(note?.meta?.goal) > 0 ? Number(note.meta.goal) : WORDS_GOAL);
 export const wordsOf = (note) => (String(note?.text || '').match(/\S+/g) || []).length;
 
 /** Is this star made of cabinets (a star whose items are notes)? Life, Hobbies and School are rooms. */
@@ -99,7 +101,7 @@ export function ringOf(cab, starId, notes, { now = Date.now(), thumbsOf = () => 
   const live = mine.filter((n) => !isShelved(n, starId)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const shelved = mine.filter((n) => shelfState(n, starId) === 'done');
   const slot = (n) => ({
-    id: n.id, title: n.title || 'Untitled', words: wordsOf(n), fill: Math.min(1, wordsOf(n) / WORDS_GOAL), stale: isStale(n, now), last: n.updatedAt || 0,
+    id: n.id, title: n.title || 'Untitled', words: wordsOf(n), goal: goalOf(n), fill: Math.min(1, wordsOf(n) / goalOf(n)), stale: isStale(n, now), last: n.updatedAt || 0,
     stage: n.meta?.stage || 'idea', circles: circles(n, starId, { thumbs: thumbsOf(n) }),
   });
   const slots = Array.from({ length: SLOTS }, (_, i) => (live[i] ? slot(live[i]) : null));

@@ -4,7 +4,7 @@ import { cabinetsOf, ringOf, unfiledOf, shelfOf, cabOf, wordsOf } from './cabine
 import { starById, isMoon } from './model.js';
 import * as P from './planner.js';
 import * as S from './stats.js';
-import { dayOf, tasksFor } from '../events.js';
+import { dayOf, tasksFor, wordsWritten, inbox } from '../events.js';
 
 /** The day a video went live: meta.postedAt, else the stage log, else the day it was last saved. */
 export function postedDay(note) {
@@ -115,12 +115,43 @@ export function priorityOf(open, today) {
 }
 
 /** The same shape for Writing and Business: cabinets, rings, the Unfiled tray and the shelf; no planner or stats. */
-export function simpleView(starId, { notes, stored = null, customOrbits = [], today }) {
+export function simpleView(starId, { notes, events = [], stored = null, customOrbits = [], today }) {
   const star = starById(starId);
   const live = notes.filter((n) => !n.deleted && n.vaultId === star.vault);
   const cabs = cabinetsOf(starId, { stored, notes: live, customOrbits: customOrbits || [] });
   const now = Date.parse(`${today}T12:00:00`);
   const rings = cabs.map((c) => ringOf(c, starId, live, { now }));
   const shelf = shelfOf(starId, live).map((n) => ({ id: n.id, title: n.title || 'Untitled', cab: cabOf(n, starId), scrapped: false, postedAt: dayOf(n.updatedAt || Date.now()), views: 0, last: null, bloom: false, updatedAt: n.updatedAt }));
-  return { cabs, rings, unfiled: unfiledOf(starId, live), shelf, posted: [], rank: cabs.map((c) => ({ cab: c.id, rank: null, avg: null, count: 0 })), factor: 1, items: [], board: [], over: [], blocked: {}, catchups: [], behind: [], unplanned: 0, week: null, stale: [], folded: {}, channels: {}, statsDay: false, lanes: { days: [], rows: [] }, load: null, sides: [], progress: {}, priority: null, toPlan: [], dated: [] };
+  const base = { cabs, rings, unfiled: unfiledOf(starId, live), shelf, posted: [], rank: cabs.map((c) => ({ cab: c.id, rank: null, avg: null, count: 0 })), factor: 1, items: [], board: [], over: [], blocked: {}, catchups: [], behind: [], unplanned: 0, week: null, stale: [], folded: {}, channels: {}, statsDay: false, lanes: { days: [], rows: [] }, load: null, sides: [], progress: {}, priority: null, toPlan: [], dated: [] };
+  if (starId !== 'writing') return base;
+  return { ...base, ...writingExtras({ live, cabs, rings, events, today, starId }) };
+}
+
+/** Board WR1: words per cabinet in 30 days (the ranking), this week's words, the voice-note inbox, each project's line, the priority. */
+export function writingExtras({ live, cabs, rings, events, today, starId = 'writing' }) {
+  const ww = wordsWritten(events, live);
+  const since = P.addDays(today, -29);
+  const of = (id, from, to) => Object.entries(ww.notes[id] || {}).reduce((a, [d, n]) => (d >= from && d <= to ? a + n : a), 0);
+  const words30 = {};
+  live.forEach((n) => { const c = cabOf(n, starId); if (c) words30[c] = (words30[c] || 0) + of(n.id, since, today); });
+  const ranked = cabs.map((c) => ({ cab: c.id, words: words30[c.id] || 0 })).filter((r) => r.words > 0).sort((a, b) => b.words - a.words);
+  const rank = cabs.map((c) => { const i = ranked.findIndex((r) => r.cab === c.id); return { cab: c.id, rank: i < 0 ? null : i + 1, avg: null, count: 0, words30: words30[c.id] || 0 }; });
+  const mon = P.mondayOf(today);
+  const days = Array.from({ length: 7 }, (_, i) => P.addDays(mon, i));
+  const week = days.map((d) => ({ day: d, words: ww.days[d] || 0, today: d === today }));
+  const lastWeek = Array.from({ length: 7 }, (_, i) => ww.days[P.addDays(mon, i - 7)] || 0).reduce((a, b) => a + b, 0);
+  const progress = {};
+  const DAY = 864e5;
+  rings.forEach((r) => [...r.slots.filter(Boolean), ...r.extra].forEach((s) => {
+    const d = Math.floor((Date.parse(`${today}T23:59:59`) - s.last) / DAY);
+    const ago = d < 1 ? 'TODAY' : d === 1 ? 'YESTERDAY' : d < 7 ? P.dayName(dayOf(s.last)) : `${d} DAYS AGO`;
+    progress[s.id] = `${s.words >= 1000 ? `${(s.words / 1000).toFixed(1).replace(/\.0$/, '')}K` : s.words} / ${s.goal >= 1000 ? `${(s.goal / 1000).toFixed(1).replace(/\.0$/, '')}K` : s.goal} WORDS · EDITED ${ago}`;
+  }));
+  // the priority: the project furthest along that is still open, else the one touched last
+  const open = rings.flatMap((r) => r.slots.filter(Boolean).map((s) => ({ ...s, cab: r.name })));
+  const step = (s) => (s.circles || []).filter((x) => x === 2).length;
+  const top = open.sort((a, b) => step(b) - step(a) || b.last - a.last)[0];
+  const SET = ['IDEA', 'DRAFT 1', 'DRAFT 2', 'EDIT'];
+  const priority = top ? { id: top.id, text: `${String(top.title).toUpperCase()}, ${SET[Math.min(3, step(top))]} · ${top.words.toLocaleString('en-US')} OF ${top.goal.toLocaleString('en-US')}` } : null;
+  return { rank, words: { week, lastWeek, total: week.reduce((a, d) => a + d.words, 0) }, inbox: inbox(events), progress, priority };
 }

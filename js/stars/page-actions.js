@@ -80,3 +80,29 @@ export async function setPostDate(noteId, day) {
   if (!n) throw new Error('That video is gone.');
   return `Post date set. The plan works back from ${day}.`;
 }
+
+/* ---------- board WR1: the voice-note inbox and the daily word goal ---------- */
+const titleOf = (text) => { const w = String(text || '').trim().split(/\s+/).filter(Boolean); return w.length ? w.slice(0, 6).join(' ') + (w.length > 6 ? '…' : '') : 'Voice note'; };
+/** File an inbox note into a cabinet: it becomes a new project there (title from its first words), and leaves the inbox. */
+export async function fileInbox(starId, item, cabId) {
+  const { star, list, notes } = await current(starId);
+  if (!list.some((c) => c.id === cabId)) throw new Error('Pick a cabinet.');
+  const { ringOf } = await import('./cabinets.js');
+  if (ringOf(list.find((c) => c.id === cabId), starId, notes).full) throw new Error('That cabinet is full. Finish or move one first.');
+  const n = await createNote(star.vault, { title: titleOf(item.text), text: item.text || '', meta: { ...tagsForNew(starId, cabId), cab: cabId, cabinet: true, ...(item.voice ? { voice: item.voice } : {}) } });
+  await addEvent({ kind: 'note', op: 'file', ref: item.id, to: `${starId}/${cabId}`.slice(0, 60) });
+  return `Filed into ${list.find((c) => c.id === cabId).name}.`;
+}
+/** Send an inbox note to the YouTube ideas tray (an unfiled idea there). */
+export async function inboxToYouTube(item) {
+  await createNote('youtube', { title: titleOf(item.text), text: item.text || '', meta: { cab: '', stage: 'idea', ...(item.voice ? { voice: item.voice } : {}) } });
+  await addEvent({ kind: 'note', op: 'file', ref: item.id, to: 'youtube/tray' });
+  return 'Sent to the YouTube ideas tray.';
+}
+export const getWordGoal = () => getSetting('writing:goal', 500);
+export async function setWordGoal(n) {
+  const v = Math.round(Number(n));
+  if (!(v >= 50 && v <= 20000)) throw new Error('A daily goal between 50 and 20,000 words.');
+  await setSetting('writing:goal', v); poke();
+  return `Daily goal: ${v.toLocaleString('en-US')} words.`;
+}
