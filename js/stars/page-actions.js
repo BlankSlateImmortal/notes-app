@@ -73,3 +73,10 @@ export async function cycleCircle(starId, noteId, index) {
 export async function saveStats(entries, week) {
   for (const e of entries) await addEvent(statPayload(e.video, e.metric, e.value, week));
 }
+/** Set or move a video's post date (board Y2: MOVE A POST DATE / + PLAN A VIDEO). The plan works back from it. */
+export async function setPostDate(noteId, day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) throw new Error('Pick a day.');
+  const n = await patchNote(noteId, { postDate: day });
+  if (!n) throw new Error('That video is gone.');
+  return `Post date set. The plan works back from ${day}.`;
+}

@@ -146,3 +146,55 @@ export function adaptFactor(samples) {
 }
 /** Days of real work from tracked minutes. */
 export const daysOfMinutes = (min) => min / 60 / DAY_HOURS;
+
+/* ---------- the week as lanes (board Y2: "one lane, placed for you") ---------- */
+const STAGE_RANK = (s) => rank(s);
+/**
+ * One row per planned video, its work laid on the 7 days of `today`'s week (Mon-Sun): SCRIPT and EDIT spans (split at Sunday,
+ * edit spans say which of its days they are), SEND and LIVE days. items = [{ id, title, cab, stage, plan }].
+ * Returns { days: ['YYYY-MM-DD' x7], rows: [{ id, title, cab, blocks: [{ from, to (0-6, inclusive), kind, label }] }] }.
+ */
+export function weekLanes(items, today) {
+  const mon = mondayOf(today);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+  const idx = (d) => days.indexOf(d);
+  const rows = [];
+  items.forEach((it) => {
+    const p = it.plan; if (!p) return;
+    const blocks = [];
+    const push = (from, to, kind, label) => { if (from >= 0 && to >= from) blocks.push({ from, to, kind, label }); };
+    const span = (w, kind, labelOf) => { // working days of window w inside the week, as runs broken by Sunday
+      const all = []; for (let d = w.start; d <= w.due; d = addDays(d, 1)) if (!isRest(d)) all.push(d);
+      let run = [];
+      const flush = () => { if (run.length) { push(idx(run[0]), idx(run[run.length - 1]), kind, labelOf(all.indexOf(run[0]) + 1, all.indexOf(run[run.length - 1]) + 1, all.length)); run = []; } };
+      all.forEach((d) => { if (idx(d) < 0) { flush(); return; } if (run.length && idx(d) !== idx(run[run.length - 1]) + 1) flush(); run.push(d); });
+      flush();
+    };
+    const [sw, ew] = p.windows;
+    if (STAGE_RANK(it.stage) < STAGE_RANK('edit')) span(sw, 'script', (a, b, n) => (n > 1 ? `SCRIPT · DAY ${a === b ? a : `${a}–${b}`}` : 'SCRIPT'));
+    const editW = { ...ew, due: addDays(ew.due, -1) }; // the send day gets its own block
+    if (STAGE_RANK(it.stage) < STAGE_RANK('ready') && editW.start <= editW.due) span(editW, 'edit', (a, b) => `EDIT · DAY ${a === b ? a : `${a}–${b}`}`);
+    if (idx(p.send) >= 0) push(idx(p.send), idx(p.send), 'send', STAGE_RANK(it.stage) < STAGE_RANK('ready') ? 'EDIT + SEND' : 'SEND');
+    if (idx(p.post) >= 0) push(idx(p.post), idx(p.post), 'post', 'LIVE');
+    if (blocks.length) rows.push({ id: it.id, title: it.title, cab: it.cab, blocks: blocks.sort((a, b) => a.from - b.from) });
+  });
+  return { days, rows };
+}
+
+/** How full the week is (board Y2 "capacity check"): days of work booked Mon-Sat, side quests, and what is open of the 6 working days. */
+export function weekLoad(load, today, blocked = {}) {
+  const mon = mondayOf(today);
+  let booked = 0, side = 0;
+  for (let i = 0; i < 6; i++) { const d = addDays(mon, i); booked += load[d] || 0; side += blocked[d] || 0; }
+  const half = (x) => Math.round(x * 2) / 2;
+  return { booked: half(booked), side: half(side), open: Math.max(0, half(6 - booked - side)), of: 6 };
+}
+
+/** Which day of a window today is: { stage, day, of, due } or null when today is in no window. */
+export function windowToday(plan, today) {
+  if (!plan) return null;
+  for (const w of plan.windows) {
+    if (today >= w.start && today <= w.due && !isRest(today)) return { stage: w.stage, day: workDaysIn(w.start, today), of: workDaysIn(w.start, w.due), due: w.due };
+  }
+  return null;
+}

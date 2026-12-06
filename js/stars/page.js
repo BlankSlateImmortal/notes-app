@@ -57,24 +57,24 @@ export function mountPage(host, ctx) {
   let msg = ctx.msg || '';
   const ac = new AbortController(), on = { signal: ac.signal }; // listeners live on the host, which is reused: drop them with the page
 
-  host.innerHTML = `<div class="pg" style="--sc:${color}">
+  host.innerHTML = `<div class="pg${isYT ? ' is-yt' : ''}" style="--sc:${color}">
     <header class="pg-top">
       <nav class="pg-sw" aria-label="Stars">${ctx.starsList.map((s) => `<button type="button" class="pg-s${s.id === star.id ? ' on' : ''}" data-fly="${esc(s.id)}">${esc(up(s.name))}</button>`).join('')}<button type="button" class="pg-s pg-sky" data-act="sky" aria-label="The sky">SKY</button></nav>
       <div class="pg-title"><b>${esc(up(star.name))}</b><span>STAR Nº${esc(star.num)} · ${view.rings.length} CABINET${view.rings.length === 1 ? '' : 'S'}</span></div>
     </header>
-    <div class="pg-main"><section class="pg-scene" aria-label="Cabinets"></section><aside class="pg-plate" aria-live="polite"></aside></div>
-    ${isYT ? '<section class="pg-week" aria-label="This week"></section>' : ''}
+    <div class="pg-main"><section class="pg-scene" aria-label="Cabinets"></section><aside class="pg-plate" aria-live="polite"></aside>${isYT ? '<section class="pg-week" aria-label="This week"></section>' : ''}</div>
   </div>`;
   const $ = (s) => host.querySelector(s);
   const scene = $('.pg-scene'), plate = $('.pg-plate');
 
   /* ---------- the scene: distance rings, the star, a ring of four arcs per cabinet ---------- */
   function drawScene() {
-    const w = scene.clientWidth || 700, h = scene.clientHeight || 520, cx = w / 2, cy = h / 2;
-    const mx = Math.max(150, w / 2 - 86), my = Math.max(130, h / 2 - 76);
+    const top = isYT ? 34 : 0, foot = 52; // room for the legend (YouTube) and the row of buttons along the bottom
+    const w = scene.clientWidth || 700, h = scene.clientHeight || 520, cx = w / 2, cy = top + (h - top - foot) / 2 + 10;
+    const mx = Math.max(150, w / 2 - 96), my = Math.max(110, (h - top - foot) / 2 - 40);
     const size = Math.max(70, Math.min(104, Math.min(mx, my) / 3.6));
     const perRing = Math.max(2, Math.ceil(order.length / RING_R.length)), nRings = Math.min(RING_R.length, Math.max(1, Math.ceil(order.length / perRing)));
-    const rad = (i) => 0.42 + (0.58 * i) / Math.max(1, nRings - 1);
+    const rad = (i) => (isYT ? 0.6 : 0.42) + ((isYT ? 0.4 : 0.58) * i) / Math.max(1, nRings - 1); // YouTube keeps the middle clear for its name
     const pos = order.map((r, k) => {
       const ri = Math.min(nRings - 1, Math.floor(k / perRing)), on = k % perRing;
       const th = (-120 + ri * 47 + on * (360 / perRing)) * (Math.PI / 180);
@@ -83,19 +83,22 @@ export function mountPage(host, ctx) {
     const ringsSvg = Array.from({ length: nRings }, (_, i) => `<ellipse cx="${cx}" cy="${cy}" rx="${mx * rad(i)}" ry="${my * rad(i)}" class="pg-dist"></ellipse>`).join('');
     scene.innerHTML = `<svg class="pg-rings" width="${w}" height="${h}" aria-hidden="true">${ringsSvg}</svg>
       <button type="button" class="pg-star${mode === 'shelf' ? ' on' : ''}" data-act="shelf" style="left:${cx - 40}px;top:${cy - 40}px" aria-label="The shelf: ${view.shelf.length} finished"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 0 C63 47 73 57 120 60 C73 63 63 73 60 120 C57 73 47 63 0 60 C47 57 57 47 60 0 Z"></path></svg></button>
-      <span class="pg-hint" style="left:${cx}px;bottom:18px">CLICK THE STAR · THE SHELF · ${view.shelf.length}</span>
+      ${isYT ? `<span class="pg-sname" style="left:${cx}px;top:${cy - 74}px" aria-hidden="true">${esc(up(star.name))}</span>` : ''}
+      ${isYT ? '' : `<span class="pg-hint" style="left:${cx}px;top:${cy + 50}px">CLICK THE STAR · THE SHELF · ${view.shelf.length}</span>`}
+      ${isYT ? '<p class="pg-legend">EACH CABINET IS A RING OF FOUR SLOTS · FILL = SCRIPT WORDS / 1K<br>A FINISHED VIDEO LEAVES THE RING AT ONCE (SHELF) · GREY + STALE = UNTOUCHED 14 DAYS</p>' : ''}
       ${pos.map(({ r, x, y }) => {
     const rk = rankOf[r.id];
     return `<button type="button" class="pg-cab${r.id === sel && mode === 'cabinet' ? ' on' : ''}" data-cab="${esc(r.id)}" style="left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px" aria-label="${esc(r.name)}, ${r.used} of ${SLOTS} slots in use">
-        ${ringSvg(r, size)}<span class="pg-nm">${esc(nice(r.name))}</span>${r.stale ? '<span class="pg-tag">STALE</span>' : r.over ? `<span class="pg-tag">+${r.over}</span>` : rk?.rank ? `<span class="pg-tag pg-rank">Nº${rk.rank}</span>` : ''}</button>`;
+        ${ringSvg(r, size)}<span class="pg-nm">${esc(nice(r.name))}</span><span class="pg-cs">${Math.min(r.used, SLOTS)} OF ${SLOTS} IN PROGRESS · ${r.shelved} ${isYT ? 'POSTED' : 'DONE'}</span>${r.stale ? '<span class="pg-tag">STALE</span>' : r.over ? `<span class="pg-tag">+${r.over}</span>` : rk?.rank ? `<span class="pg-tag pg-rank">Nº${rk.rank}${rk.avg !== null && rk.avg !== undefined ? ` · ${short(rk.avg)}` : ''}</span>` : ''}</button>`;
   }).join('')}
-      <button type="button" class="pg-unf${sel === UNFILED && mode === 'cabinet' ? ' on' : ''}" data-cab="${UNFILED}" style="left:18px;bottom:14px"><b>UNFILED</b><i>${view.unfiled.length}</i></button>
-      <button type="button" class="pg-add" data-act="newcab" style="right:18px;bottom:14px">+ CABINET</button>`;
+      <div class="pg-foot"><button type="button" class="pg-add" data-act="newcab">+ NEW CABINET</button>
+        <button type="button" class="pg-unf${sel === UNFILED && mode === 'cabinet' ? ' on' : ''}" data-cab="${UNFILED}"><b>${isYT ? 'IDEAS TRAY' : 'UNFILED'}</b><i>${isYT ? `· ${view.unfiled.length} UNFILED` : view.unfiled.length}</i></button>
+        ${isYT ? `<button type="button" class="pg-add pg-room" data-act="room">ROOM · ${view.posted.length} POSTED</button><span class="pg-k pg-foot-k">CLICK THE STAR = THE SHELF (${view.shelf.length}) · CLOSER TO THE STAR = BETTER RECENT VIEWS (3+ POSTED)</span>` : ''}</div>`;
   }
 
   /* ---------- the plate ---------- */
   const rowHtml = (s, filedIn) => `<li class="pg-row${s.id === hover ? ' on' : ''}${s.stale ? ' is-stale' : ''}" data-row="${esc(s.id)}">
-      <button type="button" class="pg-open" data-open="${esc(s.id)}"><b>${esc(s.title)}</b><small>${esc(STAGE_NAME[s.stage] || '')}${s.words ? ` · ${s.words} W` : ''}${s.stale ? ' · STALE' : ` · ${ago(s.last)}`}</small></button>
+      <button type="button" class="pg-open" data-open="${esc(s.id)}"><b>${esc(s.title)}</b><small>${esc(STAGE_NAME[s.stage] || '')}${view.progress?.[s.id] ? ` · ${esc(view.progress[s.id])}` : s.words ? ` · ${s.words} W` : ''}${s.stale ? ' · STALE' : view.progress?.[s.id] ? '' : ` · ${ago(s.last)}`}</small></button>
       ${filedIn ? `<select class="pg-mv" data-mv="${esc(s.id)}" aria-label="File ${esc(s.title)} into"><option value="">FILE INTO…</option>${view.cabs.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>` : `<select class="pg-mv" data-mv="${esc(s.id)}" aria-label="Move ${esc(s.title)}"><option value="">MOVE…</option>${view.cabs.filter((c) => c.id !== sel).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}<option value="${UNFILED}">UNFILED</option></select>`}
     </li>`;
 
@@ -115,9 +118,10 @@ export function mountPage(host, ctx) {
       <div class="pg-head">${names ? circlesHtml(shown?.circles, names, shown?.id, !!shown) : ''}</div>
       <div class="pg-big">${ringSvg(ring, 120, false)}<div><div class="pg-name">${esc(nice(ring.name))}</div>
         <div class="pg-sub">${ring.used} OF ${SLOTS} SLOTS${ring.over ? ` · ${ring.over} OVER` : ''}</div>
-        <div class="pg-sub">${ring.stale ? `${ring.stale} STALE · ` : ''}${ring.shelved} ON THE SHELF${rk?.rank ? ` · Nº${rk.rank} NEAREST THE STAR` : rk && rk.count < 3 && isYT ? ` · RANKED AFTER 3 POSTED (${rk.count})` : ''}</div></div></div>
+        <div class="pg-sub">${ring.stale ? `${ring.stale} STALE · ` : ''}${ring.shelved} ${isYT ? 'POSTED' : 'ON THE SHELF'}${rk?.rank ? ` · Nº${rk.rank} NEAREST THE STAR` : rk && rk.count < 3 && isYT ? ` · RANKED AFTER 3 POSTED (${rk.count})` : ''}</div>
+        ${isYT && rk?.avg !== null && rk?.avg !== undefined ? `<div class="pg-sub">RECENT AVG ${short(rk.avg)} VIEWS</div>` : ''}</div></div>
       <div class="pg-k">WHAT IS INSIDE</div>
-      <ul class="pg-list">${rows.map((s) => rowHtml(s, false)).join('') || '<li class="pg-none">Empty. Add the first one.</li>'}</ul>
+      <ul class="pg-list">${rows.map((s) => rowHtml(s, false)).join('')}${Array.from({ length: Math.max(0, SLOTS - rows.length) }, (_, i) => `<li class="pg-slot"><button type="button" data-act="slotnew">+ ${isYT ? 'NEW VIDEO' : 'NEW ITEM'}</button><small>SLOT ${rows.length + i + 1}</small></li>`).join('')}</ul>
       ${msg ? `<p class="pg-msg">${esc(msg)}</p>` : ''}
       <div class="pg-acts">
         <form class="pg-new" data-form="video" ${hasRoom(ring) ? '' : 'hidden'}><input name="t" maxlength="120" placeholder="${isYT ? 'New video title' : 'New item title'}, Enter" aria-label="New title" autocomplete="off"></form>
@@ -154,14 +158,48 @@ export function mountPage(host, ctx) {
     plate._targets = targets;
   }
 
-  /* ---------- this week (YouTube) ---------- */
+  /* ---------- this week (YouTube; board Y2: one lane, placed for you) ---------- */
+  let dateMode = null; // 'move' | 'plan' while the post-date form is open
+  const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const md = (d) => `${MON[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}`;
+  const DN = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
   function drawWeek() {
     const el = $('.pg-week'); if (!el) return;
-    const label = { post: 'POST', send: 'SEND', script: 'SCRIPT' };
+    const days = view.lanes?.days?.length ? view.lanes.days : view.board.map((d) => d.day);
+    if (!days.length) { el.innerHTML = ''; return; }
     const over = new Set(view.over);
-    el.innerHTML = `<div class="pg-wk-h"><span class="pg-k">THIS WEEK</span>${view.statsDay ? '<button type="button" class="pg-it" data-act="stats"><em>SATURDAY</em> ENTER THIS WEEK\'S NUMBERS</button>' : ''}${view.over.length ? `<span class="pg-warn">${view.over.length} DAY${view.over.length === 1 ? '' : 'S'} ASK MORE THAN ONE LANE HOLDS</span>` : '<span class="pg-k">ONE LANE · FITS</span>'}${view.behind.length ? `<span class="pg-quiet">${view.behind.map((b) => `${esc(b.title)} is ${b.late} day${b.late === 1 ? '' : 's'} behind on its ${esc(b.stage)}`).join(' · ')}</span>` : ''}${view.unplanned ? `<span class="pg-quiet">${view.unplanned} video${view.unplanned === 1 ? '' : 's'} with no post date</span>` : ''}</div>
-      <div class="pg-days">${view.board.map((d) => `<div class="pg-day${d.today ? ' today' : ''}${d.rest ? ' rest' : ''}${over.has(d.day) ? ' over' : ''}"><b>${d.name} ${d.day.slice(8)}</b>${d.rest ? '<i>REST</i>' : d.rows.map((r) => `<button type="button" class="pg-it k-${r.kind}" data-open="${esc(r.id)}"><em>${label[r.kind]}</em> ${esc(r.title)}</button>`).join('') || '<i>—</i>'}${view.blocked[d.day] ? '<i class="pg-sq">SIDE QUEST</i>' : ''}</div>`).join('')}</div>
-      ${view.catchups.length ? `<div class="pg-catch"><span class="pg-k">CATCH-UP</span>${view.catchups.map((c) => `<button type="button" class="pg-it" data-open="${esc(c.id)}">${esc(c.title)} · ${c.late} DAY${c.late === 1 ? '' : 'S'} PAST · NEXT FREE DAY ${esc(c.on.slice(5))}</button>`).join('')}</div>` : ''}`;
+    const range = days[0].slice(0, 7) === days[6].slice(0, 7) ? `${md(days[0])} – ${Number(days[6].slice(8))}` : `${md(days[0])} – ${md(days[6])}`;
+    const today = days.find((d) => view.board.find((b) => b.day === d)?.today);
+    const head = `<span></span>${days.map((d, i) => `<span class="pg-ln-d${d === today ? ' today' : ''}${over.has(d) ? ' over' : ''}">${DN[i]} ${Number(d.slice(8))}</span>`).join('')}`;
+    let r = 1;
+    const cell = (b, row, extra = '') => `<div class="pg-blk k-${b.kind}" style="grid-row:${row};grid-column:${b.from + 2} / ${b.to + 3}"${extra}>${esc(b.label)}</div>`;
+    const lanes = (view.lanes?.rows || []).map((ln) => { r += 1; return `<button type="button" class="pg-it pg-lane" data-open="${esc(ln.id)}" style="grid-row:${r}" title="${esc(ln.title)}"><b>${esc(up(ln.title))}</b><small>${esc(nice(ln.cab || ''))}</small></button>${ln.blocks.map((b) => cell(b, r)).join('')}`; }).join('');
+    const waiting = (view.toPlan || []).filter((v) => view.items.find((i) => i.id === v.id)?.stage !== 'idea').slice(0, 3).map((v) => { r += 1; return `<button type="button" class="pg-it pg-lane" data-open="${esc(v.id)}" style="grid-row:${r}"><b>${esc(up(v.title))}</b><small>NO DATE</small></button><button type="button" class="pg-blk k-hatch" style="grid-row:${r};grid-column:2 / 8" data-plan="${esc(v.id)}">NO POST DATE · PLAN IT</button>`; }).join('');
+    r += 1;
+    const sideDays = new Set((view.sides || []).map((x) => x.day));
+    const admin = `<span class="pg-lane pg-lane-k" style="grid-row:${r}">ADMIN</span>${days.slice(0, 6).map((d, i) => (sideDays.has(d) ? cell({ from: i, to: i, kind: 'side', label: 'SIDE QUEST' }, r) : i === 5 ? cell({ from: 5, to: 5, kind: 'stats', label: 'STATS' }, r) : '')).join('')}${cell({ from: 6, to: 6, kind: 'rest', label: 'REST' }, r)}`;
+    const L = view.load || { booked: 0, side: 0, open: 6, of: 6 };
+    const overTxt = view.over.length ? ` ${view.over.map((d) => DN[(new Date(`${d}T12:00:00`).getDay() + 6) % 7]).join(', ')} ASK${view.over.length === 1 ? 'S' : ''} MORE THAN ONE LANE HOLDS. MOVE A POST DATE TO MAKE ROOM.` : '';
+    const debt = [
+      ...view.catchups.map((c) => `<button type="button" class="pg-blk k-debt" data-open="${esc(c.id)}">CATCH-UP · ${esc(up(c.title))} (${c.late} DAY${c.late === 1 ? '' : 'S'} PAST) · NEXT FREE ${esc(md(c.on))}</button>`),
+      ...view.behind.map((b) => `<button type="button" class="pg-blk k-debt" data-open="${esc(b.id)}">${esc(up(b.title))} · ${b.late} DAY${b.late === 1 ? '' : 'S'} BEHIND ON THE ${esc(up(b.stage))}</button>`),
+      ...(view.sides || []).map((x) => `<span class="pg-blk k-side">${DN[(new Date(`${x.day}T12:00:00`).getDay() + 6) % 7]} · ${esc(up(x.title))} (SIDE QUEST)</span>`),
+    ];
+    const list = dateMode === 'move' ? view.dated : dateMode === 'plan' ? view.toPlan : [];
+    const form = dateMode ? `<form class="pg-date" data-form="date"><label><span class="pg-k">${dateMode === 'move' ? 'MOVE WHICH VIDEO' : 'PLAN WHICH VIDEO'}</span><select name="id">${list.map((v) => `<option value="${esc(v.id)}"${v.id === plate._planId ? ' selected' : ''}>${esc(v.title)}${v.postDate ? ` · ${esc(md(v.postDate))}` : ''}</option>`).join('')}</select></label>
+        <label><span class="pg-k">POST DATE</span><input type="date" name="d" required value="${esc(list.find((v) => v.id === plate._planId)?.postDate || list[0]?.postDate || '')}"></label>
+        <div class="pg-btns"><button type="submit" class="pg-b main">SAVE</button><button type="button" class="pg-b" data-act="dateoff">CANCEL</button></div></form>` : '';
+    el.innerHTML = `<div class="pg-wk-h"><div><div class="pg-k">THIS WEEK · ${esc(range)}</div><b class="pg-wk-t">ONE LANE, PLACED FOR YOU</b></div><span class="pg-wk-tag">YOU CANNOT MULTITASK</span></div>
+      ${view.statsDay ? '<button type="button" class="pg-it pg-statsday" data-act="stats"><em>SATURDAY</em> ENTER THIS WEEK\'S NUMBERS</button>' : ''}
+      <div class="pg-lanes">${head}${lanes}${waiting}${admin}</div>
+      ${lanes || waiting ? '' : '<p class="pg-note">Nothing planned this week. + PLAN A VIDEO gives a video its post date; the plan works back from it.</p>'}
+      <div class="pg-capc"><div class="pg-k">CAPACITY CHECK</div>
+        <div class="pg-capbar" role="img" aria-label="${L.booked} of ${L.of} days booked"><i style="flex:${Math.min(L.booked, L.of)}"></i><i class="sq" style="flex:${Math.min(L.side, L.of)}"></i><i class="open" style="flex:${L.open}"></i></div>
+        <p class="${view.over.length ? 'pg-warn-t' : ''}">${L.booked} DAY${L.booked === 1 ? '' : 'S'} OF WORK BOOKED · ${L.open} OPEN OF ${L.of}${L.side ? ` · ${L.side} TO SIDE QUESTS` : ''}.${overTxt}${view.unplanned ? ` ${view.unplanned} VIDEO${view.unplanned === 1 ? '' : 'S'} IN PROGRESS HAVE NO POST DATE.` : ''}</p></div>
+      <div class="pg-debt"><div class="pg-k">DEBT AND SIDE QUESTS</div><div class="pg-debt-l">${debt.join('') || '<span class="pg-note">None this week.</span>'}</div></div>
+      ${form}
+      <div class="pg-btns pg-wk-acts"><button type="button" class="pg-b" data-act="movedate" ${view.dated?.length ? '' : 'disabled'}>MOVE A POST DATE</button><button type="button" class="pg-b dash" data-act="plandate" ${view.toPlan?.length ? '' : 'disabled'}>+ PLAN A VIDEO</button></div>
+      <div class="pg-prio"><span class="pg-k">PRIORITY</span>${view.priority ? `<button type="button" class="pg-it" data-open="${esc(view.priority.id)}">${esc(view.priority.text)}</button>` : '<span class="pg-note">Nothing is due. Pick something up.</span>'}</div>`;
   }
 
   /* ---------- events ---------- */
@@ -171,6 +209,7 @@ export function mountPage(host, ctx) {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.fly) { handlers.fly(t.dataset.fly); return; }
     if (t.dataset.cab) { sel = t.dataset.cab; mode = 'cabinet'; hover = null; msg = ''; redraw(); return; }
+    if (t.dataset.plan) { dateMode = 'plan'; plate._planId = t.dataset.plan; drawWeek(); $('.pg-date input')?.focus(); return; }
     if (t.dataset.open) { handlers.open(`#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(t.dataset.open)}`); return; }
     if (t.dataset.circle !== undefined) {
       const id = t.closest('.pg-circles').dataset.for; if (!id) return;
@@ -178,6 +217,10 @@ export function mountPage(host, ctx) {
     }
     const a = t.dataset.act;
     if (a === 'sky') handlers.sky();
+    else if (a === 'room') handlers.open('#/v/youtube');
+    else if (a === 'slotnew') $('.pg-new input')?.focus();
+    else if (a === 'movedate' || a === 'plandate') { dateMode = a === 'movedate' ? 'move' : 'plan'; plate._planId = null; drawWeek(); $('.pg-date select')?.focus(); }
+    else if (a === 'dateoff') { dateMode = null; drawWeek(); }
     else if (a === 'shelf') { mode = mode === 'shelf' ? 'cabinet' : 'shelf'; msg = ''; redraw(); }
     else if (a === 'back') { mode = 'cabinet'; redraw(); }
     else if (a === 'stats') { mode = 'stats'; redraw(); }
@@ -191,6 +234,8 @@ export function mountPage(host, ctx) {
     }
   }, on);
   host.addEventListener('change', async (e) => {
+    const pick = e.target.closest('.pg-date select');
+    if (pick) { const v = [...(view.dated || []), ...(view.toPlan || [])].find((x) => x.id === pick.value); const inp = $('.pg-date input'); if (inp) inp.value = v?.postDate || ''; return; }
     const s = e.target.closest('[data-mv]'); if (!s || !s.value) return;
     const fromTray = s.querySelector('option')?.textContent === 'FILE INTO…' && s.value !== UNFILED; // 11.2: Ideas tray -> cabinet
     const title = (s.getAttribute('aria-label') || '').replace(/^File | into$/g, ''), cabName = s.selectedOptions[0]?.textContent || '';
@@ -204,6 +249,9 @@ export function mountPage(host, ctx) {
     if (f.dataset.form === 'video') {
       const t = f.elements.t.value.trim(); f.elements.t.value = '';
       await act(async () => { const n = await A.newItem(star.id, sel, t); handlers.open(`#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(n.id)}`); });
+    } else if (f.dataset.form === 'date') {
+      const id = f.elements.id.value, d = f.elements.d.value;
+      await act(async () => { const m = await A.setPostDate(id, d); dateMode = null; return m; });
     } else if (f.dataset.form === 'stats') {
       const targets = plate._targets || [];
       const entries = [...new FormData(f).entries()].filter(([, v]) => String(v).trim() !== '');

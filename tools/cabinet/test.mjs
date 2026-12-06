@@ -631,8 +631,12 @@ scenario('youtube star: cabinets as rings, a plate, four slots, unfiled, the she
   check('each number is one stat event', ev === 1, String(ev));
   // the planner: a post date puts the video on this week's board
   await evalJs(`(async()=>{ const s = await import('/js/store.js'); const n = await s.getNote('${ids.a}'); n.meta = { ...n.meta, postDate: ${day(2)} }; await s.saveNote(n); })()`);
-  check('a video with a post date shows on the week board', await waitFor(`[...document.querySelectorAll('.pg-week .pg-it')].some((b) => /Door gag/.test(b.textContent))`, 4000));
-  check('Sunday is a rest day on the board', await evalJs(`!!document.querySelector('.pg-day.rest')`));
+  check('a video with a post date shows on the week board', await waitFor(`[...document.querySelectorAll('.pg-week .pg-it')].some((b) => /door gag/i.test(b.textContent))`, 4000));
+  check('it gets its own lane with LIVE on its post date', await waitFor(`[...document.querySelectorAll('.pg-week .pg-blk.k-post')].some((b) => b.textContent === 'LIVE')`, 4000), await evalJs(`document.querySelector('.pg-lanes')?.innerText.replace(/\\s+/g,' ')`));
+  check('the capacity check and the priority line show', await evalJs(`/DAYS? OF WORK BOOKED/.test(document.querySelector('.pg-capc').textContent) && /DOOR GAG/.test(document.querySelector('.pg-prio').textContent)`), await evalJs(`document.querySelector('.pg-prio')?.textContent`));
+  check('the cabinet says how many are in progress and posted', await evalJs(`[...document.querySelectorAll('.pg-cs')].some((x) => /IN PROGRESS · \\d+ POSTED/.test(x.textContent))`));
+  check('a ROOM button leads to the YouTube room', await evalJs(`/ROOM · \\d+ POSTED/.test(document.querySelector('.pg-room')?.textContent || '')`));
+  check('Sunday is a rest day on the board', await evalJs(`!!document.querySelector('.pg-week .pg-blk.k-rest')`));
   // opening a video from the plate goes to its cabinet
   await evalJs(`document.querySelector('.pg-cab[data-cab="Scribbles"]').click()`); await wait(300);
   await evalJs(`document.querySelector('[data-open="${ids.a}"]').click()`);

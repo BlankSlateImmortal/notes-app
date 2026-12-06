@@ -90,6 +90,17 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   what moved, what was earned.
 - **Birthdays in the review**: shown as "A BIRTHDAY IN 3 DAYS" without the name; with the lock open the popup names them.
 
+## The YouTube star page, matched to board Y2
+
+- **Layout**: cabinets and the picked cabinet's plate on the left, the week as a full-height column on the right (stacks below 1100 px).
+- **Cabinets** say "2 OF 4 IN PROGRESS · 14 POSTED"; the nearest-the-star badge carries the recent average views (Nº1 · 1.6K).
+- **Plate**: each video's line ("310 / 1K · EDIT DAY 2 OF 3 · LIVE FRI"), empty slots as "+ NEW VIDEO · SLOT 3", the cabinet's recent average.
+- **Along the bottom**: + NEW CABINET, IDEAS TRAY · N UNFILED, ROOM · N POSTED (opens the YouTube room).
+- **This week** (`weekLanes`, `weekLoad`, `windowToday` in js/stars/planner.js; `progressOf`, `priorityOf` in js/stars/yt-view.js): one
+  lane per planned video (SCRIPT, EDIT · DAY 1–3, EDIT + SEND, LIVE), in-progress videos with no post date as a hatched PLAN IT lane, an
+  ADMIN lane (side quests, Saturday STATS, Sunday REST); the capacity check counts only work still to do; debt and side quests;
+  MOVE A POST DATE and + PLAN A VIDEO open a small date form; PRIORITY names the one thing to do first. On Sunday it shows the coming week.
+
 ## Cutscenes (Section 5, S11)
 
 - **Cargo box** (`js/cutscene/cargo.js`, board Y6 A): filing an idea from the Unfiled tray into a cabinet, or moving an item to another
