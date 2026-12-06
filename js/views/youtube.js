@@ -53,6 +53,8 @@ export function beatsOf(html) {
 }
 
 export async function render(root, { vault, noteId, part }) {
+  if (!noteId) return (await import('./yt-room.js')).render(root, { vault }); // board Y4: the room is the posted videos
+  if (noteId === 'desk') noteId = null; // the production desk: stage strip, loose ideas, a video's editor
   root.innerHTML = `
   <div class="yt-page">
     <nav class="yt-nav">

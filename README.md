@@ -132,6 +132,18 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   warning). Rooms keep their own insides for now; they move to the shared parts one by one, against their boards.
 - No card: School (unchanged, per the board), the private space (it has its own, board V1), the sky (the map).
 
+## The YouTube room (S12 step 12.2, board Y4)
+
+- `#/v/youtube` is the room: every posted video, newest first, with its numbers (views, likes, comments, impressions, CTR, average
+  view duration, % viewed, watch hours). Counts add up across the weeks typed in; rates show the newest week; — = never typed.
+- Tabs ALL POSTED / BY CABINET / BY CHANNEL, channel chips filter. A late bloomer gets a red TAKING OFF row. A row opens the video's file.
+- Right side: Anovelty (subscribers and watch hours toward 1,000 / 4,000, this week's change, weeks to go at this pace), Mind Adrift,
+  Scribbles (portfolio, no metrics), and cabinets by recent average views (the order that sets how close each sits to the star).
+- The card: ◂ STAR, THE DESK · N IN PRODUCTION, ENTER THIS WEEK'S STATS (opens the star page on its numbers form).
+- The production desk (stage strip, loose ideas, one video's editor) moved to `#/v/youtube/desk`; a video's editor stays at
+  `#/v/youtube/<id>`. Both go ◂ ROOM.
+- `js/stars/yt-room.js` (pure numbers), `js/views/yt-room.js` (the screen).
+
 ## Cutscenes (Section 5, S11)
 
 - **Cargo box** (`js/cutscene/cargo.js`, board Y6 A): filing an idea from the Unfiled tray into a cabinet, or moving an item to another

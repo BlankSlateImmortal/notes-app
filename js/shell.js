@@ -43,6 +43,9 @@ export function roomHeader(theme, ctx = {}) {
   const star = starOfVault(v);
   if (star === 'school') return null;
   const starName = { youtube: 'YouTube', writing: 'Writing', music: 'Music', business: 'Business', hobbies: 'Hobbies' }[star] || star;
+  if (v.id === 'youtube' && ctx.noteId) { // board Y4: the room is the posted videos; the desk and one video's editor go back to it
+    return { star, title: ctx.noteId === 'desk' ? 'The desk' : v.name, meta: `${starName} // ${ctx.noteId === 'desk' ? 'in production' : 'one video'}`, back: { href: '#/v/youtube', label: '◂ ROOM' } };
+  }
   return { star, title: v.name, meta: `${starName} // the room${ctx.noteId ? ' · open item' : ''}`, back: { href: `#/s/${encodeURIComponent(star)}`, label: '◂ STAR' } };
 }
 
@@ -59,4 +62,10 @@ export function setShell(theme, ctx) {
   document.body.appendChild(jp.firstChild);
   document.body.classList.add('has-shell');
   return h;
+}
+
+/** A room that wants its own card (title, REC line, actions) replaces the default one. */
+export function setCard(opts) {
+  const el = document.getElementById('ui-shell');
+  if (el) el.innerHTML = cardHtml(opts);
 }

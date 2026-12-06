@@ -201,7 +201,7 @@ scenario('life: School\'s Edit is off the dial, behind the Lies code', async () 
 });
 
 scenario('youtube: each video keeps its history for Life', async () => {
-  await fresh('#/v/youtube');
+  await fresh('#/v/youtube/desk');
   await waitFor(`!!document.querySelector('.yt-page')`, 5000);
   await evalJs(`document.querySelector('[data-act=new]').click()`); await wait(700);
   await evalJs(`(()=>{ const t=document.querySelector('.yt-title'); t.value='First title'; t.dispatchEvent(new Event('input', { bubbles: true })); })()`); await wait(2800);
@@ -219,7 +219,7 @@ scenario('youtube: each video keeps its history for Life', async () => {
 });
 
 scenario('youtube: loose ideas pin to the corkboard and become videos', async () => {
-  await fresh('#/v/youtube');
+  await fresh('#/v/youtube/desk');
   await waitFor(`!!document.querySelector('.yt-cork')`, 5000);
   await evalJs(`(()=>{ const i=document.querySelector('#yt-jot-in'); i.value='Rate every bench'; i.form.requestSubmit(); })()`); await wait(700);
   check('a jotted idea is a slip, not a video', await evalJs(`/Rate every bench/.test(document.querySelector('#yt-cork').textContent) && !/Rate every bench/.test(document.querySelector('#yt-list').textContent)`));
@@ -868,6 +868,32 @@ scenario('the one look (S12): header cards on star pages and rooms, none on Scho
   await evalJs(`location.hash = '#/s/youtube'`); await wait(1500);
   check('leaving a room takes its card away', await evalJs(`!document.getElementById('ui-shell') && !document.querySelector('.ui-jp.is-shell')`));
   noErrors('one look');
+});
+
+scenario('youtube room (Y4): posted videos with numbers, channel filter, a row opens its file, the desk, stats', async () => {
+  await fresh('#/');
+  await evalJs(`(async()=>{ const s = await import('/js/store.js'); const { addEvent } = await import('/js/event-store.js'); const P = await import('/js/stars/planner.js');
+    const today = P.fmtDay(new Date()); const mon = P.addDays(today, -((new Date().getDay() + 6) % 7));
+    const a = await s.createNote('youtube', { title: 'The door gag', meta: { stage: 'posted', cab: 'Anovelty', channel: 'Anovelty', postedAt: P.addDays(today, -2) } });
+    await addEvent({ kind: 'stat', video: a.id, metric: 'views', value: 1840, week: mon });
+    await s.createNote('youtube', { title: 'Doodle week', meta: { stage: 'posted', cab: 'Scribbles', channel: 'Scribbles', postedAt: P.addDays(today, -5) } });
+    await s.createNote('youtube', { title: 'Next one', meta: { stage: 'script', cab: 'Anovelty' } }); })()`);
+  await evalJs(`location.hash = '#/v/youtube'; location.reload()`); await wait(1500);
+  check('the room is the posted videos, newest first, with views', await waitFor(`document.querySelectorAll('.yr-row').length === 2 && /THE DOOR GAG/.test(document.querySelector('.yr-row').textContent) && /1,840/.test(document.querySelector('.yr-row').textContent)`, 6000), await evalJs(`document.querySelector('.yr')?.innerText.slice(0, 200)`));
+  check('the card is THE ROOM with the desk and the stats button', await evalJs(`/THE ROOM/.test(document.querySelector('#ui-shell .ui-tc-t').textContent) && /1 IN PRODUCTION/.test(document.querySelector('#ui-shell').textContent)`));
+  check('the channel cards: Anovelty to monetise first, Scribbles has no metrics', await evalJs(`/MONETISE FIRST/.test(document.querySelector('.yr-side').textContent) && /1 POSTED · NO METRICS TRACKED/.test(document.querySelector('.yr-side').textContent)`));
+  await evalJs(`document.querySelector('[data-chan="Scribbles"]').click()`);
+  check('a channel chip filters the table', await waitFor(`document.querySelectorAll('.yr-row').length === 1 && /DOODLE WEEK/.test(document.querySelector('.yr-row').textContent)`, 2000));
+  await evalJs(`document.querySelector('[data-tab="cab"]').click()`);
+  check('BY CABINET groups the rows', await waitFor(`/SCRIBBLES · 1/.test(document.querySelector('.yr-rows').textContent)`, 2000));
+  await evalJs(`document.querySelector('.yr-row').click()`);
+  check('a row opens the video\'s file (its cabinet)', await waitFor(`location.hash.startsWith('#/m/youtube/')`, 3000), await evalJs('location.hash'));
+  await wait(2500); await evalJs(`location.hash = '#/v/youtube/desk'`);
+  check('the desk still has the stage strip and loose ideas, with ◂ ROOM', await waitFor(`!!document.querySelector('.yt-cork') && document.querySelector('#ui-shell a')?.getAttribute('href') === '#/v/youtube'`, 5000), await evalJs(`location.hash + ' | ' + !!document.querySelector('.yt-cork') + ' | ' + document.querySelector('#ui-shell')?.innerText`));
+  await evalJs(`location.hash = '#/v/youtube'`); await waitFor(`!!document.querySelector('.yr')`, 5000);
+  await evalJs(`document.querySelector('#ui-shell [data-act="stats"]').click()`);
+  check('ENTER THIS WEEK\'S STATS opens the star page on the numbers form', await waitFor(`location.hash === '#/s/youtube' && !!document.querySelector('.pg-stats')`, 8000), await evalJs('location.hash'));
+  noErrors('youtube room');
 });
 
 // ---- run ----

@@ -84,6 +84,8 @@ const BOARD = {
     foot: 'OPENING A CABINET SHOWS ITS FOLDERS.', side: false,
   },
 };
+/** A one-time mode asked for from elsewhere (the YouTube room's ENTER THIS WEEK'S STATS): read once, then forgotten. */
+function takeMode(starId) { try { const k = `pg:mode:${starId}`, m = sessionStorage.getItem(k); sessionStorage.removeItem(k); return m; } catch { return null; } }
 const lastLabel = (t) => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'TODAY' : d === 1 ? 'YESTERDAY' : `${d} DAYS AGO`; };
 /** A project's stage from its circles (Writing: IDEA, DRAFT 1, DRAFT 2, EDIT), or YouTube's own stage. */
 const stageOf = (s, starId, names) => {
@@ -111,7 +113,7 @@ export function mountPage(host, ctx) {
   // nearest the star first: ranked cabinets, then the rest by what you touched last
   const order = [...view.rings].sort((a, b) => ((rankOf[a.id]?.rank ?? 99) - (rankOf[b.id]?.rank ?? 99)) || b.last - a.last);
   let sel = (ctx.sel && (ctx.sel === UNFILED || order.some((r) => r.id === ctx.sel))) ? ctx.sel : (order[0]?.id || UNFILED);
-  let mode = ctx.mode || 'cabinet'; // 'cabinet' | 'shelf' | 'stats'
+  let mode = ctx.mode || takeMode(star.id) || 'cabinet'; // 'cabinet' | 'shelf' | 'stats'
   let hover = null; // note id whose circles the plate shows
   let msg = ctx.msg || '';
   const ac = new AbortController(), on = { signal: ac.signal }; // listeners live on the host, which is reused: drop them with the page

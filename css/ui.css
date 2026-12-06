@@ -69,3 +69,12 @@ body.has-shell .life { min-height: calc(100dvh - var(--ui-tc-h)); }
 /* room space: the vertical label needs the right edge; the card's ◂ STAR replaces each room's own way back */
 body.has-shell #app { padding-right: 28px; box-sizing: border-box; }
 body.has-shell :is(.yt-back, .wo-back, .md-back, .b-nav > a[href="#/"], .m-head > a[href="#/"]) { display: none; }
+
+/* rows, bars and small labels (board UI1 VI and VII) */
+.ui-k { font: 400 11px/1 'JetBrains Mono', monospace; letter-spacing: .14em; color: var(--ui-dim); }
+.ui-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 400 12px/1.3 'JetBrains Mono', monospace; }
+.ui-row > span { color: var(--ui-dim); } .ui-row > b { font-weight: 600; }
+.ui-bar { height: 8px; border: 1px solid #5c5c5c; } .ui-bar > i { display: block; height: 100%; background: var(--ui-ink); }
+.ui-chip.red { background: var(--sc, #e3102b); border-color: var(--sc, #e3102b); color: var(--sci, #fff); }
+button.ui-chip { background: transparent; color: var(--ui-ink); cursor: pointer; } button.ui-chip.on { background: var(--ui-ink); color: var(--ui-bg); }
+button.ui-chip.dim { color: var(--ui-dim); }
