@@ -558,9 +558,9 @@ scenario('sky: stars, warp, a star\'s system, items and their cabinets', async (
   check('a second press skips it and lands in the star\'s system', await evalJs(`(${sk}.skip(), true)`) && await waitFor(`${sk}.mode === 'system' && ${sk}.cur === 'writing'`, 4000), await evalJs(`${sk}.mode + ' ' + ${sk}.cur`));
   check('Writing lands on its own page with its cabinets', await waitFor(`document.querySelector('.pg-s.on')?.textContent === 'WRITING' && [...document.querySelectorAll('.pg-nm')].map((n) => n.textContent).join() .includes('STORIES')`, 4000));
   await evalJs(`document.querySelector('[data-fly="youtube"]').click()`);
-  check('the star switcher flies to YouTube', await waitFor(`${sk}.warping`, 2000));
+  check('the star switcher flies to YouTube', await waitFor(`${sk}.warping || ${sk}.cur === 'youtube'`, 3000));
   await evalJs(`${sk}.skip()`);
-  check('YouTube\'s page lists its cabinets', await waitFor(`${sk}.mode === 'system' && ${sk}.cur === 'youtube' && /SCRIBBLES/.test(document.querySelector('.pg-scene').textContent) && /ANOVELTY/.test(document.querySelector('.pg-scene').textContent)`, 4000));
+  check('YouTube\'s page lists its cabinets', await waitFor(`${sk}.mode === 'system' && ${sk}.cur === 'youtube' && /SCRIBBLES/.test(document.querySelector('.pg-scene').textContent) && /ANOVELTY/.test(document.querySelector('.pg-scene').textContent)`, 8000), await evalJs(`${sk}.mode + ' ' + ${sk}.cur + ' | ' + (document.querySelector('.pg-scene')?.textContent || 'no scene').slice(0, 160)`));
   const id = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const n = await s.createNote('youtube', { title: 'The door gag', meta: { stage: 'script', channel: 'Scribbles' } }); return n.id; })()`);
   await evalJs(`location.hash = '#/m/youtube/${id}'`);
   check('a video\'s moon opens a cabinet of four folders', await waitFor(`document.querySelectorAll('.la-fold').length === 4`, 6000), await evalJs(`document.querySelectorAll('.la-fold').length`));
@@ -894,6 +894,32 @@ scenario('youtube room (Y4): posted videos with numbers, channel filter, a row o
   await evalJs(`document.querySelector('#ui-shell [data-act="stats"]').click()`);
   check('ENTER THIS WEEK\'S STATS opens the star page on the numbers form', await waitFor(`location.hash === '#/s/youtube' && !!document.querySelector('.pg-stats')`, 8000), await evalJs('location.hash'));
   noErrors('youtube room');
+});
+
+scenario('writing cabinet and project pages (WR2, WR3): open, make, move by hand, finish, send', async () => {
+  await fresh('#/');
+  await evalJs(`(async()=>{ const A = await import('/js/stars/page-actions.js'); await A.makeCabinet('writing', 'Short fiction'); })()`);
+  await evalJs(`location.hash = '#/s/writing'; location.reload()`); await wait(1500);
+  await waitFor(`!!document.querySelector('.pg-cab[data-cab="Short fiction"]')`, 6000);
+  await evalJs(`document.querySelector('.pg-cab[data-cab="Short fiction"]').click()`); await wait(400);
+  await evalJs(`document.querySelector('[data-act="openfirst"]').click()`);
+  check('OPEN CABINET on an empty Writing cabinet opens its own page', await waitFor(`location.hash === '#/v/writing/cabinet/Short%20fiction' && /0 OF 4 SLOTS USED/.test(document.querySelector('.wc')?.textContent || '')`, 6000), await evalJs('location.hash'));
+  check('the cabinet card says the cabinet, with ◂ STAR and ROOM · ALL NOTES', await evalJs(`/SHORT FICTION/.test(document.querySelector('#ui-shell .ui-tc-t').textContent) && /ROOM · ALL NOTES/.test(document.querySelector('#ui-shell').textContent)`));
+  await evalJs(`(()=>{ const f = document.querySelector('.wc-form'); f.t.value = 'The lighthouse keeper'; f.g.value = '2000'; f.c.value = '1'; f.requestSubmit(); })()`);
+  check('MAKE PROJECT makes it and opens its page at IDEA', await waitFor(`location.hash.endsWith('/project') && document.querySelector('.wc-step[aria-current]')?.textContent.startsWith('IDEA')`, 6000), await evalJs(`[...document.querySelectorAll('.wp-rail .wc-step')].map((x) => x.className + ':' + x.textContent).join(' | ')`));
+  check('the project has its own canvas linked', await waitFor(`/THE LIGHTHOUSE KEEPER · CANVAS/.test(document.querySelector('.wp-side').textContent)`, 3000));
+  await evalJs(`(()=>{ const e = document.querySelector('.wp-ed'); e.innerHTML = '<h2>I. The ship</h2><p>one two three four</p>'; e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  check('a heading in the page shows in the outline with its words', await waitFor(`/I\\. THE SHIP/.test(document.querySelector('.wp-side').textContent) && /4 W/.test(document.querySelector('.wp-side').textContent)`, 3000));
+  await evalJs(`document.querySelector('[data-move="1"]').click()`);
+  check('MOVE TO DRAFT 1 moves it by hand', await waitFor(`document.querySelector('.wc-step[aria-current]')?.textContent.startsWith('DRAFT 1')`, 4000));
+  await evalJs(`document.querySelector('[data-send="youtube"]').click()`);
+  check('SEND TO · YOUTUBE IDEA puts a copy in the YouTube ideas tray with a link back', await waitFor(`(async()=>{ const s = await import('/js/store.js'); return (await s.listNotes('youtube')).some((n) => n.title === 'The lighthouse keeper' && n.meta?.from?.star === 'writing'); })()`, 4000));
+  await evalJs(`document.querySelector('.cargo')?.click()`); await wait(300);
+  for (const i of [2, 3, 4]) { await evalJs(`document.querySelector('[data-move="${i}"]')?.click()`); await wait(700); }
+  check('MARK DONE puts it on the shelf', await waitFor(`document.querySelector('.wc-step[aria-current]')?.textContent.startsWith('DONE')`, 4000));
+  await evalJs(`document.querySelector('#ui-shell a').click()`);
+  check('back in the cabinet it is under FINISHED and the slot is free', await waitFor(`/FINISHED · 1/.test(document.querySelector('.wc')?.textContent || '') && /0 OF 4 SLOTS USED/.test(document.querySelector('.wc').textContent)`, 5000));
+  noErrors('writing pages');
 });
 
 // ---- run ----

@@ -115,3 +115,35 @@ export async function setWordGoal(n) {
   await setSetting('writing:goal', v); poke();
   return `Daily goal: ${v.toLocaleString('en-US')} words.`;
 }
+
+/* ---------- Writing cabinet and project pages (boards WR2, WR3) ---------- */
+/** A new project in a cabinet: name, optional word goal, the stage to start at (0..3), optionally a new canvas of its own. */
+export async function makeProject(cabId, { title, goal = 0, stage = 0, canvas = false }) {
+  const { movePatch } = await import('./wr-model.js');
+  const n = await newItem('writing', cabId, title);
+  const g = Math.round(Number(goal));
+  n.meta = { ...movePatch(n, Math.max(0, Math.min(3, Number(stage) || 0))), ...(g >= 50 && g <= 500000 ? { goal: g } : {}) };
+  await saveNote(n);
+  if (canvas) await createNote('writing', { title: `${n.title || 'Project'} · canvas`, meta: { kind: 'canvas', forNote: n.id } });
+  return n;
+}
+/** Move a project to stage i (0..4) by hand. DONE (4) sends it to the shelf. */
+export async function moveStage(noteId, i) {
+  const { movePatch } = await import('./wr-model.js');
+  const n = await getNote(noteId); if (!n) return null;
+  n.meta = movePatch(n, i); await saveNote(n); return n;
+}
+export const getYearGoal = (cabId) => getSetting(`writing:yeargoal:${cabId}`, 0);
+export async function setYearGoal(cabId, v) {
+  const n = Math.round(Number(v));
+  if (!(n >= 0 && n <= 1000)) throw new Error('A year goal between 0 and 1,000 (0 = none).');
+  await setSetting(`writing:yeargoal:${cabId}`, n);
+}
+/** Board WR3 SEND TO: a copy goes to the YouTube ideas tray or the Music studio; the copy keeps a link back (meta.from). */
+export async function sendProject(noteId, to) {
+  const n = await getNote(noteId); if (!n) throw new Error('That project is gone.');
+  const from = { star: 'writing', id: n.id };
+  if (to === 'youtube') { await createNote('youtube', { title: n.title || 'Untitled', text: n.text || '', html: n.html || '', meta: { cab: '', stage: 'idea', from } }); return 'A copy is in the YouTube ideas tray.'; }
+  if (to === 'music') { await createNote('music', { title: n.title || 'Untitled', text: n.text || '', html: n.html || '', meta: { kind: 'song', stage: 'idea', sections: [], cabinet: true, log: [{ s: 'idea', at: Date.now() }], from } }); return 'A copy is a new song in the Music studio.'; }
+  throw new Error('Not there yet.');
+}

@@ -270,3 +270,73 @@ body[data-theme="writing"] :focus-visible { outline: 3px dashed var(--accent); o
 .cv-st[data-s="shot"] { background: #efe3a8; }
 .cv-st[data-s="cut"] { background: var(--ink); color: var(--paper); }
 .cv-st:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---- A Writing cabinet (board WR2) and one project (board WR3), plan S12 step 12.2. Dark, on the shared parts (css/ui.css). ---- */
+body[data-theme="writing"]:has(.wc, .wp) { background: #050505; color: #f2f2f2; font-family: 'JetBrains Mono', monospace; }
+.wc, .wp { --ink: #f2f2f2; --accent: #6f7dff; color: #f2f2f2; font-family: 'JetBrains Mono', monospace; box-sizing: border-box; }
+.wc a, .wp a { color: inherit; }
+.wc .ink, .wp .ink { color: #f2f2f2; } .wc .dim, .wp .dim { color: var(--ui-dim); font-weight: 400; }
+.wc-empty { padding: 40px; font: 400 13px/1.6 'JetBrains Mono', monospace; color: var(--ui-dim); }
+.wc { display: grid; grid-template-columns: minmax(0, 700px) minmax(0, 620px); gap: 40px; padding: 20px 12px 96px 40px; }
+.wc-main, .wc-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.wc-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.wc-name { font: 400 40px/1.1 'Anton', sans-serif; letter-spacing: .04em; }
+.wc-drawer { border: 1px solid #f2f2f2; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #080808; }
+.wc-fold { position: relative; height: 92px; border: 1px solid #f2f2f2; background: #0c0c0c; padding: 12px 14px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none; }
+.wc-fold:hover { border-color: var(--sc); } .wc-fold:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.wc-fill { position: absolute; left: 14px; top: -1px; height: 3px; max-width: calc(100% - 28px); background: var(--sc); }
+.wc-fh { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.wc-fold b { font: 600 13px/1 'JetBrains Mono', monospace; letter-spacing: .08em; }
+.wc .ui-chip.red, .wp .ui-chip.red { color: #05061f; }
+.wc-new { height: 92px; justify-content: center; width: 100%; }
+.wc-handle { text-align: center; }
+.wc-sm { min-height: 32px; }
+.wc-sh { min-height: 34px; border-bottom: 1px solid var(--ui-line); text-decoration: none; align-items: center; }
+.wc-steps { display: flex; }
+.wc-step { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 9px 12px; border: 1px solid var(--ui-line); border-right: 0; min-width: 0; }
+.wc-step:last-child { border-right: 1px solid var(--ui-line); }
+.wc-step b { font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .14em; }
+.wc-step span { font: 400 10px/1.2 'JetBrains Mono', monospace; color: var(--ui-dim); letter-spacing: .08em; }
+.wc-step.done { color: #7a7a7a; } .wc-step.done b { text-decoration: line-through; }
+.wc-step.now { border-color: #f2f2f2; background: #101010; box-shadow: inset 0 -3px 0 var(--sc); }
+.wc-step.now + .wc-step { border-left-color: #f2f2f2; }
+.wc-lh { line-height: 1.6; }
+.wc-yg { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .wc-yg .ui-k { flex: 1; line-height: 1.5; }
+.wc-yg input, .wp-goal input { width: 110px; min-height: 32px; padding: 0 8px; background: #050505; color: #f2f2f2; border: 1px dashed #5c5c5c; font: 600 12px 'JetBrains Mono', monospace; box-sizing: border-box; }
+.ui-card.dash, .wc-form.dash { border-style: dashed; }
+.wc-flds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wc-fld { display: flex; flex-direction: column; gap: 5px; border: 1px dashed #3a3a3a; padding: 8px 9px; min-width: 0; }
+.wc-fld span { font: 400 9px/1 'JetBrains Mono', monospace; letter-spacing: .14em; color: #8a8a8a; }
+.wc-fld input, .wc-fld select { background: transparent; border: 0; color: #c8c8c8; font: 600 14px/1.2 'JetBrains Mono', monospace; padding: 0; min-width: 0; }
+.wc-fld select option { background: #050505; }
+.wc-fld input:focus, .wc-fld select:focus { outline: none; } .wc-fld:focus-within { border-color: var(--sc); }
+.wc-form .ui-btn.pri { align-self: flex-start; }
+.wc-msg { color: var(--ui-warn); }
+
+.wp { display: grid; grid-template-columns: minmax(0, 900px) minmax(0, 420px); grid-template-rows: auto 1fr; gap: 20px 40px; padding: 8px 12px 96px 40px; }
+.wp-rail { grid-column: 1 / -1; display: flex; }
+.wp-main { min-width: 0; display: flex; flex-direction: column; }
+.wp-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.wp-tabs .ui-tab { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.wp-page { border: 1px solid #f2f2f2; background: #0c0c0c; min-height: 600px; padding: 26px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+.wp-tools { display: flex; gap: 6px; flex-wrap: wrap; } .wp-tb { min-height: 32px; } .wp-rec { border-color: #e3102b; color: #e3102b; }
+.wp-title { background: transparent; border: 0; color: #f2f2f2; font: 400 30px/1.1 'Anton', sans-serif; letter-spacing: .04em; padding: 0; text-transform: uppercase; }
+.wp-title:focus { outline: none; box-shadow: inset 0 -2px 0 var(--sc); }
+.wp-ed { flex: 1; min-height: 340px; font: 400 14px/1.7 'JetBrains Mono', monospace; color: #d8d8d8; max-width: 760px; outline: none; }
+.wp-ed h1, .wp-ed h2, .wp-ed h3 { font: 400 24px/1.2 'Anton', sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #f2f2f2; margin: 16px 0 6px; }
+.wp-ed a { color: var(--sc); } .wp-ed img { max-width: 100%; }
+.wp-ed:empty::before { content: 'Start writing. H makes a section; the outline follows.'; color: #6a6a6a; }
+.wp-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--ui-line); padding-top: 12px; flex-wrap: wrap; }
+.wp-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.wp-big { display: flex; align-items: baseline; gap: 10px; } .wp-n { font: 400 44px/1 'Anton', sans-serif; }
+.wp-goal { display: flex; gap: 8px; align-items: center; }
+.wp-out { width: 100%; background: transparent; border: 0; color: #f2f2f2; padding: 0; cursor: pointer; text-align: left; }
+.wp-out:hover b { color: var(--sc); }
+.ui-card.ink { border-color: #f2f2f2; }
+.wp-send { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .wp-send .ui-btn { justify-content: center; }
+.wp-send .ui-btn.pri.yt { background: #e3102b; border-color: #e3102b; color: #fff; }
+.wp-moves { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 1100px) {
+  .wc, .wp { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 96px; }
+  .wp-rail { overflow-x: auto; } .wc-step { min-width: 110px; } .wp-page { padding: 18px; }
+}

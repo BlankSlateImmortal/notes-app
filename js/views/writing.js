@@ -19,6 +19,8 @@ const kindOf = (n) => (n.meta?.kind === 'canvas' ? 'canvas' : 'page');
 const SHELF = { writing: 'writing', tv: 'tv', movies: 'movies' };
 
 export async function render(root, { vault, noteId, part }) {
+  if (vault.id === 'writing' && noteId === 'cabinet' && part) return (await import('./wr-cabinet.js')).render(root, { cabId: part }); // board WR2
+  if (vault.id === 'writing' && noteId && part === 'project') return (await import('./wr-project.js')).render(root, { noteId }); // board WR3
   const MENUS = [
     ['FILE', [['new', 'New page'], ['newcanvas', 'New canvas'], ['-'], ['close', 'Close note'], ['del', 'Delete note']]],
     ['EDIT', [['bold', 'Bold'], ['italic', 'Italic'], ['list', 'List'], ['heading', 'Heading']]],

@@ -80,6 +80,7 @@ export function circles(note, starId, { thumbs = 0 } = {}) {
   const st = note?.meta?.st || {};
   const stage = note?.meta?.stage || 'idea';
   if (starId === 'music') { const i = Math.max(0, SONG_STAGES.indexOf(stage)); return [0, 1, 2, 3].map((k) => (k < i ? 2 : k === i ? (stage === 'done' ? 2 : 1) : 0)); }
+  if (starId === 'writing') return KEYS.map((k, i) => (st[k] === 0 || st[k] === 1 || st[k] === 2 ? st[k] : i === 0 ? 1 : 0)); // board WR2: nothing advances on its own; a new project is at IDEA
   const past = (k) => ['ready', 'scheduled', 'posted'].includes(stage) && k !== 'a' ? 2 : null;
   const derived = {
     a: String(note?.title || '').trim() ? 2 : 1,

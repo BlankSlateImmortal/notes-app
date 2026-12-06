@@ -144,6 +144,20 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   `#/v/youtube/<id>`. Both go ◂ ROOM.
 - `js/stars/yt-room.js` (pure numbers), `js/views/yt-room.js` (the screen).
 
+## Writing cabinet and project pages (S12 step 12.2, boards WR2 and WR3)
+
+- **Cabinet page** `#/v/writing/cabinet/<cabinet>` (OPEN CABINET on the Writing star): the four project folders (stage chip, words of
+  the goal, when edited, from a voice note, linked canvas), + NEW PROJECT for a free slot, the finished shelf, the stages of a
+  project, this cabinet's words and writing time in 30 days, words per hour, finished this year with an optional year goal, and the
+  new-project form (name, word goal, stage to start at, a new canvas of its own).
+- **Project page** `#/v/writing/<id>/project` (a project's title on the star or in a cabinet): the stage rail with when each stage was
+  reached, the page (a real editor; B, I, LIST, H), CANVAS / MEMOS / FILES (they open in the desk, where their tools are), word goal
+  with today's words and writing time, the outline from the headings, links, SEND TO (YouTube idea with the cargo cutscene, or a new
+  song in Music; each keeps a link back), and MOVE TO <next> STAGE / MARK DONE.
+- Stages move only by hand (board WR2: nothing advances on its own); a new project starts at IDEA. Each move is logged in meta.wlog.
+- Both pages are inside the Writing room, so the room timing counts the writing time. The pixel desk stays the room (board W1).
+- `js/stars/wr-model.js` (pure), `js/views/wr-cabinet.js`, `js/views/wr-project.js`.
+
 ## Cutscenes (Section 5, S11)
 
 - **Cargo box** (`js/cutscene/cargo.js`, board Y6 A): filing an idea from the Unfiled tray into a cabinet, or moving an item to another
