@@ -79,3 +79,4 @@ body[data-theme="writing"]:has(.wd), body[data-theme="watch"]:has(.wd) { backgro
 .wd-warn { color: var(--ui-warn); } .wd-lh { line-height: 1.6; }
 @media (max-width: 1200px) { .wd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .wd-look { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .wd { grid-template-columns: 1fr; padding: 12px 12px 96px; } .wd-rows { max-height: none; } .wd-hero, .wd-log { grid-template-columns: 1fr; } .wd-chars { grid-template-columns: 1fr; } }
+.wd-keybtn { align-self: flex-start; }

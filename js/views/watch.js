@@ -34,6 +34,7 @@ export async function render(root, { vault, noteId }) {
       <div class="wd-srcs" role="radiogroup" aria-label="Where to look" id="wd-srcs"></div>
       <div id="wd-res" class="wd-res" aria-live="polite"></div>
       <div id="wd-pick"></div>
+      <button type="button" class="ui-btn wc-sm dash wd-keybtn" data-act="key">TMDB KEY (MOVIES)…</button>
       <p class="ui-k wd-lh">ONLY THE WORDS YOU TYPE GO TO THE SOURCE. ANILIST + TVMAZE NEED NO ACCOUNT; TMDB (MOVIES) NEEDS A FREE KEY, SET UP ONCE. WHAT YOU PICK IS SAVED IN THE NOTE, SO IT WORKS OFFLINE.</p>
     </aside></div>`;
   const rowsEl = $('#wd-rows', root), detailEl = $('#wd-detail', root), resEl = $('#wd-res', root), pickEl = $('#wd-pick', root);
@@ -241,6 +242,7 @@ export async function render(root, { vault, noteId }) {
     switch (t.dataset.act) {
       case 'lookup': $('#wd-q', root).focus(); $('.wd-look', root).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
       case 'add': return addChosen();
+      case 'key': return askKey();
       case 'blank': {
         const n = await createNote(vault.id, { title: $('#wd-q', root).value.trim(), meta: { kind: 'watch', status: 'plan', score: null, eps: 0, format: vault.id === 'movies' ? 'MOVIE' : 'TV' } });
         resEl.innerHTML = ''; return open(n.id);
