@@ -121,6 +121,17 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 - Closer = most recently worked on (music has no view count). Right column: studio time this week (music-room focus + stopwatch "Studio"),
   songs moved a stage, phone hummed ideas with FILE INTO (a new song at the idea stage, audio kept), START STOPWATCH · STUDIO, PRIORITY.
 
+## The one look, step one (S12, board UI1)
+
+- Every star page and room has the UI1 header card in its star's colour: flat colour, halftone, five slit lines, the star glyph,
+  corner brackets, blinking REC line, title in Unbounded with a colour fringe; the way back and the star switch sit in it.
+- Star pages: ◂ SKY, ▣ LIFE and the star buttons are in the card (they still fly). Rooms: ◂ STAR goes back to the room's star,
+  and the room's own back link is hidden.
+- Each star's Japanese name runs down the right edge (動画 執筆 音楽 事業 趣味 生活).
+- `js/shell.js` (card, labels, which screens get one) and `css/ui.css` (card, buttons, chips, tabs, panels with corner ticks, amber
+  warning). Rooms keep their own insides for now; they move to the shared parts one by one, against their boards.
+- No card: School (unchanged, per the board), the private space (it has its own, board V1), the sky (the map).
+
 ## Cutscenes (Section 5, S11)
 
 - **Cargo box** (`js/cutscene/cargo.js`, board Y6 A): filing an idea from the Unfiled tray into a cabinet, or moving an item to another

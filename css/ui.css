@@ -1,0 +1,71 @@
+/* The one look (plan S12, board UI1). Shared parts: the header card, buttons, chips, tabs, panels, warnings, the vertical label.
+   Values are the board's own. Three faces only: Unbounded (titles), Anton (numbers), JetBrains Mono (body and labels). */
+:root { --ui-bg: #050505; --ui-ink: #f2f2f2; --ui-dim: #9a9a9a; --ui-line: #3a3a3a; --ui-warn: #ffc247; --ui-sys: #5ab4ff; --ui-tc-h: 72px; }
+
+/* ---- header card ---- */
+.ui-tc { position: relative; height: var(--ui-tc-h); overflow: hidden; background: var(--c); color: var(--i); z-index: 250; box-sizing: border-box; flex: none; margin: 0; }
+.ui-tc-ht { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(0,0,0,.2) 1.2px, transparent 1.6px); background-size: 7px 7px; pointer-events: none; }
+.ui-tc-sl { position: absolute; inset: 0; background-image: linear-gradient(90deg, rgba(0,0,0,.22) 1px, transparent 1px); background-size: 20% 100%; pointer-events: none; }
+.ui-tc-vg { position: absolute; inset: 0; box-shadow: inset 0 0 70px rgba(0,0,0,.45); pointer-events: none; }
+.ui-tc-gl { position: absolute; right: 46%; top: -24px; width: 120px; height: 120px; fill: rgba(0,0,0,.26); transform: rotate(12deg); pointer-events: none; }
+.ui-tc .ui-br { position: absolute; width: 16px; height: 16px; border: 2px solid var(--i); pointer-events: none; }
+.ui-tc .ui-br.a { left: 12px; top: 10px; border-right: 0; border-bottom: 0; } .ui-tc .ui-br.b { right: 12px; top: 10px; border-left: 0; border-bottom: 0; }
+.ui-tc .ui-br.c { left: 12px; bottom: 10px; border-right: 0; border-top: 0; } .ui-tc .ui-br.d { right: 12px; bottom: 10px; border-left: 0; border-top: 0; }
+.ui-tc-t { position: absolute; left: 44px; top: 11px; margin: 0; font: 900 28px/1 'Unbounded', 'Archivo', sans-serif; letter-spacing: -.02em; color: var(--i);
+  text-shadow: 3px 0 0 rgba(0,220,255,.55), -3px 0 0 rgba(255,40,90,.55); white-space: nowrap; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+.ui-tc-m { position: absolute; left: 46px; bottom: 11px; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .2em; color: var(--i); white-space: nowrap; }
+.ui-tc-m b { font-weight: 600; animation: ui-blink .8s step-end infinite; }
+@keyframes ui-blink { 50% { opacity: 0; } }
+.ui-tc-act { position: absolute; right: 44px; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; align-items: center; }
+.ui-tc-act button, .ui-tc-act a, .ui-tc-act .ui-btn { min-height: 36px; padding: 0 14px; border: 1px solid var(--i); color: var(--i); background: transparent; box-shadow: none;
+  font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .12em; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; box-sizing: border-box; border-radius: 0; }
+.ui-tc-act .on, .ui-tc-act [aria-current] { background: var(--i); color: var(--c); }
+.ui-tc-act .dash { border-style: dashed; }
+.ui-tc-act :focus-visible { outline: 2px solid var(--i); outline-offset: 2px; }
+.ui-tc-bar { position: absolute; left: 0; width: 100%; height: 4px; background: #050505; pointer-events: none; } .ui-tc-bar.t { top: 0; } .ui-tc-bar.bt { bottom: 0; }
+
+/* the card above a room: it scrolls away with the page; the room keeps its own inside (S12 step one) */
+#ui-shell { position: relative; z-index: 250; }
+body.has-shell #app > :first-child { min-height: calc(100vh - var(--ui-tc-h)); }
+body.has-shell .life { min-height: calc(100dvh - var(--ui-tc-h)); }
+
+/* ---- the vertical Japanese label ---- */
+.ui-jp { position: fixed; right: 9px; top: calc(var(--ui-tc-h) + 12px); writing-mode: vertical-rl; font: 700 15px/1 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  letter-spacing: .5em; pointer-events: none; z-index: 240; }
+
+/* ---- buttons, chips, tabs, panels, warnings (for screens that take them up) ---- */
+.ui-btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--ui-ink); background: transparent; color: var(--ui-ink); font: 600 11px/1 'JetBrains Mono', monospace;
+  letter-spacing: .12em; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; text-decoration: none; border-radius: 0; }
+.ui-btn.pri { background: var(--sc, #e3102b); border-color: var(--sc, #e3102b); color: var(--sci, #fff); }
+.ui-btn.sys { border-color: var(--ui-sys); color: var(--ui-sys); }
+.ui-btn.dash { border-style: dashed; color: var(--ui-dim); border-color: #5c5c5c; }
+.ui-btn.on { background: var(--ui-ink); color: var(--ui-bg); }
+.ui-btn.off, .ui-btn[aria-disabled="true"] { border-color: #3a3a3a; color: #7a7a7a; cursor: default; }
+.ui-btn:focus-visible, .ui-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ui-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 9px; border: 1px solid #5c5c5c; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .1em; white-space: nowrap; }
+.ui-chip.on { background: var(--ui-ink); color: var(--ui-bg); } .ui-chip.dim { color: var(--ui-dim); border-style: dashed; }
+.ui-tab { min-height: 40px; padding: 0 16px; border: 1px solid var(--ui-line); background: transparent; color: var(--ui-dim); font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .14em; cursor: pointer; }
+.ui-tab.on { color: var(--ui-ink); border-color: var(--ui-ink); background: #0c0c0c; }
+.ui-card { position: relative; border: 1px solid var(--ui-line); padding: 14px; display: flex; flex-direction: column; gap: 10px; background: rgba(5,5,5,.9); box-sizing: border-box; }
+.ui-card::before, .ui-card::after { content: ""; position: absolute; width: 10px; height: 10px; pointer-events: none; border: 0 solid var(--sc, #f2f2f2); }
+.ui-card::before { left: -1px; top: -1px; border-left-width: 2px; border-top-width: 2px; }
+.ui-card::after { right: -1px; bottom: -1px; border-right-width: 2px; border-bottom-width: 2px; }
+.ui-warn { border: 1px solid var(--ui-warn); background: rgba(255,194,71,.07); padding: 12px 14px; font: 400 12px/1.5 'JetBrains Mono', monospace; color: var(--ui-ink); }
+.ui-warn > b:first-child { display: block; font: 400 24px/1 'Anton', sans-serif; color: var(--ui-warn); letter-spacing: .06em; margin-bottom: 6px; font-weight: 400; }
+
+@media (max-width: 760px) {
+  :root { --ui-tc-h: 64px; }
+  .ui-tc-t { font-size: 20px; left: 30px; top: 12px; text-shadow: 2px 0 0 rgba(0,220,255,.55), -2px 0 0 rgba(255,40,90,.55); }
+  .ui-tc-m { left: 31px; font-size: 9px; letter-spacing: .14em; }
+  .ui-tc-act { right: 30px; } .ui-tc .ui-br { width: 10px; height: 10px; }
+  .ui-tc-gl { display: none; } .ui-jp { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ui-tc-m b { animation: none; } }
+
+/* card actions keep the card's ink whatever the room's own link colours are */
+.ui-tc .ui-tc-act > :is(a, button, nav) { color: var(--i); }
+.ui-tc .ui-tc-act > :is(a, button).dash, .ui-tc .ui-tc-act .ui-btn.dash { color: var(--i); border-color: var(--i); border-style: dashed; }
+.ui-tc .ui-tc-act > :is(a, button):hover { background: rgba(0, 0, 0, .14); }
+/* room space: the vertical label needs the right edge; the card's ◂ STAR replaces each room's own way back */
+body.has-shell #app { padding-right: 28px; box-sizing: border-box; }
+body.has-shell :is(.yt-back, .wo-back, .md-back, .b-nav > a[href="#/"], .m-head > a[href="#/"]) { display: none; }

@@ -858,6 +858,18 @@ scenario('music star: its own page, songs by stage, studio time', async () => {
   noErrors('music star');
 });
 
+scenario('the one look (S12): header cards on star pages and rooms, none on School', async () => {
+  await fresh('#/s/youtube');
+  check('the YouTube star page has the red header card with the star buttons in it', await waitFor(`document.querySelector('.pg-top.ui-tc')?.dataset.star === 'youtube' && document.querySelectorAll('.ui-tc .pg-s').length === 7`, 6000));
+  check('the current star is marked in the card', await evalJs(`document.querySelector('.ui-tc .pg-s[aria-current]')?.textContent === 'YOUTUBE'`));
+  await evalJs(`location.hash = '#/v/tv'`); await wait(1200);
+  check('TV shows gets the Hobbies card with ◂ STAR to Hobbies', await waitFor(`document.querySelector('#ui-shell .ui-tc')?.dataset.star === 'hobbies' && document.querySelector('#ui-shell a')?.getAttribute('href') === '#/s/hobbies'`, 4000));
+  check('the vertical label shows the star\'s Japanese name', await evalJs(`document.querySelector('.ui-jp.is-shell')?.textContent === '趣味'`));
+  await evalJs(`location.hash = '#/s/youtube'`); await wait(1500);
+  check('leaving a room takes its card away', await evalJs(`!document.getElementById('ui-shell') && !document.querySelector('.ui-jp.is-shell')`));
+  noErrors('one look');
+});
+
 // ---- run ----
 for (const [name, fn] of scenarios) {
   if (only && !name.includes(only)) continue;

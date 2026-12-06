@@ -3,6 +3,7 @@
 // "this week" board and the weekly numbers. It draws into the sky's inside (js/stars/sky.js) and keeps no data of its own: it
 // reads what js/stars/yt-view.js worked out and writes through js/stars/page-actions.js.
 import { esc } from '../ui.js';
+import { cardHtml, jpHtml } from '../shell.js';
 import { SLOTS, STAGE_SETS, readyToPost, hasRoom } from './cabinets.js';
 import { short, VIDEO_METRICS, CHANNEL_METRICS, TRACK, MONETISE, channelKey, placeholders } from './stats.js';
 import * as A from './page-actions.js';
@@ -116,10 +117,9 @@ export function mountPage(host, ctx) {
   const ac = new AbortController(), on = { signal: ac.signal }; // listeners live on the host, which is reused: drop them with the page
 
   host.innerHTML = `<div class="pg is-board${hasSide ? '' : ' no-side'}" style="--sc:${color}">
-    <header class="pg-top">
-      <nav class="pg-sw" aria-label="Stars">${ctx.starsList.map((s) => `<button type="button" class="pg-s${s.id === star.id ? ' on' : ''}" data-fly="${esc(s.id)}">${esc(up(s.name))}</button>`).join('')}<button type="button" class="pg-s pg-sky" data-act="sky" aria-label="The sky">SKY</button></nav>
-      <div class="pg-title"><b>${esc(up(star.name))}</b><span>STAR Nº${esc(star.num)} · ${view.rings.length} CABINET${view.rings.length === 1 ? '' : 'S'}</span></div>
-    </header>
+    ${cardHtml({ star: star.id, title: star.name, cls: 'pg-top', meta: `Vaults // star Nº${star.num} · ${view.rings.length} cabinet${view.rings.length === 1 ? '' : 's'}`,
+      actions: `<button type="button" class="pg-s pg-sky" data-act="sky" aria-label="The sky">◂ SKY</button><nav class="pg-sw" aria-label="Stars">${ctx.starsList.map((s) => `<button type="button" class="pg-s${s.id === star.id ? ' on' : ''}${s.id === 'life' ? ' dash' : ''}" data-fly="${esc(s.id)}"${s.id === star.id ? ' aria-current="page"' : ''}>${s.id === 'life' ? '▣ ' : ''}${esc(up(s.name))}</button>`).join('')}</nav>` })}
+    ${jpHtml(star.id)}
     <div class="pg-main"><section class="pg-scene" aria-label="Cabinets"></section><aside class="pg-plate" aria-live="polite"></aside>${hasSide ? `<section class="pg-week" aria-label="${isYT ? 'This week' : 'Words written this week'}"></section>` : ''}</div>
   </div>`;
   const $ = (s) => host.querySelector(s);

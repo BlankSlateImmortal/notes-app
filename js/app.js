@@ -123,6 +123,7 @@ async function route() {
   document.querySelector('meta[name="theme-color"]').content = THEME_COLOR[theme] || '#ffffff';
   document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.star ? `${ctx.star} · ${APP_NAME}` : ctx.moon || ctx.cabinet ? `Cabinet · ${APP_NAME}` : theme === 'life' ? `Life · ${APP_NAME}` : theme === 'private' ? `Private · ${APP_NAME}` : APP_NAME;
   // TV shows and Movies keep the Writing look but open as watch lists (plan 1.1–1.4).
+  try { (await import('./shell.js')).setShell(theme, ctx); } catch (e) { console.error('shell', e); } // plan S12: the header card above a room
   const mod = await views[ctx.vault && ['tv', 'movies'].includes(ctx.vault.id) ? 'watch' : theme]();
   cleanup = (await mod.render(root, ctx)) || null;
   // The cabinet's zoom into a vault (plan 4.1) waits for this before it fades away to show the room.

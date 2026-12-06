@@ -1,17 +1,18 @@
 /* A star's own page (js/stars/page.js; boards Y2 / WR1): cabinets as rings of four arcs, a plate, the shelf, this week. Black and
    white with the star's colour (--sc) only inside arcs, the switcher's current star and the plate's accents. */
 .sk-sys.is-page { display: block; background: radial-gradient(60% 70% at 38% 48%, #101010 0%, #050505 75%); }
-.is-page .sk-tools { top: 14px; bottom: auto; right: 150px; left: auto; flex-wrap: nowrap; }
+.is-page .sk-tools { top: 86px; bottom: auto; right: 544px; left: auto; flex-wrap: nowrap; } /* under the card, at the top right of the scene */
+.sk:has(.pg.no-side) .sk-tools { right: 150px; } .sk:has(.pg.no-side) .sk-top { right: 24px; }
 .is-page .sk-tools [data-act="item"], .is-page .sk-tools [data-act="orbit"] { display: none; }
 .is-page .sk-recent, .is-page .sk-brand { display: none; }
-.is-page .sk-top { right: 24px; }
+.is-page .sk-top { top: 140px; right: 544px; left: auto; }
+.pg.is-board .pg-week { padding-right: 40px !important; } /* room for the vertical label */
 .pg { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; font-family: 'JetBrains Mono', monospace; color: #f2f2f2; }
-.pg-top { display: flex; align-items: center; gap: 22px; padding: 16px 24px 0; flex-wrap: wrap; }
-.pg-sw { display: flex; gap: 6px; flex-wrap: wrap; }
-.pg-s { font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .16em; padding: 8px 12px; background: transparent; color: #bdbdbd; border: 1px solid #3a3a3a; cursor: pointer; }
-.pg-s:hover { color: #fff; border-color: #f2f2f2; }
-.pg-s.on { color: #050505; background: var(--sc); border-color: var(--sc); }
-.pg-sky { border-style: dashed; }
+.pg-top.ui-tc { grid-row: 1; } /* plan S12: the star page's top bar is the UI1 header card (css/ui.css) */
+.pg-sw { display: flex; gap: 8px; }
+.ui-tc-act .pg-s:hover:not(.on) { background: rgba(0, 0, 0, .14); }
+.ui-tc-act .pg-s.on { background: var(--i); color: var(--c); border-color: var(--i); }
+.pg .ui-jp { top: calc(var(--ui-tc-h) + 12px); }
 .pg-title { display: flex; flex-direction: column; gap: 4px; }
 .pg-title b { font: 800 22px 'Archivo', 'JetBrains Mono', sans-serif; letter-spacing: .08em; }
 .pg-title span, .pg-k { font: 400 10px/1.3 'JetBrains Mono', monospace; letter-spacing: .2em; color: #9a9a9a; }
@@ -262,8 +263,8 @@ button.pg-blk { cursor: pointer; } button.pg-blk:hover { border-color: var(--sc)
   .pg { position: absolute; overflow-y: auto; display: block; }
   .pg-main { grid-template-columns: 1fr; } .pg-scene { height: 420px; } .pg-plate { border-left: 0; border-top: 1px solid #3a3a3a; padding-bottom: 20px; }
   .pg-days { grid-template-columns: repeat(2, 1fr); } .pg-plate { padding-bottom: 150px; }
-  .is-page .sk-tools, .sk.is-page .sk-tools { display: flex; top: 8px; bottom: auto; left: 12px; right: auto; justify-content: flex-start; flex-wrap: nowrap; }
-  .is-page .sk-top { top: 8px; right: 12px; } .pg-top { padding-top: 66px; }
+  .is-page .sk-tools, .sk.is-page .sk-tools { display: flex; top: 76px; bottom: auto; left: 12px; right: auto; justify-content: flex-start; flex-wrap: nowrap; }
+  .is-page .sk-top { top: 76px; right: 12px; } .pg-top.ui-tc { margin-bottom: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .pg-star, .pg-cab { transition: none; } }
 @media (max-width: 900px) { .pg-hint { bottom: auto !important; top: 6px; } }
