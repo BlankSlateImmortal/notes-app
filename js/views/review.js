@@ -4,6 +4,8 @@ import { esc, toast } from '../ui.js';
 import { hm } from '../events.js';
 import { dayName } from '../stars/planner.js';
 import { loadReview, choose, setWhy, acceptQuest, markSeen } from '../review/data.js';
+import { birthdayLine } from '../review/build.js';
+import { isOpen as lockOpen } from '../cabinet/lies.js';
 
 const up = (s) => String(s || '').toUpperCase();
 const LONG = (d) => { const x = new Date(`${d}T12:00:00`); return `${dayName(d)} ${x.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()} ${x.getDate()}`; };
@@ -35,6 +37,7 @@ export function reviewHtml(r) {
         || '<p class="rv-empty">A clear day. Set today\'s goals in the bar below, or open a star and pick something up.</p>'}</div>
       ${!r.learn.done ? `<div class="rv-k">${esc(r.learn.label)} · DAILY QUESTS START AFTER DAY ${r.learn.of}. THE APP IS WATCHING HOW YOUR DAYS GO.</div>` : ''}
       ${r.week ? `<div class="rv-k rv-week">THIS WEEK · ${esc(r.week)}</div>` : ''}
+      ${r.birthdays?.length ? `<div class="rv-k rv-priv">PRIVATE ▣ ${esc(birthdayLine(r.birthdays, lockOpen()))}</div>` : ''}
     </section>`;
 
   const L = r.last;

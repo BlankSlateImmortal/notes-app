@@ -20,12 +20,14 @@ const views = {
   grades: () => import('./views/grades.js'),
   unf: () => import('./views/unf.js'),
   life: () => import('./views/life.js'),
+  private: () => import('./views/private.js'), // plan S9: the private space behind the one lock
 };
 
 let cleanup = null;
 
 // Is this address the Lies cabinet, or a page of a folder that lives in it?
 async function inLies(parts) {
+  if (parts[0] === 'private') return true; // plan S9: the private space
   if (parts[0] === 'c' && parts[1]) return isHidden(decodeURIComponent(parts[1]).replace(/-\d+$/, ''));
   if (parts[0] !== 'v' || !parts[1]) return false;
   let v = await getVault(decodeURIComponent(parts[1]));
@@ -56,7 +58,7 @@ async function route() {
       toDrawer = true;
       zoomed = null;
     }
-  } else lies.close();
+  } else if (parts[0] !== 'life') lies.close(); // Life is half of the private space: walking into it keeps the lock open
   // An old cabinet address (#/c/<id>) goes to its star.
   if (parts[0] === 'c') {
     const id = decodeURIComponent(parts[1] || '').replace(/-\d+$/, '');
@@ -101,6 +103,7 @@ async function route() {
   if (parts[0] === 'c' && parts[1]) ctx = { cabinet: decodeURIComponent(parts[1]), openFolder: parts[2] ? decodeURIComponent(parts[2]) : null };
   if (parts[0] === 's' && parts[1]) ctx = { star: decodeURIComponent(parts[1]) }; // inside a star
   if (parts[0] === 'm' && parts[1] && parts[2]) ctx = { moon: { star: decodeURIComponent(parts[1]), id: decodeURIComponent(parts[2]) } }; // one item's cabinet
+  if (parts[0] === 'private') { theme = 'private'; ctx = { sub: parts[1] || null }; }
   if (parts[0] === 'life') { theme = 'life'; ctx = { page: parts[1] || null }; markOpened('life').catch(() => {}); }
   if (parts[0] === 'v' && parts[1]) {
     const vault = await getVault(decodeURIComponent(parts[1]));
@@ -118,7 +121,7 @@ async function route() {
   }
   document.body.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLOR[theme] || '#ffffff';
-  document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.star ? `${ctx.star} · ${APP_NAME}` : ctx.moon || ctx.cabinet ? `Cabinet · ${APP_NAME}` : theme === 'life' ? `Life · ${APP_NAME}` : APP_NAME;
+  document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.star ? `${ctx.star} · ${APP_NAME}` : ctx.moon || ctx.cabinet ? `Cabinet · ${APP_NAME}` : theme === 'life' ? `Life · ${APP_NAME}` : theme === 'private' ? `Private · ${APP_NAME}` : APP_NAME;
   // TV shows and Movies keep the Writing look but open as watch lists (plan 1.1–1.4).
   const mod = await views[ctx.vault && ['tv', 'movies'].includes(ctx.vault.id) ? 'watch' : theme]();
   cleanup = (await mod.render(root, ctx)) || null;

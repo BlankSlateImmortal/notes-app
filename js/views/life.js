@@ -5,7 +5,7 @@ import { esc } from '../ui.js';
 import { blobURL, bus } from '../store.js';
 import { parseExport, normalize, previewImport } from '../life/import.js';
 import { loadLife, save, videos, setSet, todayDay, program } from '../life/data.js';
-import { PAGES, CHANNELS, channelOf, parseCommand } from '../life/pages.js';
+import { PAGES, CHANNELS, channelOf, parseCommand, isPrivatePage } from '../life/pages.js';
 import { countdown, dayStr } from '../life/defs.js';
 import * as lies from '../cabinet/lies.js';
 
@@ -107,6 +107,11 @@ export async function render(root, { page }) {
     E.name.textContent = !cn || P.title.startsWith(cn) ? P.title : `${cn} · ${P.title}`;
     E.clk.textContent = clock();
     E.pl.textContent = `P${pg}`;
+    X.locked = !lies.isOpen();
+    if (X.locked && isPrivatePage(pg)) { // plan 9.1: food, workout and money open only with the code
+      E.body.innerHTML = `<div class="s-h">▣ PRIVATE · P${pg}</div><p class="s-sub">THIS PAGE IS IN THE PRIVATE SPACE. TYPE YOUR CODE AT THE PROMPT BELOW, OR PRESS UNLOCK.</p><button type="button" class="lf-unlock" data-unlock>UNLOCK ▸</button>`;
+      tickClock(); return;
+    }
     try { E.body.innerHTML = P.html(L, X); } catch (err) { console.error(err); E.body.innerHTML = '<p class="s-sub">THIS PAGE COULD NOT BE DRAWN.</p>'; }
     paintThumbs();
     tickClock();
@@ -148,6 +153,7 @@ export async function render(root, { page }) {
 
   // Taps inside the screen: page links, actions (with a second tap to confirm deletes), and the workout's set boxes.
   E.body.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-unlock]')) { if (await lies.prompt()) draw(); return; }
     const go = e.target.closest('[data-go]');
     if (go) { show(go.dataset.go); return; }
     const b = e.target.closest('[data-do]');
@@ -223,6 +229,7 @@ export async function render(root, { page }) {
     if (raw.trim().length >= 4 && await lies.hasCode() && await lies.check(raw.trim())) {
       lies.open();
       say('');
+      if (isPrivatePage(pg)) { draw(); return; } // on a locked Life page: it opens right here
       if (g && !reduced()) { noise = true; staticFrame(); await new Promise((r) => setTimeout(r, 380)); }
       location.hash = '#/v/unf/edit';
       return;

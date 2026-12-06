@@ -180,7 +180,7 @@ function movedOf({ evs, notes, day, wdDay }) {
  *   goalsToday ({ day, items }), why ({ day: chip }), choice (the heads-up choice already made today, or null)
  * }
  */
-export function buildReview({ now = Date.now(), today, events = [], notes = [], yt = null, goalDays = [], goalsToday = null, why = {}, choice = null } = {}) {
+export function buildReview({ now = Date.now(), today, events = [], notes = [], yt = null, goalDays = [], goalsToday = null, why = {}, choice = null, birthdays = [] } = {}) {
   const wd = workDays(events);
   const back = lookbackDay(events, today, wd);
   const backEvents = back ? eventsOn(events, back, wd) : [];
@@ -209,6 +209,7 @@ export function buildReview({ now = Date.now(), today, events = [], notes = [], 
     } : null,
     level: { level: score.level, pct: score.pct, into: score.into, need: score.need, xp: score.xp },
     empty: !back && !todo.length && !risk,
+    birthdays, // from the People log (private): the screens mask the names unless the lock is open
   };
 }
 
@@ -219,4 +220,29 @@ export function barLine(review) {
   if (review.choice === 'lock') return `LOCKED IN · ${r.bar}`;
   if (review.choice === 'move') return '';
   return `HEADS-UP · ${r.bar}`;
+}
+
+/**
+ * The full review log (plan 9.3, inside the lock): every work day with anything logged, newest first:
+ * [{ day, close, total, cats, goals, goalsDone, why, gains, moved }].
+ */
+export function reviewLog({ events = [], notes = [], goalDays = [], why = {}, today, limit = 120 } = {}) {
+  const wd = workDays(events);
+  const score = scoreOf({ events, notes, goalDays, today });
+  const days = [...new Set([...wd.chains.map((c) => c.day), ...goalDays.map((g) => g.day)])].filter((d) => d && d <= today).sort().reverse().slice(0, limit);
+  return days.map((day) => {
+    const evs = eventsOn(events, day, wd);
+    const close = closeOf(day, wd);
+    const strip = dayStrip(evs, close);
+    const goals = (goalDays.find((g) => g.day === day) || { items: [] }).items;
+    return { day, close, total: strip.total, cats: strip.cats, segs: strip.segs, goals, goalsDone: goals.filter((g) => g.done).length, why: why[day] || null, gains: gainsOn(score, day), moved: movedOf({ evs, notes, day, wdDay: (t) => dayAt(t, wd) }) };
+  });
+}
+
+/** The birthday line for the review: names only when `open` (the lock is open), otherwise "A BIRTHDAY IN 3 DAYS". */
+export function birthdayLine(list, open) {
+  if (!list?.length) return '';
+  const when = (n) => (n === 0 ? 'TODAY' : n === 1 ? 'TOMORROW' : `IN ${n} DAYS`);
+  if (open) return list.map((b) => `${String(b.name).toUpperCase()}'S BIRTHDAY ${when(b.in)}`).join(' · ');
+  return list.length === 1 ? `A BIRTHDAY ${when(list[0].in)}` : `${list.length} BIRTHDAYS THIS WEEK · THE FIRST ${when(list[0].in)}`;
 }

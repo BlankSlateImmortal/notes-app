@@ -70,9 +70,9 @@ page('000', 'TODAY · EVERY CHANNEL', {
     const moved = X.vids.find((v) => v.log.length && v.log[v.log.length - 1].at > Date.now() - 864e5 && v.log.length > 1);
     const day = PROGRAMS[L.prefs.program]?.days[D.todayDay(L)];
     return `<div class="s-h">${U(new Date().toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: 'short' }))}</div><div class="s-g2 lf-today">`
-      + `<button type="button" data-go="101"><span class="s-l">FOOD · P101</span>${fmt(t.cal)} / ${fmt(L.targets.cal)} KCAL<br>${box(t.cal, L.targets.cal, 160)} ${fmt(t.protein)}/${fmt(L.targets.protein)} G</button>`
+      + (X.locked ? `<button type="button" data-go="101"><span class="s-l">FOOD · P101</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button><button type="button" data-go="201"><span class="s-l">WORKOUT · P201</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button><button type="button" data-go="301"><span class="s-l">MONEY · P301</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button>` : `<button type="button" data-go="101"><span class="s-l">FOOD · P101</span>${fmt(t.cal)} / ${fmt(L.targets.cal)} KCAL<br>${box(t.cal, L.targets.cal, 160)} ${fmt(t.protein)}/${fmt(L.targets.protein)} G</button>`
       + `<button type="button" data-go="201"><span class="s-l">WORKOUT · P201</span>${U(PROGRAMS[L.prefs.program].name)} · ${U(day?.name)}<br>${ses ? `LAST: ${U(ses.name)} · ${short(ses.date)}` : 'NOTHING LOGGED YET'}</button>`
-      + `<button type="button" data-go="301"><span class="s-l">MONEY · P301</span>${cd.days} DAYS LEFT · ${money(f.actual)} OF ${money(f.total)}/MO<br>${box(f.actual, f.total, 160)}</button>`
+      + `<button type="button" data-go="301"><span class="s-l">MONEY · P301</span>${cd.days} DAYS LEFT · ${money(f.actual)} OF ${money(f.total)}/MO<br>${box(f.actual, f.total, 160)}</button>`)
       + `<button type="button" data-go="401"><span class="s-l">ACTION · P401</span>YOUTUBE ${D.fmtH(yt * 3600000)} TODAY · BLENDER ${D.fmtH(bl * 3600000)}<br>${moved ? `“${U(moved.title)}” → ${U(moved.stage)}` : `${X.vids.length} VIDEO${X.vids.length === 1 ? '' : 'S'} IN THE YOUTUBE ORBIT`}</button></div>`
       + `<div class="s-l" style="margin-top:12px">SCRIPT TIME RECORDED TODAY (NOTHING TYPED IN)</div>`
       + (X.vids.filter((v) => v.scriptDays[dayStr()]).map((v) => `<div class="s-pre">${U(v.title).slice(0, 44).padEnd(46)} ${D.fmtH(v.scriptDays[dayStr()])}</div>`).join('') || empty('NONE YET TODAY · IT COUNTS ITSELF WHILE YOU WRITE A SCRIPT IN THE YOUTUBE ORBIT'));
@@ -489,10 +489,12 @@ export const CHANNELS = [
   { no: '00', id: 'today', name: 'TODAY', key: ['today', 'home'], pages: ['000'], fed: [['ALL CHANNELS', 'one line each, plus the script time that counted itself today']] },
   { no: '01', id: 'food', name: 'FOOD', key: ['food'], pages: ['101', '102', '103', '104'], fed: [['ITSELF', 'meals and weigh-ins you enter'], ['NOT LINKED', 'no other orbit feeds food']] },
   { no: '02', id: 'workout', name: 'WORKOUT', key: ['workout', 'training'], pages: ['201', '202', '203', '204'], fed: [['ITSELF', 'sets saved as you type'], ['NOT LINKED', 'no other orbit feeds workouts']] },
-  { no: '03', id: 'money', name: 'MONEY', key: ['money'], pages: ['301', '302', '303', '304', '305', '306'], fed: [['ITSELF', 'the ledger, quick add, your plan figures'], ['WORK · BUSINESS', 'its income and costs, entered as Online Business'], ['HOBBIES · YOUTUBE', 'AdSense / sponsors, entered as YouTube']] },
+  { no: '03', id: 'money', name: 'MONEY', key: ['money'], pages: ['301', '302', '304', '306'], /* 303 ledger + 305 tax year: off the menu (9.2), still typeable */ fed: [['ITSELF', 'the ledger, quick add, your plan figures'], ['WORK · BUSINESS', 'its income and costs, entered as Online Business'], ['HOBBIES · YOUTUBE', 'AdSense / sponsors, entered as YouTube']] },
   { no: '04', id: 'action', name: 'ACTION', key: ['action', 'planner', 'practice'], pages: ['401', '402', '403', '404', '405', '406', '407'], fed: [['HOBBIES · YOUTUBE', 'script time, stages, scrapped, titles, thumbnails, concept / channel / characters'], ['HOBBIES · WRITING', 'pieces moved into YouTube'], ['LAPTOP HELPER', '~/YouTube editing time and focused Blender time, as sessions you can fix on P407'], ['LATER', 'channel views']] },
 ];
-export const channelOf = (pg) => CHANNELS.findIndex((c) => c.pages.includes(pg));
+export const channelOf = (pg) => { const i = CHANNELS.findIndex((c) => c.pages.includes(pg)); return i >= 0 ? i : pg === '303' || pg === '305' ? 3 : -1; };
+/** Pages behind the lock (plan 9.1): food, workout, money, and the import page that carries all of them. */
+export const isPrivatePage = (pg) => /^[123]\d\d$/.test(pg) || pg === '900';
 
 /* ================= the prompt ================= */
 /**

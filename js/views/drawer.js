@@ -134,8 +134,8 @@ export async function render(root, ctx = {}) {
       markOpened(`star:${id}`).catch(() => {});
       history.replaceState(history.state, '', mode === 'system' ? `#/s/${encodeURIComponent(id)}` : '#/');
     },
-    // Lies' code was typed: show its star, then fly to it (it closes again once you leave it)
-    onUnlock: async () => { await renderDrawer(); sky?.fly?.('school'); },
+    // The code was typed (plan 9.1): fly dark into the private space (School + Life's private parts); it closes once you leave
+    onUnlock: async () => { const { stealthTo } = await import('../private/stealth.js'); stealthTo('#/private'); },
     // a moon: a room orbit opens its room; an item opens as its cabinet
     onOpenMoon: (star, orbit, moon) => {
       markOpened(`orbit:${star.id}:${orbit.id}`).catch(() => {});
@@ -303,7 +303,7 @@ export async function render(root, ctx = {}) {
   // The plain drawer (no sky): tapping the title 5 times opens the same Lies prompt.
   if (!space) {
     const { prompt, onTaps } = await import('../cabinet/lies.js');
-    onTaps($('.d-brand b', root), 5, async () => { if (await prompt()) renderDrawer(); });
+    onTaps($('.d-brand b', root), 5, async () => { if (await prompt()) location.hash = '#/private'; });
   }
   const refresh = () => renderDrawer();
   bus.addEventListener('vaults', refresh);

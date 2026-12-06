@@ -100,3 +100,4 @@
   .rv-m { right: 70px; } .rv-x { right: 16px; } .rv-t { left: 24px; font-size: 22px; } .rv-m { left: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { .rv, .rv-m b { animation: none; } }
+.rv-priv { color: #c8c8c8; }

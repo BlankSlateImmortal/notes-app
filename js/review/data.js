@@ -8,6 +8,8 @@ import { buildReview } from './build.js';
 import { dayNow } from './day.js';
 import { questTask } from './learn.js';
 import * as goals from '../goals.js';
+import { loadLife } from '../life/data.js';
+import { upcoming } from '../private/people.js';
 
 const SEEN = 'review:seen', CHOICE = 'review:choice', WHY = 'review:why';
 
@@ -26,7 +28,9 @@ export async function loadReview(now = Date.now()) {
   try { goalsToday = await goals.today(now); } catch { /* no goals on this device */ }
   let yt = null;
   try { yt = youtubeView({ notes, events, stored, customOrbits: custom.youtube || [], today, thumbsOf: (n) => (n.meta?.thumbs || []).length }); } catch (e) { console.error('review: planner', e); }
-  return buildReview({ now, today, events, notes, yt, goalDays: hist, goalsToday, why, choice: choice?.day === today ? choice.choice : null });
+  let birthdays = [];
+  try { birthdays = upcoming(await loadLife(), today, 7); } catch { /* no People log yet */ }
+  return buildReview({ now, today, events, notes, yt, goalDays: hist, goalsToday, why, choice: choice?.day === today ? choice.choice : null, birthdays });
 }
 
 /** Has the review been shown on this device for this work day? */

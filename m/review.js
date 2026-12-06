@@ -5,6 +5,7 @@ import { esc, titleCard, toast } from './app.js';
 import { hm } from '../js/events.js';
 import { dayName } from '../js/stars/planner.js';
 import { loadReview, choose, setWhy, acceptQuest, markSeen, endDay } from '../js/review/data.js';
+import { birthdayLine } from '../js/review/build.js';
 
 const up = (s) => String(s || '').toUpperCase();
 const WHY = [['side', 'SIDE QUEST'], ['tired', 'TIRED'], ['else', 'OTHER'], ['skip', 'SKIP']];
@@ -20,7 +21,8 @@ function html(r) {
         : `<div class="p-q${t.kind === 'side' ? ' pr-side' : ''}"><b>${String(i + 1).padStart(2, '0')} · ${esc(up(t.title))}</b><small>${esc(t.sub)}</small>${t.minis?.length ? `<small>${t.minis.map((m) => `${m.done ? '■' : '□'} ${esc(up(m.text))}`).join(' · ')}</small>` : ''}</div>`).join('')
         || '<div class="p-empty">A clear day. Add a task on TODAY, or start the timer.</div>'}
       ${!r.learn.done ? `<div class="p-k">${esc(r.learn.label)} · DAILY QUESTS START AFTER DAY ${r.learn.of}</div>` : ''}
-      ${r.week ? `<div class="p-k">THIS WEEK · ${esc(r.week)}</div>` : ''}</section>`;
+      ${r.week ? `<div class="p-k">THIS WEEK · ${esc(r.week)}</div>` : ''}
+      ${r.birthdays?.length ? `<div class="p-k">PRIVATE ▣ ${esc(birthdayLine(r.birthdays, false))}</div>` : ''}</section>`;
   const last = L ? `<section class="p-sec"><div class="p-k">${esc(dayName(r.back))} · ${esc(up(hm(L.total)))} WORKED${L.goals.length ? ` · ${L.goalsDone} OF ${L.goals.length} GOALS` : ''}${r.close?.auto ? ' · AUTO-CLOSED' : ''}</div>
       ${L.segs.length ? `<div class="pr-strip">${L.segs.map((s) => `<i style="left:${s.l.toFixed(2)}%;width:${s.w.toFixed(2)}%;background:${s.color}"></i>`).join('')}</div>` : ''}
       ${L.cats.map((c) => `<div class="p-line"><span><i class="pr-dot" style="background:${c.color}"></i>${esc(up(c.name))}</span><b>${esc(up(hm(c.min)))}</b></div>`).join('')}

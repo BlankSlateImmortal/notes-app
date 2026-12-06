@@ -76,6 +76,20 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 - `js/review/build.js` is pure (tests in `tests/review.test.mjs`); `js/review/data.js` gathers the data and saves the choices;
   `js/review/run.js` decides when it opens.
 
+## The private space (Section 4)
+
+- **One lock** (your existing code, `js/cabinet/lies.js`): 5 taps on the sky caption, type the code, and the ship flies dark (no beam, no
+  title card, `js/private/stealth.js`) into `#/private` (board S1). The doorway has two wings: **School** (unchanged) and **Life**.
+  Walking between the private space, School and Life keeps it open; going anywhere else closes it. LEAVE QUIETLY closes it at once.
+- **Life behind the lock**: food, workout and money pages (P1xx, P2xx, P3xx) and the import page (P900) show UNLOCK until the code is
+  typed (at Life's prompt or with the button). Life's Today page hides their numbers while locked. Skill hours, videos and help stay open.
+- **Life trimmed** (9.2): the ledger (P303) and tax year (P305) are off the money menu. Nothing was deleted; type 303 or 305 at the prompt.
+- **People log** (9.4, `js/private/people.js`): friends with a birthday (typed as Jul 14, 7/14 or 2001-07-14), notes and gifts received;
+  upcoming birthdays, birthdays by month. Stored as the Life collection `people`, so it syncs entry by entry to the private data repo.
+- **Full review log** (9.3, `#/private/log`): every work day, newest first: time strip, time per kind, goals, what got in the way,
+  what moved, what was earned.
+- **Birthdays in the review**: shown as "A BIRTHDAY IN 3 DAYS" without the name; with the lock open the popup names them.
+
 ## The sky (stars, orbits, moons)
 
 The home is a night sky, black and white (`js/stars/`). Each **star** is a part of your life: **Life** at the
@@ -209,4 +223,5 @@ before it existed, it asks you to sign in once more for the extra read access.
 - `js/spotify.js`: PKCE sign-in, playlist bounce, offline queue
 - `js/sync-gh.js`, `js/sync-model.js`, `js/sync.js`, `js/sync-run.js`, `js/sync-panel.js`: whole-app sync (see Sync above)
 - `js/review/*.js`, `js/views/review.js`, `css/review.css`, `m/review.js`: the daily review, level and quests (Section 3)
+- `js/private/*.js`, `js/views/private.js`, `css/private.css`: the private space, People log, stealth flight (Section 4)
 - `js/views/*.js` + `css/*.css`: one per room

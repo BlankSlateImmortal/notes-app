@@ -116,7 +116,7 @@ scenario('direct links: no animation, nothing waits', async () => {
 });
 
 scenario('life: the core opens the Glass computer, every page draws, entries save', async () => {
-  await fresh('#/life');
+  await fresh('#/life', { lies: true }); // food, workout and money are in the private space (Section 4): open the lock first
   check('Life opens at once', await waitFor(`location.hash === '#/life' && document.body.dataset.theme === 'life' && !!document.querySelector('.lf')`, 6000), await evalJs('location.hash'));
   await wait(1900);
   const lf = `document.querySelector('.lf').__lf`;
@@ -465,7 +465,7 @@ scenario('watch list: TV shows and Movies score, sort and track titles', async (
   noErrors('watch list');
 });
 
-scenario('school: hidden; 5 taps on the sky caption, a code, a flight to it, its room, hidden again once you leave', async () => {
+scenario('school: hidden; 5 taps on the sky caption, a code, the private space, its room, hidden again once you leave', async () => {
   await fresh();
   await settle(); await toSky();
   check('School is not on the sky', await evalJs(`![...document.querySelectorAll('.sk-star')].some((b) => b.dataset.id === 'school')`));
@@ -475,14 +475,12 @@ scenario('school: hidden; 5 taps on the sky caption, a code, a flight to it, its
   await type('made-up-test-code'); await wait(250);
   check('it asks again to confirm', await evalJs(`/AGAIN/.test(document.querySelector('.lies-k').textContent)`));
   await type('made-up-test-code');
-  check('School appears and the ship flies to it', await waitFor(`[...document.querySelectorAll('.sk-star')].some((b) => b.dataset.id === 'school') && document.querySelector('.sk').__sk.warping`, 4000));
-  await evalJs(`document.querySelector('.sk').__sk.skip()`);
-  check('it lands in School\'s system', await waitFor(`document.querySelector('.sk').__sk.mode === 'system' && document.querySelector('.sk').__sk.cur === 'school'`, 5000));
+  check('the code flies dark into the private space (no beam, no title card)', await waitFor(`!!document.querySelector('.stealth')`, 3000));
+  check('it lands in the private space', await waitFor(`location.hash === '#/private' && !!document.querySelector('.pv-tc')`, 6000), await evalJs('location.hash'));
   const stored = await evalJs(`(async()=>{ const s = await import('/js/store.js'); return JSON.stringify(await s.getSetting('lies-lock', null)); })()`);
   check('only a salted hash is kept, never the code', !stored.includes('made-up-test-code') && /"salt"/.test(stored));
-  check('School has a room orbit for each of its pages', await evalJs(`['CANVAS','GRADES','SCHEDULE','DEGREE EVALUATION','EDIT'].every((n) => [...document.querySelectorAll('.ss-orb b')].some((b) => b.textContent === n))`));
-  await evalJs(`document.querySelector('.ss-open').click()`);
-  check('OPEN goes to School\'s room', await waitFor(`location.hash === '#/v/school' && document.body.dataset.theme === 'grades'`, 6000), await evalJs('location.hash'));
+  await evalJs(`document.querySelector('.pv-wing[href="#/v/school"]').click()`);
+  check('the School wing opens School\'s room', await waitFor(`location.hash === '#/v/school' && document.body.dataset.theme === 'grades'`, 6000), await evalJs('location.hash'));
   await evalJs(`location.hash = '#/'`);
   await settle(); await wait(600);
   check('back on the sky, School is hidden again', await evalJs(`![...document.querySelectorAll('.sk-star')].some((b) => b.dataset.id === 'school')`));
@@ -671,7 +669,9 @@ scenario('time: the stopwatch saves events; manual time; auto timing counts a ro
   await evalJs(`document.querySelector('.sw [data-stop]').click()`);
   check('stop saves one stopwatch event', await waitFor(`!!document.querySelector('.sw [data-open]')`, 4000) && (await events()).filter((e) => e.kind === 'stopwatch' && e.goal === 'edit' && e.text === 'the door gag').length === 1);
   await evalJs(`document.querySelector('.sw [data-open]').click()`);
+  await waitFor(`!!document.querySelector('.sw [data-mode="add"]')`, 3000); // the card redraws before the next press
   await evalJs(`document.querySelector('.sw [data-mode="add"]').click()`);
+  await waitFor(`!!document.querySelector('.sw [data-add]')`, 3000);
   await evalJs(`(() => { const f = document.querySelector('.sw [data-add]'); f.querySelector('[name="m"]').value = '30'; f.requestSubmit(); })()`);
   check('+ TIME adds a manual 30 min session', await waitFor(`!document.querySelector('.sw [data-add]')`, 3000) && (await events()).some((e) => e.manual && Math.round((e.end - e.start) / 60000) === 30));
   // auto timing: work in the room for a while (key presses), then leave: a focus event for the room is written
@@ -781,6 +781,32 @@ scenario('review: the phone opens it first on a new day and moves the live date'
   await send('Page.reload'); await wait(1500);
   check('it shows once a day on the phone too', await evalJs(`document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'today'`));
   noErrors('review phone');
+});
+
+scenario('private space: People log, Life locked until the code, full log, leave closes it', async () => {
+  await fresh('#/life/301');
+  check('a money page in Life is locked without the code', await waitFor(`!!document.querySelector('[data-unlock]') && /PRIVATE/.test(document.querySelector('.s-body').textContent)`, 6000));
+  await evalJs(`location.hash = '#/life/000'`);
+  check('Life today hides food, workout and money', await waitFor(`(document.querySelector('.s-body')?.textContent.match(/PRIVATE/g) || []).length === 3`, 5000));
+  check('the ledger and tax pages are off the money menu', await evalJs(`import('/js/life/pages.js').then((m) => { const c = m.CHANNELS.find((x) => x.id === 'money'); return !c.pages.includes('303') && !c.pages.includes('305') && !!m.PAGES['303']; })`));
+  await evalJs(`location.hash = '#/private'`); await wait(900);
+  check('the private space needs the code', await evalJs(`location.hash === '#/'`), await evalJs('location.hash'));
+  await evalJs(`sessionStorage.setItem('vaults-lies-open', '1')`);
+  await evalJs(`location.hash = '#/private'`);
+  check('with the lock open it shows the doorway and the People log', await waitFor(`!!document.querySelector('.pv-people') && !!document.querySelector('.pv-wing')`, 5000));
+  await evalJs(`(() => { const f = document.querySelector('[data-add-person]'); f.querySelector('[name=name]').value = 'Friend Test'; f.querySelector('[name=bday]').value = 'Jul 14'; f.requestSubmit(); })()`);
+  check('a person is added and opened, birthday read', await waitFor(`document.querySelector('.pv-pp.on b')?.textContent === 'FRIEND TEST' && document.querySelector('[data-edit-person] [name=bday]').value === '07-14'`, 4000));
+  await evalJs(`(() => { const f = document.querySelector('[data-note]'); f.querySelector('input').value = 'likes green tea'; f.requestSubmit(); })()`);
+  check('a note is logged under them', await waitFor(`[...document.querySelectorAll('.pv-it')].some((x) => x.textContent.includes('likes green tea'))`, 4000));
+  check('people are kept as a Life collection (synced, private)', await evalJs(`import('/js/store.js').then(async (m) => (await m.getSetting('life:people', [])).some((p) => p.name === 'Friend Test'))`));
+  await evalJs(`document.querySelector('.pv-row.link[href="#/life/301"]').click()`);
+  check('walking into Life keeps it open: money shows', await waitFor(`location.hash === '#/life/301' && !document.querySelector('[data-unlock]')`, 6000));
+  await evalJs(`location.hash = '#/private/log'`);
+  check('the full review log opens', await waitFor(`!!document.querySelector('.pv-logwrap')`, 5000));
+  await evalJs(`location.hash = '#/private'`); await waitFor(`!!document.querySelector('[data-leave]')`, 4000);
+  await evalJs(`document.querySelector('[data-leave]').click()`); await wait(900);
+  check('LEAVE QUIETLY closes the lock', await evalJs(`sessionStorage.getItem('vaults-lies-open') === null`));
+  noErrors('private');
 });
 
 // ---- run ----
