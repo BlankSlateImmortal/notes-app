@@ -282,10 +282,11 @@ export async function render(root, { vault, noteId, part }) {
     $('#yt-move', noteEl).addEventListener('change', async (e) => {
       const to = e.target.value;
       if (!to) return;
-      const nid = current.id;
+      const nid = current.id, title = current.title;
       await closeNote();
       await moveNote(nid, to);
       location.hash = `#/v/${to}/${nid}`;
+      import('../cutscene/cargo.js').then((m) => m.moved(title, to)).catch(() => {}); // 11.1: the cargo box (the move is already saved)
     });
     const started = n.meta.log?.[0]?.at || n.createdAt;
     $('#yt-started', noteEl).textContent = started ? `Started ${fmtShort(started)}` : '';

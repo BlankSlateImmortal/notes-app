@@ -208,10 +208,11 @@ export async function render(root, { vault, noteId, part }) {
     import('../stars/project.js').then((m) => { if (current === n) return m.mountProjectBar(view.querySelector('.b-detail-head'), 'business', n, (f) => patchMeta(f)); }).catch(() => {}); // its orbit and its cabinet
     $('#b-move', view).addEventListener('change', async (e) => {
       const to = e.target.value; if (!to) return;
-      const nid = current.id;
+      const nid = current.id, title = current.title;
       await closeEntry();
       await moveNote(nid, to);
       location.hash = `#/v/${to}/${nid}`;
+      import('../cutscene/cargo.js').then((m) => m.moved(title, to)).catch(() => {}); // 11.1: the cargo box (the move is already saved)
     });
     if (!n.title) $('.b-title', view).focus();
     renderVerdict();

@@ -809,6 +809,19 @@ scenario('private space: People log, Life locked until the code, full log, leave
   noErrors('private');
 });
 
+scenario('cutscenes: the cargo box plays after a move, lands its line, and a tap skips it', async () => {
+  await fresh('#/v/writing');
+  await evalJs(`import('/js/cutscene/cargo.js').then((m) => { window.__cg = m.filed('Test idea', 'Horror Shorts', 'youtube'); return 1; })`);
+  check('the cargo flight is on screen', await waitFor(`!!document.querySelector('.cargo .cg-ship') && !!document.querySelector('.cargo .cg-box')`, 2000));
+  check('its line says where it went', await evalJs(`document.querySelector('.cg-line').textContent === 'FILED · HORROR SHORTS'`));
+  await evalJs(`document.querySelector('.cargo').click()`);
+  check('a tap skips it', await waitFor(`!document.querySelector('.cargo')`, 1500));
+  await evalJs(`import('/js/cutscene/cargo.js').then((m) => { m.moved('Test idea', 'youtube'); return 1; })`);
+  check('a move between stars says MOVED · TO YOUTUBE', await waitFor(`document.querySelector('.cg-line')?.textContent === 'MOVED · TO YOUTUBE'`, 2000));
+  check('…and ends by itself', await waitFor(`!document.querySelector('.cargo')`, 4000));
+  noErrors('cutscenes');
+});
+
 // ---- run ----
 for (const [name, fn] of scenarios) {
   if (only && !name.includes(only)) continue;

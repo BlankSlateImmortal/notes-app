@@ -391,10 +391,11 @@ export async function render(root, { vault, noteId, part }) {
       ed?.patch({ meta: { ...current.meta, tags } }); renderTags(); renderList(); return;
     }
     if (t.dataset.move && current) {
-      const nid = current.id;
+      const nid = current.id, title = current.title, to = t.dataset.move;
       await closeNote();
-      await moveNote(nid, t.dataset.move);
-      location.hash = `#/v/${t.dataset.move}/${nid}`;
+      await moveNote(nid, to);
+      location.hash = `#/v/${to}/${nid}`;
+      import('../cutscene/cargo.js').then((m) => m.moved(title, to)).catch(() => {}); // 11.1: the cargo box (the move is already saved)
       return;
     }
     switch (t.dataset.act) {

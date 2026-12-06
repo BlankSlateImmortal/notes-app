@@ -1,0 +1,33 @@
+/* The cargo box (plan S11; board Y6 A). One clock: 2.6 s. The route draws, the ship and the box ride it (the box a beat behind, swinging),
+   the card lifts off at the start, the line lands at the end. */
+.cargo { position: fixed; inset: 0; z-index: 5500; background: radial-gradient(60% 70% at 50% 45%, #0b0b0b, #050505); cursor: pointer; color: #f2f2f2;
+  font-family: 'JetBrains Mono', monospace; animation: cg-in .25s ease both; }
+.cargo.is-out { animation: cg-out .22s ease both; }
+@keyframes cg-in { from { opacity: 0; } to { opacity: 1; } } @keyframes cg-out { to { opacity: 0; } }
+.cg-stage { position: absolute; left: 50%; top: 46%; width: 900px; height: 420px; transform: translate(-50%, -50%); transform-origin: center; }
+.cg-route { position: absolute; inset: 0; width: 900px; height: 420px; overflow: visible; }
+.cg-route path { fill: none; stroke: var(--c); stroke-width: 3; stroke-dasharray: 1100; stroke-dashoffset: 1100; filter: drop-shadow(0 0 6px var(--c)); animation: cg-draw 1.9s cubic-bezier(.45, 0, .2, 1) .25s forwards; }
+@keyframes cg-draw { to { stroke-dashoffset: 0; } }
+.cg-star { position: absolute; width: 64px; height: 64px; fill: var(--c); filter: drop-shadow(0 0 16px var(--c)); }
+.cg-star svg { width: 100%; height: 100%; display: block; }
+.cg-star.a { left: 38px; top: 298px; } .cg-star.b { left: 798px; top: 198px; opacity: .85; }
+.cg-card { position: absolute; left: 120px; top: 300px; max-width: 220px; padding: 8px 10px; border: 1px solid #f2f2f2; background: #0c0c0c; font: 600 10px/1.3 'JetBrains Mono', monospace; letter-spacing: .08em; animation: cg-lift .5s ease .1s forwards; }
+@keyframes cg-lift { to { transform: translate(-20px, -30px) scale(.4); opacity: 0; } }
+.cg-ship, .cg-box { position: absolute; left: 0; top: 0; offset-path: path('M70 330 C230 90 560 90 830 230'); offset-rotate: auto; offset-distance: 0%; }
+.cg-ship { width: 60px; height: 40px; fill: #f2f2f2; animation: cg-fly 1.9s cubic-bezier(.45, 0, .2, 1) .25s forwards; }
+.cg-ship svg { width: 100%; height: 100%; display: block; }
+.cg-box { width: 34px; height: 34px; border: 1px solid #f2f2f2; background: #050505; display: flex; align-items: center; justify-content: center; font: 600 8px/1 'JetBrains Mono', monospace; letter-spacing: .1em;
+  offset-rotate: 0deg; animation: cg-tow 1.9s cubic-bezier(.45, 0, .2, 1) .42s forwards; }
+.cg-box span { display: block; animation: cg-swing .5s ease-in-out .4s 4 alternate; }
+@keyframes cg-fly { to { offset-distance: 96%; } }
+@keyframes cg-tow { 0% { offset-distance: 0%; } 100% { offset-distance: 90%; opacity: .2; } }
+@keyframes cg-swing { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+.cg-line { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); padding: 10px 16px; border: 1px dashed #f2f2f2; font: 600 12px/1 'JetBrains Mono', monospace; letter-spacing: .2em; white-space: nowrap; opacity: 0; animation: cg-land .35s ease 1.95s forwards; }
+.cargo.is-reduced .cg-line { opacity: 1; animation: none; top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+@keyframes cg-land { to { opacity: 1; } }
+.cg-skip { position: absolute; right: 24px; bottom: 20px; font: 400 10px/1 'JetBrains Mono', monospace; letter-spacing: .2em; color: #5c5c5c; }
+@media (prefers-reduced-motion: reduce) { .cargo, .cargo.is-out { animation-duration: .15s; } }
+
+/* the stealth flight (board Y6 B): a thin broken line stands in for the beam */
+.stealth .st-trail { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.stealth .st-trail path { fill: none; stroke: #4a4a52; stroke-width: 1; stroke-dasharray: 4 5; opacity: .55; }

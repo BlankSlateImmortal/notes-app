@@ -90,6 +90,14 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   what moved, what was earned.
 - **Birthdays in the review**: shown as "A BIRTHDAY IN 3 DAYS" without the name; with the lock open the popup names them.
 
+## Cutscenes (Section 5, S11)
+
+- **Cargo box** (`js/cutscene/cargo.js`, board Y6 A): filing an idea from the Unfiled tray into a cabinet, or moving an item to another
+  star (the MOVE menus in Writing, YouTube, Music, Business), plays a 2.6 s flight: the route draws in the star's colour, the ship flies
+  it, a box swings behind on a tether, and a line lands (FILED · HORROR SHORTS / MOVED · TO YOUTUBE). The data has already moved; a tap or
+  any key skips it; reduced motion shows only the line.
+- **Stealth flight** (board Y6 B): see the private space above; a thin broken line stands in for the beam.
+
 ## The sky (stars, orbits, moons)
 
 The home is a night sky, black and white (`js/stars/`). Each **star** is a part of your life: **Life** at the

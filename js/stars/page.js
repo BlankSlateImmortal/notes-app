@@ -192,7 +192,11 @@ export function mountPage(host, ctx) {
   }, on);
   host.addEventListener('change', async (e) => {
     const s = e.target.closest('[data-mv]'); if (!s || !s.value) return;
-    await act(() => A.fileItem(star.id, s.dataset.mv, s.value === UNFILED ? null : s.value));
+    const fromTray = s.querySelector('option')?.textContent === 'FILE INTO…' && s.value !== UNFILED; // 11.2: Ideas tray -> cabinet
+    const title = (s.getAttribute('aria-label') || '').replace(/^File | into$/g, ''), cabName = s.selectedOptions[0]?.textContent || '';
+    let ok = false;
+    await act(async () => { await A.fileItem(star.id, s.dataset.mv, s.value === UNFILED ? null : s.value); ok = true; });
+    if (ok && fromTray) import('../cutscene/cargo.js').then((m) => m.filed(title, cabName, star.id)).catch(() => {});
   }, on);
   host.addEventListener('submit', async (e) => {
     const f = e.target.closest('[data-form]'); if (!f) return;

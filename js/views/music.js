@@ -151,10 +151,11 @@ export async function render(root, { vault, noteId }) {
     $('#m-stage', songWrap).addEventListener('change', (e) => { ed.patch({ meta: { ...current.meta, stage: e.target.value } }); ed.flush().then(renderSide); });
     $('#m-move', songWrap).addEventListener('change', async (e) => {
       const to = e.target.value; if (!to) return;
-      const nid = current.id;
+      const nid = current.id, title = current.title;
       await closeSong();
       await moveNote(nid, to);
       location.hash = `#/v/${to}/${nid}`;
+      import('../cutscene/cargo.js').then((m) => m.moved(title, to)).catch(() => {}); // 11.1: the cargo box (the move is already saved)
     });
     if (!n.title) $('.m-title', songWrap).focus();
     renderStruct();

@@ -9,7 +9,7 @@ export function stealthTo(hash = '#/private') {
     const el = document.createElement('div');
     el.className = 'stealth';
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = Array.from({ length: 70 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;opacity:${(0.3 + Math.random() * 0.6).toFixed(2)}"></i>`).join('') + SHIP + '<span>RUNNING DARK</span>';
+    el.innerHTML = Array.from({ length: 70 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;opacity:${(0.3 + Math.random() * 0.6).toFixed(2)}"></i>`).join('') + '<svg class="st-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-5 70 C30 52 60 48 105 30" vector-effect="non-scaling-stroke"/></svg>' + SHIP + '<span>RUNNING DARK</span>';
     document.body.appendChild(el);
     let done = false;
     const end = () => { if (done) return; done = true; document.removeEventListener('keydown', end, true); go(); setTimeout(() => el.remove(), 350); };
