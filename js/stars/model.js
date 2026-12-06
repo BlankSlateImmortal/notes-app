@@ -174,3 +174,13 @@ export function orbitChoices(star, custom = []) {
 /** The meta a note gets when put on an orbit / made a project / taken back to a plain note. Returns the fields to merge. */
 export const putOnOrbit = (star, orbitId) => tagsForNew(typeof star === 'string' ? star : star.id, orbitId);
 export const projectFields = (on) => ({ cabinet: on ? true : false });
+
+/**
+ * Where a moon opens (plan 4.3): an item that has no cabinet (it sits in a room orbit such as TV shows, Movies or Music) opens straight
+ * into its room, on that item; a moon with its own link follows it; anything else opens as its cabinet.
+ */
+export function moonHref(star, orbit, moon) {
+  if (moon?.href) return moon.href;
+  if (orbit?.kind === KIND.ROOM && orbit.vault) return `#/v/${encodeURIComponent(orbit.vault)}/${encodeURIComponent(moon.id)}`;
+  return `#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(moon.id)}`;
+}

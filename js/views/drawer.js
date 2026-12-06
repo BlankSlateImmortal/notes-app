@@ -6,7 +6,7 @@ import {
 } from '../store.js';
 import { loadCabinet, use3D } from '../cabinet/model.js';
 import { loadSky, addCustomOrbit } from '../stars/data.js';
-import { starById, cabinetOf, tagsForNew, inboxFields, KIND } from '../stars/model.js';
+import { starById, cabinetOf, tagsForNew, inboxFields, KIND, moonHref } from '../stars/model.js';
 import { esc, $, debounce } from '../ui.js';
 import { APP_NAME } from '../app.js';
 import { getSync } from '../unf-sync.js';
@@ -139,8 +139,8 @@ export async function render(root, ctx = {}) {
     // a moon: a room orbit opens its room; an item opens as its cabinet
     onOpenMoon: (star, orbit, moon) => {
       markOpened(`orbit:${star.id}:${orbit.id}`).catch(() => {});
-      if (moon.href) { if (moon.external) window.open(moon.href, '_blank', 'noopener'); else location.hash = moon.href; return; }
-      location.hash = `#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(moon.id)}`;
+      if (moon.href && moon.external) { window.open(moon.href, '_blank', 'noopener'); return; }
+      location.hash = moonHref(star, orbit, moon); // 4.3: a room's item opens in its room; a cabinet's item as its cabinet
     },
   };
   if (space && !ctx.moon) {

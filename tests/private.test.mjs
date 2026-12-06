@@ -80,3 +80,11 @@ test('review birthday line: masked unless the lock is open', async () => {
   assert.equal(birthdayLine([{ name: 'Sam', in: 0 }, { name: 'Bo', in: 5 }], false), '2 BIRTHDAYS THIS WEEK · THE FIRST TODAY');
   assert.equal(birthdayLine([{ name: 'Sam', in: 1 }], true), "SAM'S BIRTHDAY TOMORROW");
 });
+
+test('4.3: a room item opens in its room; a cabinet item as its cabinet; a link as itself', async () => {
+  const { moonHref, KIND } = await import('../js/stars/model.js');
+  const star = { id: 'hobbies' };
+  assert.equal(moonHref(star, { kind: KIND.ROOM, vault: 'tv' }, { id: 'n1' }), '#/v/tv/n1');
+  assert.equal(moonHref(star, { kind: KIND.CABINET }, { id: 'n2' }), '#/m/hobbies/n2');
+  assert.equal(moonHref(star, { kind: KIND.ROOM }, { id: 'n3', href: '#/life/201' }), '#/life/201');
+});
