@@ -145,6 +145,7 @@ async function start() {
   import('./goals-bar.js').then((m) => m.mountGoals()).catch((e) => console.error('goals', e));
   import('./stopwatch-bar.js').then((m) => m.mountStopwatch()).catch((e) => console.error('stopwatch', e));
   import('./timer-run.js').then((m) => m.startAutoTiming()).catch((e) => console.error('timing', e));
+  import('./review/run.js').then((m) => m.startReview()).catch((e) => console.error('review', e)); // plan S7: the daily review
   go();
   if (signIn && !signIn.ok) toast('Spotify sign-in did not finish. Try again.');
   if (signIn?.ok && signIn.pendingPlaylistId) {

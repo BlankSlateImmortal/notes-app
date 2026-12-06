@@ -52,6 +52,30 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 - **Stopwatch** (`js/stopwatch-bar.js`): the card above the goals bar. Pick Script / Edit / Blender / Post / Other, add a line, start. `+ TIME` adds minutes you forgot. A stopwatch session replaces the auto-timed minutes it overlaps in day totals.
 - **Phone app** (`m/`, install from `.../m/`): TODAY (tasks, side quests from editable templates with mini-goals), TIMER (the same stopwatch), VOICE (typed or recorded notes with live text where the browser has speech recognition, into an untagged inbox), STATS (time by kind of work and by room). It shares the on-device database and sync with the main app; connect the private repo once in the main app (School > Edit > Sync & files) and the phone uses it.
 
+## The daily review, the level and daily quests (Section 3)
+
+- **Work day** (`js/review/day.js`): work past midnight counts for the day it started. A gap of 3 hours with nothing logged, or
+  **END DAY** in the goal bar (press twice), starts a new day. A day you forgot to end closes at its last activity and the review
+  says it was auto-closed. Today's goals follow the work day too, so goals set at 11 PM survive midnight.
+- **Review popup** (`js/views/review.js`, board R1): opens by itself on the first open of a new work day (once per device), and from
+  **REVIEW** in the goal bar. 1 · What's at risk: one calm heads-up (a video behind its plan, a missed post date, a week with more work
+  than days) with choices: lock in (it becomes today's first goal), move the live date (the plan works back from it), or I'll handle it.
+  2 · What to do today: the planner's work for today, catch-ups, the scheduled send, Saturday's numbers, open tasks, side quests with
+  their mini-goals, daily quests. 3 · How the last day went: the day as a strip in order, time per kind of work and room, the goals,
+  an optional "what got in the way", what moved forward, and the level (press the line for every reason).
+- **Goal bar line** (7.4): while something is at risk, one amber line in the goal bar (HEADS-UP · …, or LOCKED IN · … after you
+  choose). No banners, no notifications.
+- **Level** (`js/review/score.js`): worked out from the data every time (nothing stored), shown only in the review. Counts what you
+  control: focused time (less for each extra hour, measured against your own usual day), tasks, side quests and mini-goals (repeats
+  give less), goals, daily quests, videos moving stage, finishing on time (scheduled counts), firsts, records, streaks of working days
+  (Sunday never breaks one). Views milestones are a bonus. Nothing ever subtracts. Each level asks for more than the last.
+- **Learning week + daily quests** (`js/review/learn.js`): the first 7 days with activity it only watches ("LEARNING · DAY 4 OF 7").
+  Then up to three suggestions a day (the planner's most pressing work, a little more than your usual time, Saturday's numbers,
+  filing the inbox). ACCEPT turns one into a task for today, flagged as a daily quest.
+- **Phone**: a REVIEW tab with the same review stacked for the phone; the first open of a new work day goes there.
+- `js/review/build.js` is pure (tests in `tests/review.test.mjs`); `js/review/data.js` gathers the data and saves the choices;
+  `js/review/run.js` decides when it opens.
+
 ## The sky (stars, orbits, moons)
 
 The home is a night sky, black and white (`js/stars/`). Each **star** is a part of your life: **Life** at the
@@ -184,4 +208,5 @@ before it existed, it asks you to sign in once more for the extra read access.
 - `js/recorder.js`: voice memos
 - `js/spotify.js`: PKCE sign-in, playlist bounce, offline queue
 - `js/sync-gh.js`, `js/sync-model.js`, `js/sync.js`, `js/sync-run.js`, `js/sync-panel.js`: whole-app sync (see Sync above)
+- `js/review/*.js`, `js/views/review.js`, `css/review.css`, `m/review.js`: the daily review, level and quests (Section 3)
 - `js/views/*.js` + `css/*.css`: one per room

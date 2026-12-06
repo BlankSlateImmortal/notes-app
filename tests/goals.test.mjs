@@ -54,3 +54,9 @@ test('rollOver keeps today, archives a past day that had goals, drops an empty o
   assert.equal(rollOver(emptyDay(at(2026, 12, 7)), at(2026, 12, 8)).archived, null);
   assert.deepEqual(rollOver(null, at(2026, 12, 8)).state, emptyDay(at(2026, 12, 8)));
 });
+
+test('rollOver follows the work day when it is given: goals set at 23:00 survive midnight', () => {
+  const late = { day: '2026-12-08', items: [{ id: 'g', text: 'x', done: false, doneAt: null }] };
+  assert.equal(rollOver(late, at(2026, 12, 9, 1), '2026-12-08').state, late, 'still the 8th by the work day');
+  assert.equal(rollOver(late, at(2026, 12, 9, 9), '2026-12-09').archived, late, 'the next work day archives it');
+});

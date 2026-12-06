@@ -1,12 +1,13 @@
 // The phone app (plan S3): its own entry in the same repo, sharing the on-device database and the sync. Four screens behind tabs:
-// TODAY (tasks + side quests), TIMER (stopwatch with a goal), VOICE (quick notes + voice notes into an untagged inbox), STATS (time).
+// TODAY (tasks + side quests), TIMER (stopwatch with a goal), VOICE (quick notes + voice notes into an untagged inbox), STATS (time),
+// REVIEW (the daily review, Section 3; opens by itself on the first open of a new work day).
 // Everything it writes is an event (js/events.js); the laptop reads the same events after a sync.
 import { ensureVaults, bus } from '../js/store.js';
 import { setDeviceKind } from '../js/event-store.js';
 
 setDeviceKind('ph');
 
-export const COLOURS = { today: '#f2f2f2', timer: '#e3102b', voice: '#18c8ff', stats: '#2437ff' };
+export const COLOURS = { today: '#f2f2f2', timer: '#e3102b', voice: '#18c8ff', stats: '#2437ff', review: '#5ab4ff' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The title-card band at the top of every screen. */
@@ -35,7 +36,7 @@ export function openSheet(html, onClose) {
   return { el: s.firstElementChild, close };
 }
 
-const SCREENS = { today: () => import('./today.js'), timer: () => import('./timer.js'), voice: () => import('./voice.js'), stats: () => import('./stats.js') };
+const SCREENS = { today: () => import('./today.js'), timer: () => import('./timer.js'), voice: () => import('./voice.js'), stats: () => import('./stats.js'), review: () => import('./review.js') };
 let cleanup = null, seq = 0;
 
 async function show() {
@@ -51,8 +52,20 @@ async function show() {
   cleanup = (await mod.render(root)) || null;
 }
 
+/** The first open of a new work day goes to the review (once per day on this phone), when there is a day to look back at. */
+async function reviewFirst() {
+  try {
+    const d = await import('../js/review/data.js');
+    if (await d.seenToday(await d.workDayNow())) return;
+    const r = await d.loadReview();
+    if (r.empty || !r.back) { await d.markSeen(r.today); return; }
+    if (location.hash !== '#review') history.replaceState(null, '', '#review');
+  } catch (e) { console.error('review', e); }
+}
+
 async function start() {
   await ensureVaults();
+  await reviewFirst();
   window.addEventListener('hashchange', show);
   show();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});

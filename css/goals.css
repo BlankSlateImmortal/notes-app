@@ -20,3 +20,8 @@ body.has-gb #app { padding-bottom: 44px; }
 .gb-add { display: flex; gap: 8px; flex: 1; min-width: 0; }
 .gb-in { flex: 1; min-width: 0; min-height: 30px; padding: 0 10px; border: 1px solid #5c5c5c; background: #0c0c0c; color: #f2f2f2; font: 400 12px/1 'JetBrains Mono', monospace; letter-spacing: .04em; }
 @media (max-width: 760px) { .gb-k:first-child { display: none; } .gb { gap: 8px; padding: 0 10px; } }
+/* Section 3: the quiet heads-up line (7.4) and the REVIEW / END DAY buttons */
+.gb-ghost { border-color: #5c5c5c; color: #c8c8c8; }
+.gb-q { flex: none; max-width: 38vw; min-height: 30px; padding: 0 10px; border: 1px solid #ffc247; background: transparent; color: #ffc247; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.gb-q:hover, .gb-q:focus-visible { background: rgba(255, 194, 71, .1); outline: none; }
+@media (max-width: 760px) { .gb-q { max-width: 30vw; } .gb-ghost[data-end] { display: none; } }

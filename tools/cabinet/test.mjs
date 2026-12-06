@@ -718,6 +718,71 @@ scenario('phone: tabs, a task, a side quest from a template, the timer, a note',
   noErrors('phone');
 });
 
+// Section 3: made-up data for the review: a video behind its plan, yesterday's work, a side quest today, two goals yesterday.
+const SEED_REVIEW = `(async () => {
+  const db = await import('/js/db.js'); const { makeEvent } = await import('/js/events.js'); const store = await import('/js/store.js');
+  const D = 864e5, now = Date.now(); const y = new Date(now - D); y.setHours(0, 0, 0, 0); const Y = y.getTime(), H = 36e5;
+  const pad = (n) => String(n).padStart(2, '0'); const day = (t) => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const ev = (o) => makeEvent({ device: 'lap-test', ...o });
+  for (const e of [
+    ev({ at: Y + 10 * H, kind: 'stopwatch', goal: 'script', start: Y + 9 * H, end: Y + 9.5 * H }),
+    ev({ at: Y + 13 * H, kind: 'focus', room: 'youtube', ref: 'rv-v1', start: Y + 11 * H, end: Y + 13 * H }),
+    ev({ at: now - 2 * H, kind: 'task', op: 'add', title: 'Game night', date: day(now), side: true, minis: ['3 ideas'] }),
+  ]) await db.put('events', e);
+  await db.put('notes', { id: 'rv-v1', vaultId: 'youtube', title: 'The Wrong Room', text: 'w', html: '', createdAt: Y - 9 * D, updatedAt: Y, meta: { channel: 'Anovelty', cab: 'Anovelty', postDate: day(now + 2 * D), stage: 'idea', log: [{ s: 'idea', at: Y - 9 * D }] } });
+  await store.setSetting('goals:history', [{ day: day(Y), items: [{ id: 'g1', text: 'Write 500 words', done: true, doneAt: Y + 16 * H }, { id: 'g2', text: 'Edit 6 h', done: false, doneAt: null }] }]);
+  await store.setSetting('review:seen', null);
+  return true;
+})()`;
+
+scenario('review: opens on a new day; heads-up, lock in, goal-bar line, reopen, end the day', async () => {
+  await fresh('#/v/writing');
+  check('a fresh device opens no review (nothing to look back at)', !(await waitFor(`!!document.querySelector('.rv')`, 2500)));
+  await evalJs(SEED_REVIEW);
+  await send('Page.reload'); await wait(1200);
+  check('the next open of a new day shows the review by itself', await waitFor(`!!document.querySelector('.rv .rv-win')`, 6000));
+  check('it looks back at yesterday', await evalJs(`document.querySelector('.rv-m').textContent.includes('LOOKS BACK AT')`));
+  check('the heads-up names the video that is behind', await evalJs(`/THE WRONG ROOM IS ABOUT \\d+ DAYS? BEHIND/.test(document.querySelector('.rv-head').textContent)`));
+  check('today starts with that video, and lists the side quest', await evalJs(`document.querySelector('.rv-q.first').textContent.includes('THE WRONG ROOM') && !!document.querySelector('.rv-q.side')`));
+  check('yesterday: time strip, two goals, the level', await evalJs(`document.querySelectorAll('.rv-strip i').length === 2 && document.querySelectorAll('.rv-gl').length === 2 && /LV \\d/.test(document.querySelector('.rv-lvn').textContent)`));
+  check('the reasons are folded away until asked for', await evalJs(`document.querySelector('.rv-gains').hidden`));
+  await evalJs(`document.querySelector('[data-gains]').click()`);
+  check('pressing the level line shows the reasons', await evalJs(`!document.querySelector('.rv-gains').hidden && document.querySelector('.rv-gains').textContent.includes('FOCUSED WORK')`));
+  await evalJs(`document.querySelector('[data-choice="lock"]').click()`);
+  check('LOCK IN makes it the first goal of today', await waitFor(`import('/js/goals.js').then(async (m) => (await m.today()).items.some((g) => g.text.includes('The Wrong Room')))`, 4000));
+  check('the goal bar keeps one quiet line', await waitFor(`document.querySelector('.gb-q')?.textContent.startsWith('LOCKED IN')`, 4000));
+  await evalJs(`document.querySelector('.rv [data-why="tired"]').click()`);
+  check('the optional "what got in the way" chip is kept', await waitFor(`document.querySelector('.rv [data-why="tired"]')?.classList.contains('on')`, 3000));
+  await evalJs(`document.querySelector('.rv-btn.pri').click()`);
+  check('BEGIN THE DAY closes it', await waitFor(`!document.querySelector('.rv')`, 2000));
+  await send('Page.reload'); await wait(2600);
+  check('it shows once a day', !(await evalJs(`!!document.querySelector('.rv')`)));
+  await evalJs(`document.querySelector('.gb [data-review].gb-btn').click()`);
+  check('REVIEW in the goal bar opens it again', await waitFor(`!!document.querySelector('.rv')`, 4000));
+  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  check('Esc closes it', await waitFor(`!document.querySelector('.rv')`, 2000));
+  await evalJs(`document.querySelector('.gb [data-end]').click()`);
+  check('END DAY asks once', await evalJs(`document.querySelector('.gb [data-end]').textContent.startsWith('SURE')`));
+  await evalJs(`document.querySelector('.gb [data-end]').click()`);
+  check('a second press writes the end of the day', await waitFor(`import('/js/event-store.js').then(async (m) => (await m.allEvents()).some((e) => e.kind === 'day' && e.op === 'end'))`, 3000));
+  noErrors('review');
+});
+
+scenario('review: the phone opens it first on a new day and moves the live date', async () => {
+  await fresh();
+  await evalJs(SEED_REVIEW);
+  await open(`${BASE}m/index.html#today`, { width: 390, height: 844 });
+  errors = [];
+  check('the first open of the day goes to REVIEW', await waitFor(`document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'review' && document.querySelector('.ptc-t')?.textContent === 'DAILY REVIEW'`, 6000));
+  check('the heads-up and the level are there', await evalJs(`!!document.querySelector('.pr-warn') && /LV \\d/.test(document.querySelector('.pr-lvn').textContent)`));
+  await evalJs(`document.querySelector('[data-choice="move"]').click()`);
+  check('MOVE sets a new post date on the video', await waitFor(`import('/js/store.js').then(async (m) => { const n = await m.getNote('rv-v1'); const d = new Date(Date.now() + 2 * 864e5); return n.meta.postDate > d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })`, 4000));
+  await evalJs(`location.hash = '#today'`); await wait(500);
+  await send('Page.reload'); await wait(1500);
+  check('it shows once a day on the phone too', await evalJs(`document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'today'`));
+  noErrors('review phone');
+});
+
 // ---- run ----
 for (const [name, fn] of scenarios) {
   if (only && !name.includes(only)) continue;

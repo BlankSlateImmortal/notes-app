@@ -2,6 +2,7 @@
 import { esc } from './ui.js';
 import { bus } from './store.js';
 import { today, add, toggle, remove, progress } from './goals.js';
+import { quietLine } from './review/run.js';
 
 let el = null;
 let adding = false;
@@ -14,8 +15,23 @@ async function paint() {
   const adder = adding
     ? '<form class="gb-add" data-add><input class="gb-in" name="g" maxlength="100" placeholder="One line: what you will do today" autocomplete="off" aria-label="New goal"><button class="gb-btn" type="submit">ADD</button></form>'
     : `<button class="gb-btn" type="button" data-open>${s.items.length ? '+ GOAL' : '+ SET TODAY’S GOALS'}</button>`;
-  el.innerHTML = `<span class="gb-k">TODAY</span><span class="gb-chips">${chips}</span>${adder}${p.total ? `<span class="gb-k">${p.done} OF ${p.total}</span>` : ''}`;
+  const q = quietLine(); // 7.4: one calm line when something is at risk; the review explains it
+  el.innerHTML = `<span class="gb-k">TODAY</span><span class="gb-chips">${chips}</span>${adder}${p.total ? `<span class="gb-k">${p.done} OF ${p.total}</span>` : ''}`
+    + `${q ? `<button class="gb-q" type="button" data-review title="Open the daily review">${esc(q)}</button>` : ''}`
+    + `<button class="gb-btn gb-ghost" type="button" data-review>REVIEW</button><button class="gb-btn gb-ghost" type="button" data-end title="End the day: the next thing you do starts a new day">END DAY</button>`;
   if (adding) el.querySelector('.gb-in')?.focus();
+}
+
+// END DAY asks once (a second press within 4 s confirms), so a stray click does not split the day.
+let armed = 0;
+async function endTheDay(btn) {
+  if (Date.now() - armed > 4000) { armed = Date.now(); btn.textContent = 'SURE? PRESS AGAIN'; setTimeout(() => { if (btn.isConnected) btn.textContent = 'END DAY'; }, 4000); return; }
+  armed = 0;
+  const { endDay } = await import('./review/data.js');
+  await endDay();
+  const { toast } = await import('./ui.js');
+  toast('Day ended. Tomorrow opens with the review.');
+  paint();
 }
 
 export function mountGoals() {
@@ -29,6 +45,8 @@ export function mountGoals() {
   el.addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.open !== undefined) { adding = true; paint(); return; }
+    if (t.dataset.review !== undefined) { import('./views/review.js').then((m) => m.openReview()); return; }
+    if (t.dataset.end !== undefined) { await endTheDay(t); return; }
     if (t.dataset.t) { await toggle(t.dataset.t); return; }
     if (t.dataset.x) { await remove(t.dataset.x); }
   });
@@ -40,9 +58,11 @@ export function mountGoals() {
   });
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && adding) { adding = false; paint(); } });
   bus.addEventListener('goals', paint);
+  bus.addEventListener('review-line', paint);
   paint();
 }
 export function destroyGoals() {
   bus.removeEventListener('goals', paint);
+  bus.removeEventListener('review-line', paint);
   el?.remove(); el = null; adding = false; document.body.classList.remove('has-gb');
 }

@@ -8,8 +8,9 @@
 //   task       { op: 'add' | 'done' | 'undo' | 'drop', ref?, mini?, title?, date?, side?, minis? }   tasks and side quests, as steps (mini = which mini-goal)
 //   note       { op: 'add' | 'file', ref?, text?, voice?, via?, to? }                          quick notes and voice notes, as steps
 //   stat       { video, metric, value, week? }          weekly numbers (S8); only the shape is fixed here
+//   day        { op: 'end' }                            you ended the day by hand (S7, 7.1): the next activity starts a new day
 
-export const KINDS = ['focus', 'stopwatch', 'task', 'note', 'stat'];
+export const KINDS = ['focus', 'stopwatch', 'task', 'note', 'stat', 'day'];
 export const GOALS = ['script', 'edit', 'blender', 'post', 'other'];
 export const GOAL_NAMES = { script: 'Script', edit: 'Edit', blender: 'Blender', post: 'Post', other: 'Other' };
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -36,6 +37,7 @@ const CHECK = {
     if (e.op === 'file') return !isStr(e.ref, 80) || !e.ref || !isStr(e.to, 60) || !e.to ? 'ref' : null;
     return 'op';
   },
+  day: (e) => (e.op === 'end' ? null : 'op'),
   stat: (e) => (!isStr(e.video, 120) || !e.video ? 'video' : !isStr(e.metric, 40) || !e.metric ? 'metric' : !Number.isFinite(e.value) ? 'value' : e.week !== undefined && !DAY_RE.test(e.week) ? 'week' : null),
 };
 
@@ -89,8 +91,11 @@ export const timedOn = (events, day) => events.filter((e) => (e.kind === 'focus'
  * A stopwatch session already counts the same time the auto timer saw, so when both cover the same moments the stopwatch wins and
  * the overlapping part of the focus time is not added twice.
  */
-export function dayTotals(events, day) {
-  const timed = timedOn(events, day);
+export const dayTotals = (events, day) => totalsOf(timedOn(events, day));
+
+/** The same split for any list of timed events (the review passes the events of one work day, js/review/day.js). */
+export function totalsOf(timed) {
+  timed = timed.filter((e) => e.kind === 'focus' || e.kind === 'stopwatch');
   const sw = timed.filter((e) => e.kind === 'stopwatch').sort((a, b) => a.start - b.start);
   const byGoal = {}, byRoom = {};
   let total = 0;

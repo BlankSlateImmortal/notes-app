@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v68';
+const VERSION = 'v69';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -30,6 +30,7 @@ const SHELL = [
   './css/stars.css',
   './css/page.css',
   './css/goals.css',
+  './css/review.css',
   './css/tasks.css',
   './js/app.js',
   './js/db.js',
@@ -52,6 +53,13 @@ const SHELL = [
   './js/stars/tasks.js',
   './js/goals.js',
   './js/goals-bar.js',
+  './js/review/day.js',
+  './js/review/score.js',
+  './js/review/learn.js',
+  './js/review/build.js',
+  './js/review/data.js',
+  './js/review/run.js',
+  './js/views/review.js',
   './js/life/tasks.js',
   './js/cabinet/model.js',
   './js/cabinet/scene.js',
