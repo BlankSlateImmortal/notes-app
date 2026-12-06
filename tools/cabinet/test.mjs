@@ -969,6 +969,32 @@ scenario('music cabinet, song and sound bank pages (MU2, MU3, MU4)', async () =>
   noErrors('music pages');
 });
 
+scenario('business room on the shared parts: entries, verdict, plan, links, map', async () => {
+  await fresh('#/v/business');
+  check('the room opens dark with the Business card', await waitFor(`!!document.querySelector('.b-header') && /BUSINESS/.test(document.querySelector('#ui-shell .ui-tc-t')?.textContent || '')`, 5000));
+  await evalJs(`document.querySelector('#ui-shell [data-act="new"]').click()`);
+  check('+ NEW ENTRY in the card opens a new entry, BUS-01', await waitFor(`!!document.querySelector('.b-title') && /BUS-01/.test(document.querySelector('#ui-shell').textContent)`, 4000));
+  await evalJs(`(()=>{ const t = document.querySelector('.b-title'); t.value = 'Sticker shop'; t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  for (const k of ['money', 'want']) await evalJs(`document.querySelector('[data-vote="${k}"]').click()`);
+  await evalJs(`document.querySelector('[data-vote="time"]').click()`); await evalJs(`document.querySelector('[data-vote="time"]').click()`);
+  check('2 of 3 yes → GO', await waitFor(`/GO, START SMALL/.test(document.querySelector('#b-verdict').textContent) && document.querySelector('#b-status').textContent === 'GO'`, 3000));
+  await evalJs(`(()=>{ document.querySelector('#b-step-in').value = 'Price 3 printers'; document.querySelector('#b-step-form').requestSubmit(); })()`);
+  check('a plan step is added', await waitFor(`/0 \\/ 1 DONE/.test(document.querySelector('#b-plan-count').textContent)`, 3000));
+  await evalJs(`(()=>{ const c = document.querySelector('[data-step="0"]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  check('ticking it marks it done', await waitFor(`/1 \\/ 1 DONE/.test(document.querySelector('#b-plan-count').textContent)`, 3000));
+  await evalJs(`document.querySelector('#ui-shell [data-act="home"]').click()`);
+  check('◂ ALL ENTRIES: the card shows it with GO', await waitFor(`/STICKER SHOP/.test(document.querySelector('.b-grid')?.textContent || '') && !!document.querySelector('.b-grid .b-status--go')`, 4000));
+  await evalJs(`document.querySelector('#ui-shell [data-act="map"]').click()`);
+  check('MAP VIEW shows the map, and the card button turns into CARDS VIEW', await waitFor(`!!document.querySelector('.b-map') && /CARDS VIEW/.test(document.querySelector('#ui-shell').textContent)`, 3000));
+  await evalJs(`document.querySelector('#ui-shell [data-act="map"]').click()`); await wait(300);
+  await evalJs(`document.querySelector('.b-grid button.b-card').click()`); await wait(600);
+  await evalJs(`document.querySelector('[data-act="del"]').click()`);
+  check('DELETE asks with a second press', await evalJs(`/SURE/.test(document.querySelector('[data-act="del"]').textContent)`));
+  await evalJs(`document.querySelector('[data-act="del"]').click()`);
+  check('the second press deletes it', await waitFor(`!!document.querySelector('.b-header') && /0 ENTRIES/.test(document.querySelector('#ui-shell').textContent)`, 4000));
+  noErrors('business room');
+});
+
 // ---- run ----
 for (const [name, fn] of scenarios) {
   if (only && !name.includes(only)) continue;

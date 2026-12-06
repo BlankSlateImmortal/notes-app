@@ -40,7 +40,7 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 | Writing (+ new vaults) | 1-bit pixel windows with a menu bar | rich text, headings, images, voice memos, links between notes, outline, tags, word goal, send to another vault; **canvases** (one per idea): text, stickies, checklists, note cards, images, storyboard frames, groups and arrows, played as an animatic or sent to YouTube as beats |
 | TV shows, Movies | Dark, Hobbies purple, on the shared parts (board W3) | status tabs, scores to one decimal, episodes, dates, rewatches, thoughts, characters with Japanese + English voice actors; look up a title on AniList, TVmaze or TMDB (free key, typed once) and keep only the fields you tick |
 | YouTube | peach + cream retro windows, film-strip pipeline | idea → script → film → edit → posted (or scrapped) stepper, history per video for Life, beats from bold words, thumbnail versions, every recording, progress meters, upload countdown, a corkboard of loose ideas that need no stage until they become a video |
-| Business | grey grid paper, mono | entries with notes, Money/Want/Time verdict, plan checklist, links, map view |
+| Business | Dark, Business yellow, on the shared parts (no board yet) | entries with notes, Money/Want/Time verdict, plan checklist, links, map view |
 | Music · Library | the turntable: flat black, white, red | the crate is a record, a groove per song, the needle follows what's playing; MP3s play here (tags and cover read from the file, 100 MB max), Spotify songs and links open out; synced lyrics from LRCLIB (saved for offline) or pasted, the music video from a YouTube link, liner notes, moments, moods, crates; import MP3s, links, Spotify liked songs and playlists |
 | Music · Studio | dark recording session | your own songs (BPM, key, structure, hummed demos, lyrics), playlists, bounce to Spotify, stages mixer; demos also play on the turntable |
 | Life (the core orbit) | Glass CRT, white / amber / green phosphor | the Daily Log + Life Plan tracker as 22 teletext pages: Food, Workout, Money, Action (with the laptop helper's tracked sessions on P407); a prompt for pages and entries (`meal oats 520 32`, `weight 180`, `spent 42 on software`); Action reads script time, stages, titles and thumbnails from the YouTube room |
@@ -186,6 +186,13 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 - LOOK UP (AniList / TVmaze / TMDB) now also offers episode length, air dates, staff (director, music), and MAIN characters only
   or all. A movie found on TMDB goes to Movies; anything else to TV shows.
 - Days watched = episodes seen plus full rewatches, times the episode length (24 / 42 / 110 min when the lookup gave none).
+
+## Business room on the shared parts (S12 step 12.2; no Business board yet)
+
+- Same sections as before (the idea log, entry cards with the Money / Want / Time verdict, THIS WEEK, the map of links; one entry
+  with notes, verdict, plan, links, orbit / project bar, move, delete), redrawn dark in Business yellow on css/ui.css.
+- The header card holds the title and the ways out: ◂ STAR, MAP VIEW / CARDS VIEW, + NEW ENTRY; on an entry, ◂ ALL ENTRIES.
+- Delete asks with a second press instead of a browser confirm.
 
 ## Cutscenes (Section 5, S11)
 

@@ -6,7 +6,8 @@ import {
   addBlob, nextName, holdsNotes
 } from '../store.js';
 import { mountEditor } from '../editor.js';
-import { esc, $, fmtShort, pickFile, setNoteHash } from '../ui.js';
+import { esc, $, fmtShort, pickFile, setNoteHash, toast } from '../ui.js';
+import { setCard } from '../shell.js';
 
 const PILLARS = [['money', 'MONEY'], ['want', 'WANT'], ['time', 'TIME']];
 
@@ -27,21 +28,21 @@ const refOf = (n) => `BUS-${String(n.meta?.ref || 0).padStart(2, '0')}`;
 export async function render(root, { vault, noteId, part }) {
   root.innerHTML = `
   <div class="b-page">
-    <nav class="b-nav">
-      <a href="#/">← DRAWER</a>
-      <span class="offline-pill" style="align-items:center">OFFLINE · SAVING ON DEVICE</span>
-      <span style="display:flex;align-items:center;color:var(--muted)" id="b-crumb"></span>
-    </nav>
     <div id="b-view" style="display:contents"></div>
   </div>`;
   const view = $('#b-view', root);
-  const crumb = $('#b-crumb', root);
   let mode = 'grid';
   let ed = null;
   let current = null;
   let token = 0; // newest screen request wins
 
-  const bumpCrumb = (count) => { crumb.textContent = `VAULT ${vault.num} / ${vault.name.toUpperCase()} / ${count} ENTR${count === 1 ? 'Y' : 'IES'}`; };
+  // plan S12 step 12.2: the header card says where you are and holds the ways out (no Business board yet: the room keeps its sections)
+  const bumpCrumb = (count, entry = null) => setCard({
+    star: 'business', title: entry ? (entry.title || 'Untitled') : vault.name,
+    meta: entry ? `Business / ${refOf(entry)}` : `Business // ${count} entr${count === 1 ? 'y' : 'ies'} · saved on device`,
+    actions: entry ? '<button type="button" data-act="home">◂ ALL ENTRIES</button>'
+      : `<a class="dash" href="#/s/business">◂ STAR</a><button type="button" data-act="map" aria-pressed="${mode === 'map'}">${mode === 'map' ? 'CARDS VIEW' : 'MAP VIEW'}</button><button type="button" class="pri" data-act="new">+ NEW ENTRY</button>`,
+  });
 
   /* ---------- grid + map ---------- */
 
@@ -57,14 +58,10 @@ export async function render(root, { vault, noteId, part }) {
     view.innerHTML = `
     <header class="b-header">
       <div class="b-header-main">
-        <span style="font-size:11px;color:var(--muted)">REF: BUS-${new Date().getFullYear()}</span>
-        <h1>${esc(vault.name.toUpperCase())}</h1>
+        <span class="ui-k">REF: BUS-${new Date().getFullYear()}</span>
         <div class="b-rule"></div>
         <p class="b-tagline">IDEAS · PLANS · NUMBERS</p>
-        <div class="b-row">
-          <button class="b-btn" data-act="new">NEW ENTRY</button>
-          <button class="b-btn${mode === 'map' ? ' is-on' : ''}" data-act="map" aria-pressed="${mode === 'map'}">MAP VIEW</button>
-        </div>
+        <p class="ui-k">EACH ENTRY: NOTES, A MONEY / WANT / TIME VERDICT (2 OF 3 YES = GO), A PLAN AND LINKS. + NEW ENTRY AND MAP VIEW ARE UP TOP.</p>
       </div>
       <div class="b-header-side">
         <div class="b-barcode" aria-hidden="true"></div>
@@ -162,7 +159,7 @@ export async function render(root, { vault, noteId, part }) {
     const vaults = (await listVaults()).filter((v) => holdsNotes(v) && v.id !== vault.id);
     const count = (await listNotes(vault.id)).length;
     if (my !== token) return;
-    bumpCrumb(count);
+    bumpCrumb(count, n);
     n.meta = n.meta || {};
     current = n;
     setNoteHash(vault.id, n.id);
@@ -283,9 +280,8 @@ export async function render(root, { vault, noteId, part }) {
     patchMeta({ steps: st });
     renderPlan();
   });
-  root.addEventListener('click', async (e) => {
-    const t = e.target.closest('button');
-    if (!t) return;
+  root.addEventListener('click', (e) => { const t = e.target.closest('button'); if (t) handle(t, e); });
+  async function handle(t, e) {
     if (t.dataset.id) return openEntry(t.dataset.id);
     if (t.dataset.cmd) return ed?.exec(t.dataset.cmd);
     if (t.dataset.vote) {
@@ -322,16 +318,21 @@ export async function render(root, { vault, noteId, part }) {
         return ed.insertImage(b.id, b.name);
       }
       case 'del': {
-        if (!current || !confirm(`Delete "${current.title || 'Untitled'}"?`)) return;
+        if (!current) return;
+        if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'DELETE · SURE?'; return; }
         const id = current.id;
         await closeEntry();
-        await deleteNote(id);
+        await deleteNote(id); toast('Deleted.');
         return renderHome();
       }
       default:
     }
-  });
+  }
 
+  // the header card sits outside the room; its buttons work like the room's own
+  const shell = document.getElementById('ui-shell');
+  const onShell = (e) => { const b = e.target.closest('button[data-act]'); if (b) handle(b, e); };
+  shell?.addEventListener('click', onShell);
   const onNotes = (e) => { if (!current && mode === 'grid' && (!e.detail || e.detail.vaultId === vault.id)) renderHome(); };
   bus.addEventListener('notes', onNotes);
 
@@ -345,6 +346,7 @@ export async function render(root, { vault, noteId, part }) {
 
   return async () => {
     bus.removeEventListener('notes', onNotes);
+    shell?.removeEventListener('click', onShell);
     await closeEntry();
   };
 }
