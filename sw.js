@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v67';
+const VERSION = 'v68';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -28,6 +28,7 @@ const SHELL = [
   './css/unf.css',
   './css/sync.css',
   './css/stars.css',
+  './css/page.css',
   './css/goals.css',
   './css/tasks.css',
   './js/app.js',
@@ -42,6 +43,12 @@ const SHELL = [
   './js/stars/route.js',
   './js/stars/data.js',
   './js/stars/sky.js',
+  './js/stars/page.js',
+  './js/stars/page-actions.js',
+  './js/stars/cabinets.js',
+  './js/stars/planner.js',
+  './js/stars/stats.js',
+  './js/stars/yt-view.js',
   './js/stars/tasks.js',
   './js/goals.js',
   './js/goals-bar.js',
@@ -91,6 +98,7 @@ const SHELL = [
   './js/watch-model.js',
   './js/canvas-model.js',
   './js/views/youtube.js',
+  './js/views/video-side.js',
   './js/views/business.js',
   './js/views/music.js',
   './js/views/music-room.js',

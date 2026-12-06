@@ -13,6 +13,11 @@ import { getSync } from '../unf-sync.js';
 
 const POSITIONS = [6, 32, 58, 10, 36, 56, 76, 4, 44, 66, 20, 50];
 
+/** The star #/ opens: the last one you were inside (a star with a page of its own), else YouTube. */
+function lastStar() {
+  try { const id = localStorage.getItem('sky:last'); if (id && starById(id) && !starById(id).hidden && id !== 'life') return id; } catch { /* private mode */ }
+  return 'youtube';
+}
 const noteHref = (n) => `#/v/${encodeURIComponent(n.vaultId)}/${encodeURIComponent(n.id)}`;
 
 export async function render(root, ctx = {}) {
@@ -115,8 +120,8 @@ export async function render(root, ctx = {}) {
   });
 
   const hubOpts = {
-    start: ctx.star || (ctx.moon ? ctx.moon.star : null) || sessionStorage.getItem('sky:cur') || 'life',
-    mode: ctx.star ? 'system' : 'sky',
+    start: ctx.star || (ctx.moon ? ctx.moon.star : null) || lastStar(),
+    mode: ctx.moon ? 'sky' : 'system', // #/ opens the last star's own page; the sky is the cutscene between stars
     onSettled: () => document.body.classList.add('cab-ready'),
     onSearch: () => openSearch(),
     onQuickNote: () => quickNote(),
@@ -125,7 +130,7 @@ export async function render(root, ctx = {}) {
     onNewItem: (s, o) => openItemSheet(s, o),
     onNewOrbit: (s) => openOrbitSheet(s),
     onMode: (mode, id) => { // moving inside the sky: keep the address true without remounting
-      try { sessionStorage.setItem('sky:cur', id); } catch { /* private mode */ }
+      try { sessionStorage.setItem('sky:cur', id); if (mode === 'system') localStorage.setItem('sky:last', id); } catch { /* private mode */ }
       markOpened(`star:${id}`).catch(() => {});
       history.replaceState(history.state, '', mode === 'system' ? `#/s/${encodeURIComponent(id)}` : '#/');
     },
@@ -151,7 +156,7 @@ export async function render(root, ctx = {}) {
       $('#d-parent', root).innerHTML = `<option value="">Nothing (its own vault)</option>${data.vaults.filter((v) => holdsNotes(v) && !v.parent).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}`;
       const names = Object.fromEntries(data.vaults.map((v) => [v.id, v.name]));
       const shown = data.notes;
-      sky.update({ sky: data.sky, recent: shown.slice(0, 4).map((n) => ({ href: noteHref(n), vault: names[n.vaultId] || n.vaultId, title: n.title })) });
+      sky.update({ sky: data.sky, page: data.page, recent: shown.slice(0, 4).map((n) => ({ href: noteHref(n), vault: names[n.vaultId] || n.vaultId, title: n.title })) });
       return;
     }
     if (space && ctx.moon) { // one moon's cabinet
@@ -303,6 +308,7 @@ export async function render(root, ctx = {}) {
   const refresh = () => renderDrawer();
   bus.addEventListener('vaults', refresh);
   bus.addEventListener('notes', refresh);
+  bus.addEventListener('events', refresh);
   await renderDrawer();
 
   return () => {
@@ -312,6 +318,7 @@ export async function render(root, ctx = {}) {
     document.body.classList.remove('cab-ready');
     bus.removeEventListener('vaults', refresh);
     bus.removeEventListener('notes', refresh);
+    bus.removeEventListener('events', refresh);
     bus.removeEventListener('sync', onSyncChange);
     bus.removeEventListener('outbox', onSyncChange);
     window.removeEventListener('online', onSyncChange);

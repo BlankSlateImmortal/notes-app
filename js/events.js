@@ -36,7 +36,7 @@ const CHECK = {
     if (e.op === 'file') return !isStr(e.ref, 80) || !e.ref || !isStr(e.to, 60) || !e.to ? 'ref' : null;
     return 'op';
   },
-  stat: (e) => (!isStr(e.video, 120) || !e.video ? 'video' : !isStr(e.metric, 40) || !e.metric ? 'metric' : !Number.isFinite(e.value) ? 'value' : null),
+  stat: (e) => (!isStr(e.video, 120) || !e.video ? 'video' : !isStr(e.metric, 40) || !e.metric ? 'metric' : !Number.isFinite(e.value) ? 'value' : e.week !== undefined && !DAY_RE.test(e.week) ? 'week' : null),
 };
 
 /** Error word for a bad event, or null. */

@@ -2,6 +2,7 @@
 import { listVaults, allNotes, getSetting, setSetting, openedTimes, pendingCount, bus } from '../store.js';
 import { buildSky } from './model.js';
 import { isOpen as liesOpen } from '../cabinet/lies.js';
+import { allEvents } from '../event-store.js';
 
 /** Newest entry per Life channel (device settings, js/life/data.js), so Life's moons glow like the rest. */
 async function lifeActivity(noteTimes) {
@@ -29,7 +30,8 @@ export async function loadSky() {
   notes.forEach((n) => { noteTimes[n.vaultId] = Math.max(noteTimes[n.vaultId] || 0, n.updatedAt || 0); });
   const showHidden = liesOpen();
   const sky = buildSky({ vaults, notes, openedAt, showHidden, customOrbits: custom, lifeLast: await lifeActivity(noteTimes) });
-  return { sky, vaults, notes, pending };
+  const page = { notes, events: await allEvents().catch(() => []), stored: await getSetting('stars:cabinets', null), custom };
+  return { sky, vaults, notes, pending, page };
 }
 
 export function watchSky(cb) {

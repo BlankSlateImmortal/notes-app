@@ -14,10 +14,13 @@ import { esc, $, fmtShort, fmtDuration, pickFile, openViewer, toast, setNoteHash
 import { CONCEPTS, CHANNELS, CHARACTERS, dayStr } from '../life/defs.js';
 import { mountCanvas } from './canvas.js';
 import { framesProgress } from '../canvas-model.js';
+import { sideData, sideHtml, wireSide } from './video-side.js';
+import { fileItem } from '../stars/page-actions.js';
+import { fmtDay } from '../stars/planner.js';
 
 const STAGES = [
   { id: 'idea', label: 'IDEA' }, { id: 'script', label: 'SCRIPT' }, { id: 'film', label: 'FILM' },
-  { id: 'edit', label: 'EDIT' }, { id: 'posted', label: 'POSTED' }, { id: 'scrapped', label: 'SCRAPPED' },
+  { id: 'edit', label: 'EDIT' }, { id: 'ready', label: 'READY' }, { id: 'scheduled', label: 'SCHEDULED' }, { id: 'posted', label: 'LIVE' }, { id: 'scrapped', label: 'SCRAPPED' },
 ];
 const TAGS = [['concept', 'Concept', CONCEPTS], ['channel', 'Channel', CHANNELS], ['characters', 'Characters', CHARACTERS]];
 const IDLE = 5 * 60000; // typing gaps longer than this end a stretch of script time
@@ -53,7 +56,7 @@ export async function render(root, { vault, noteId, part }) {
   root.innerHTML = `
   <div class="yt-page">
     <nav class="yt-nav">
-      <a href="#/" class="yt-back">← ORBITS</a>
+      <a href="#/" class="yt-back">← STAR</a>
       <b class="yt-word">${esc(vault.name.toUpperCase())}</b><span class="yt-pill">vault ${esc(vault.num)}</span><span class="yt-pill yt-offline offline-pill">offline · saving on device</span>
       <span class="yt-nav-r"><button class="yt-btn yt-btn--light" data-act="jot">+ Jot an idea</button><button class="yt-btn" data-act="new">+ New video</button></span>
     </nav>
@@ -61,6 +64,7 @@ export async function render(root, { vault, noteId, part }) {
     <main class="yt-main">
       <div id="yt-note" class="yt-notewrap"></div>
       <aside class="yt-aside">
+        <div class="yt-card" id="yt-side"></div>
         <div class="yt-pair"><div class="yt-card" id="yt-count"></div><div class="yt-card" id="yt-progress"></div></div>
         <section class="yt-win yt-loose" aria-label="Loose ideas">
           <div class="yt-bar"><span class="yt-lbl" id="yt-loose-label">LOOSE IDEAS · NO STAGE NEEDED</span><span class="yt-lines" aria-hidden="true"></span></div>
@@ -152,6 +156,34 @@ export async function render(root, { vault, noteId, part }) {
     $('#yt-date', root).addEventListener('change', async (e) => { await setSetting(`${vault.id}.nextUpload`, e.target.value); renderCountdown(); });
   }
 
+  /* ---------- the side panel (plan S5.1, S6.1) ---------- */
+  const sideEl = $('#yt-side', root);
+  const counts = { frames: '–', recs: 0, thumbs: 0 };
+  let sideSeq = 0, sideMsg = '';
+  async function renderSide() {
+    const seq = ++sideSeq;
+    if (!current || isLoose(current)) { sideEl.innerHTML = '<span class="yt-card-label">THIS VIDEO · WHERE IT STANDS</span><p class="yt-muted">Open a video to see where it stands.</p>'; return; }
+    const note = current;
+    const d = await sideData(note, vault);
+    if (seq !== sideSeq || current !== note || !root.contains(sideEl)) return;
+    sideEl.innerHTML = sideHtml(note, d, counts) + (sideMsg ? `<p class="yt-planline">${esc(sideMsg)}</p>` : '');
+    sideEl._d = d;
+  }
+  wireSide(sideEl, { get cab() { return sideEl._d?.cab; }, get links() { return sideEl._d?.links || []; }, get item() { return sideEl._d?.item; } }, {
+    patch: (m) => { if (!current || !ed) return; const meta = { ...current.meta }; Object.entries(m).forEach(([k, v]) => { if (v === undefined) delete meta[k]; else meta[k] = v; }); ed.patch({ meta }); ed.flush().then(() => { renderSide(); renderPipe(); }); },
+    file: async (cab) => { try { await fileItem('youtube', current.id, cab); const fresh = await getNote(current.id); if (fresh) current.meta = { ...fresh.meta }; sideMsg = ''; renderSide(); return ''; } catch (e) { return e.message; } },
+    say: (msg) => { sideMsg = msg; renderSide(); },
+  });
+
+  root.addEventListener('dragover', (e) => { if (e.target.closest('#yt-thumbcard') && [...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); e.target.closest('#yt-thumbcard').classList.add('is-drop'); } });
+  root.addEventListener('dragleave', (e) => e.target.closest?.('#yt-thumbcard')?.classList.remove('is-drop'));
+  root.addEventListener('drop', (e) => { // a thumbnail made elsewhere (Pixlr) dropped on the card becomes a new version
+    const card = e.target.closest('#yt-thumbcard'); if (!card) return;
+    e.preventDefault(); card.classList.remove('is-drop');
+    const f = [...(e.dataTransfer?.files || [])].find((x) => x.type.startsWith('image/'));
+    if (f) addImage(true, f);
+  });
+
   function renderProgress() {
     if (!current) { progEl.innerHTML = '<span class="yt-card-label">PROGRESS · THIS VIDEO</span><p class="yt-muted">Open a video to track it.</p>'; return; }
     const p = current.meta?.progress || {};
@@ -173,6 +205,7 @@ export async function render(root, { vault, noteId, part }) {
   });
 
   function renderBlank() {
+    renderSide();
     noteEl.innerHTML = `<div class="yt-win yt-note yt-blank"><h2>No video open</h2><p class="yt-muted">Pick one from the strip or the list, or start a new one.</p><button class="yt-btn" data-act="new">+ New video</button></div>`;
     renderProgress();
   }
@@ -218,7 +251,7 @@ export async function render(root, { vault, noteId, part }) {
           </div>
         </div>
         <div class="yt-media">
-          <div class="yt-mcard"><span class="yt-card-label" id="yt-thumbs-label">THUMBNAILS</span><div class="yt-thumbs" id="yt-thumbs"></div></div>
+          <div class="yt-mcard" id="yt-thumbcard"><span class="yt-card-label" id="yt-thumbs-label">THUMBNAILS</span><div class="yt-thumbs" id="yt-thumbs"></div><p class="yt-muted yt-pix"><a href="https://pixlr.com/e/" target="_blank" rel="noopener">OPEN PIXLR ↗</a> · make it there, export, then drop the file here</p></div>
           <div class="yt-mcard"><span class="yt-card-label" id="yt-recs-label">RECORDINGS</span><div id="yt-recs"></div></div>
         </div>
         <section class="yt-mcard yt-cvcard" id="yt-cvcard" aria-label="Canvas">
@@ -261,6 +294,7 @@ export async function render(root, { vault, noteId, part }) {
     renderBeats();
     renderMedia();
     renderProgress();
+    renderSide();
     renderPipe();
     await renderCanvasPart();
     focusPart();
@@ -270,6 +304,8 @@ export async function render(root, { vault, noteId, part }) {
   let cvh = null; // the mounted canvas
   const paintFrames = (p) => {
     const el = $('#yt-cvprog', noteEl), bar = $('#yt-cvbar', noteEl);
+    counts.frames = p.total ? `${p.cut} / ${p.total}` : '–';
+    const sf = $('[data-side="frames"]', root); if (sf) sf.textContent = counts.frames;
     if (el) el.textContent = p.total ? `${p.cut} OF ${p.total} FRAMES IN CUT · ${p.shot} SHOT · ${p.drawn} DRAWN · ${p.secs} S` : 'NO FRAMES YET: ADD A FRAME TO THE CANVAS';
     if (bar) bar.style.width = `${p.pct}%`;
   };
@@ -313,7 +349,8 @@ export async function render(root, { vault, noteId, part }) {
     if (!current || !ed) return;
     const log = Array.isArray(current.meta.log) ? current.meta.log : [];
     if (stageOf(current) === s && log.length) return;
-    ed.patch({ meta: { ...current.meta, stage: s, log: [...log, { s, at: Date.now() }] } });
+    const extra = s === 'posted' ? { postedAt: fmtDay(new Date()) } : {};
+    ed.patch({ meta: { ...current.meta, ...extra, stage: s, log: [...log, { s, at: Date.now() }] } });
     $('#yt-head-label', noteEl).textContent = `IN ${STAGES.find((x) => x.id === s).label} · EDITED ${fmtShort(Date.now())}`;
     const steps = $('.yt-steps', noteEl);
     if (steps) steps.outerHTML = stepper(current);
@@ -355,11 +392,13 @@ export async function render(root, { vault, noteId, part }) {
     if (current?.id !== id) return;
     const images = blobs.filter((b) => b.kind === 'image');
     const audios = blobs.filter((b) => b.kind === 'audio');
+    counts.recs = audios.length;
 
     // thumbnail versions: every image added as a thumbnail (meta.thumbs), oldest first; one is live (meta.thumb)
     const thumbIds = (current.meta.thumbs || []).map((t) => t.id).filter((tid) => images.some((b) => b.id === tid));
     if (current.meta.thumb && !thumbIds.includes(current.meta.thumb) && images.some((b) => b.id === current.meta.thumb)) thumbIds.push(current.meta.thumb);
     const live = current.meta.thumb && thumbIds.includes(current.meta.thumb) ? current.meta.thumb : thumbIds[thumbIds.length - 1];
+    counts.thumbs = thumbIds.length; renderSide();
     $('#yt-thumbs-label', noteEl).textContent = `THUMBNAILS · ${thumbIds.length} VERSION${thumbIds.length === 1 ? '' : 'S'}`;
     const tEl = $('#yt-thumbs', noteEl);
     tEl.innerHTML = thumbIds.map((tid, i) => `<button class="yt-th${tid === live ? ' is-live' : ''}" data-thumb="${tid}" aria-label="Thumbnail version ${i + 1}${tid === live ? ' (live)' : ''}"><img alt=""><em>v${i + 1}${tid === live ? ' · NOW' : ''}</em></button>`).join('')
@@ -381,10 +420,10 @@ export async function render(root, { vault, noteId, part }) {
     $('#yt-chips', noteEl).innerHTML = blobs.map((b) => `<button class="yt-chip yt-chip--file" data-blob="${b.id}">${esc(b.name)}${b.kind === 'audio' ? ` · ${fmtDuration(b.duration)}` : ''}</button>`).join('');
   }
 
-  async function addImage(asThumb) {
+  async function addImage(asThumb, dropped) {
     if (!current) return;
     const id = current.id;
-    const f = await pickFile('image/*');
+    const f = dropped || await pickFile('image/*');
     if (!f || current?.id !== id) return;
     const b = await addBlob(id, f, { kind: 'image', name: await nextName(id, 'image') });
     if (asThumb) ed.patch({ meta: { ...current.meta, thumb: b.id, thumbs: [...(current.meta.thumbs || []), { id: b.id, at: Date.now() }] } });

@@ -76,6 +76,7 @@ async function waitFor(expr, ms = 5000) {
 }
 // The sky (stars plan): #/ is settled once no warp is under way.
 const sk = `document.querySelector('.sk').__sk`;
+const toSky = async () => { await waitFor(`!!document.querySelector('[data-act="sky"]')`, 6000); await evalJs(`document.querySelector('[data-act="sky"]').click()`); await wait(500); }; // #/ opens the last star's page; SKY is the way out to the sky
 const settle = () => waitFor(`!!document.querySelector('.sk') && !!document.querySelector('.sk').__sk && !document.querySelector('.sk').__sk.warping`, 9000);
 
 // ---- tiny test harness ----
@@ -466,7 +467,7 @@ scenario('watch list: TV shows and Movies score, sort and track titles', async (
 
 scenario('school: hidden; 5 taps on the sky caption, a code, a flight to it, its room, hidden again once you leave', async () => {
   await fresh();
-  await settle();
+  await settle(); await toSky();
   check('School is not on the sky', await evalJs(`![...document.querySelectorAll('.sk-star')].some((b) => b.dataset.id === 'school')`));
   const type = (v) => evalJs(`(()=>{ const i=document.querySelector('.lies-in'); i.value=${JSON.stringify(v)}; i.form.requestSubmit(); })()`);
   await evalJs(`(async()=>{ const b=document.querySelector('.sk-brand'); for (let i=0;i<5;i++){ b.click(); await new Promise(r=>setTimeout(r,80)); } })()`); await wait(500);
@@ -538,6 +539,8 @@ scenario('goals: the bar adds, ticks and drops today\'s goals, and keeps them af
 scenario('phone: the tools are icons with a more menu', async () => {
   await fresh('', { width: 390, height: 844 });
   await waitFor(`!!document.querySelector('.sk') && !!document.querySelector('.sk-tools')`, 6000);
+  check('a star\'s own page keeps the tools on a phone', await evalJs(`[...document.querySelectorAll('.sk-tools > .sk-btn')].filter((b)=>b.getBoundingClientRect().width>0).length >= 4`));
+  await toSky();
   check('on the sky the tools are icon-only squares with a ⋯ for the rest', await evalJs(`(()=>{ const vis=[...document.querySelectorAll('.sk-tools > .sk-btn')].filter((b)=>b.getBoundingClientRect().width>0); return vis.length === 5 && vis.every((b)=>b.getBoundingClientRect().width <= 60); })()`));
   await evalJs(`document.querySelector('[data-act=more]').click()`); await wait(200);
   check('⋯ shows ORBIT and SOUND', await evalJs(`[...document.querySelectorAll('.sk-sec')].filter((b)=>b.getBoundingClientRect().width>0).length === 2`));
@@ -548,13 +551,18 @@ scenario('phone: the tools are icons with a more menu', async () => {
 scenario('sky: stars, warp, a star\'s system, items and their cabinets', async () => {
   await fresh();
   check('the sky mounts and settles', await settle());
+  check('#/ opens a star\'s own page: YouTube, three cabinets', await waitFor(`document.querySelectorAll('.pg-cab').length === 3 && document.querySelector('.pg-s.on')?.textContent === 'YOUTUBE'`, 6000), await evalJs(`document.querySelector('.sk').className`));
+  await toSky();
   check('five stars, School not among them', await evalJs(`[...document.querySelectorAll('.sk-star')].map((b) => b.dataset.id).sort().join()`) === 'business,hobbies,life,writing,youtube');
-  await evalJs(`${sk}.fire('youtube')`);
+  await evalJs(`${sk}.fire('writing')`);
   check('a warp starts', await waitFor(`${sk}.warping`, 1500));
   await wait(900);
-  check('a second press skips it and lands in the star\'s system', await evalJs(`(${sk}.skip(), true)`) && await waitFor(`${sk}.mode === 'system' && ${sk}.cur === 'youtube'`, 4000), await evalJs(`${sk}.mode + ' ' + ${sk}.cur`));
-  check('each orbit ring has its name scrolling round it', await waitFor(`[...document.querySelectorAll('.ss-tp')].length === 3 && [...document.querySelectorAll('.ss-tp')].every((t) => /YOUTUBE/.test(t.textContent))`, 3000));
-  check('the system lists YouTube\'s orbits', await evalJs(`/SCRIBBLES/i.test(document.querySelector('.sk').textContent) && /ANOVELTY/i.test(document.querySelector('.sk').textContent)`));
+  check('a second press skips it and lands in the star\'s system', await evalJs(`(${sk}.skip(), true)`) && await waitFor(`${sk}.mode === 'system' && ${sk}.cur === 'writing'`, 4000), await evalJs(`${sk}.mode + ' ' + ${sk}.cur`));
+  check('Writing lands on its own page with its cabinets', await waitFor(`document.querySelector('.pg-s.on')?.textContent === 'WRITING' && [...document.querySelectorAll('.pg-nm')].map((n) => n.textContent).join() .includes('STORIES')`, 4000));
+  await evalJs(`document.querySelector('[data-fly="youtube"]').click()`);
+  check('the star switcher flies to YouTube', await waitFor(`${sk}.warping`, 2000));
+  await evalJs(`${sk}.skip()`);
+  check('YouTube\'s page lists its cabinets', await waitFor(`${sk}.mode === 'system' && ${sk}.cur === 'youtube' && /SCRIBBLES/.test(document.querySelector('.pg-scene').textContent) && /ANOVELTY/.test(document.querySelector('.pg-scene').textContent)`, 4000));
   const id = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const n = await s.createNote('youtube', { title: 'The door gag', meta: { stage: 'script', channel: 'Scribbles' } }); return n.id; })()`);
   await evalJs(`location.hash = '#/m/youtube/${id}'`);
   check('a video\'s moon opens a cabinet of four folders', await waitFor(`document.querySelectorAll('.la-fold').length === 4`, 6000), await evalJs(`document.querySelectorAll('.la-fold').length`));
@@ -573,6 +581,69 @@ scenario('sky: stars, warp, a star\'s system, items and their cabinets', async (
   await wait(500);
   check('leaving it for the sky keeps the sky visible (no black screen)', await evalJs(`${sk}.mode === 'sky' && getComputedStyle(document.querySelector('.sk')).opacity === '1'`), await evalJs(`getComputedStyle(document.querySelector('.sk')).opacity`));
   noErrors('sky');
+});
+
+scenario('youtube star: cabinets as rings, a plate, four slots, unfiled, the shelf, this week, the weekly numbers', async () => {
+  await fresh('#/s/youtube');
+  check('the star page draws three cabinets and the star switcher', await waitFor(`document.querySelectorAll('.pg-cab').length === 3 && document.querySelectorAll('.pg-s').length === 6`, 8000));
+  const day = (n) => `(()=>{ const x = new Date(Date.now() + (${n}) * 864e5); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })()`;
+  const ids = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const out = {};
+    const w = (n) => Array.from({ length: n }, () => 'word').join(' ');
+    for (const [k, t, meta, text] of [['a', 'Door gag', { channel: 'Scribbles', stage: 'script' }, w(500)], ['b', 'Chair bit', { channel: 'Scribbles', stage: 'idea' }, ''], ['c', 'Horror shorts', { channel: 'Scribbles', stage: 'edit' }, w(900)], ['d', 'Hallway', { channel: 'Scribbles', stage: 'idea' }, ''], ['p', 'Old one', { channel: 'Scribbles', stage: 'posted' }, w(300)], ['z', 'Loose thing', { cab: '' }, '']]) out[k] = (await s.createNote('youtube', { title: t, text, meta })).id;
+    return out; })()`);
+  check('Scribbles shows four of four slots', await waitFor(`/4\\/4/.test(document.querySelector('.pg-cab[data-cab="Scribbles"]').textContent)`, 5000), await evalJs(`document.querySelector('.pg-cab[data-cab="Scribbles"]')?.textContent`));
+  await evalJs(`document.querySelector('.pg-cab[data-cab="Scribbles"]').click()`);
+  check('the plate lists what is inside and says FULL (no new-title box)', await waitFor(`document.querySelectorAll('.pg-plate .pg-row').length === 4 && /FULL/.test(document.querySelector('.pg-plate').textContent) && document.querySelector('.pg-new').hidden`, 4000));
+  check('the posted video is shelved, not in the ring', await evalJs(`!/Old one/.test(document.querySelector('.pg-plate .pg-list').textContent)`));
+  check('four stage circles show', await evalJs(`document.querySelectorAll('.pg-plate .pg-circles .pg-c').length === 4`));
+  check('Unfiled holds the loose one', await evalJs(`/1/.test(document.querySelector('.pg-unf').textContent)`));
+  // circles: clicking one saves it on the video, and four done moves it to READY
+  await evalJs(`document.querySelector('.pg-row[data-row="${ids.b}"]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))`);
+  await evalJs(`document.querySelectorAll('.pg-plate .pg-c')[2].click()`); await wait(700);
+  const st = await evalJs(`(async()=>{ const s = await import('/js/store.js'); return (await s.getNote('${ids.b}')).meta.st; })()`);
+  check('a circle click is saved on the video', !!st && st.c === 1, JSON.stringify(st));
+  // a new cabinet
+  await evalJs(`document.querySelector('[data-act="newcab"]').click()`);
+  check('+ CABINET asks for a name in a small box', await waitFor(`!!document.querySelector('.pg-ask input')`, 2000));
+  await evalJs(`(()=>{ const i = document.querySelector('.pg-ask input'); i.value = 'Reviews'; i.form.requestSubmit(); })()`);
+  check('the new cabinet appears and is picked', await waitFor(`document.querySelectorAll('.pg-cab').length === 4 && document.querySelector('.pg-cab.on')?.dataset.cab === 'Reviews'`, 4000));
+  check('it is empty with room for a video', await evalJs(`document.querySelector('.pg-new') && !document.querySelector('.pg-new').hidden`));
+  await evalJs(`document.querySelector('[data-act="newcab"]').click()`);
+  await evalJs(`(()=>{ const i = document.querySelector('.pg-ask input'); i.value = 'scribbles'; i.form.requestSubmit(); })()`);
+  check('a name already used is refused in plain words', await waitFor(`/already a cabinet/.test(document.querySelector('.pg-plate').textContent)`, 3000), await evalJs(`document.querySelector('.pg-plate').textContent.slice(0, 120)`));
+  // move one into Reviews, then delete Reviews: it goes to Unfiled and nothing is lost
+  await evalJs(`document.querySelector('.pg-cab[data-cab="Scribbles"]').click()`);
+  await waitFor(`document.querySelectorAll('.pg-plate .pg-row').length === 4`, 3000);
+  await evalJs(`(()=>{ const s = document.querySelector('[data-mv="${ids.d}"]'); s.value = 'Reviews'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  check('MOVE files a video into another cabinet', await waitFor(`document.querySelectorAll('.pg-plate .pg-row').length === 3 && !document.querySelector('.pg-new').hidden`, 4000));
+  await evalJs(`document.querySelector('.pg-cab[data-cab="Reviews"]').click()`); await wait(300);
+  await evalJs(`document.querySelector('[data-act="delete"]').click()`);
+  check('DELETE asks once more first', await evalJs(`/SURE/.test(document.querySelector('[data-act="delete"]').textContent)`));
+  await evalJs(`document.querySelector('[data-act="delete"]').click()`);
+  check('deleting a cabinet sends its videos to Unfiled', await waitFor(`document.querySelectorAll('.pg-cab').length === 3 && /2/.test(document.querySelector('.pg-unf').textContent)`, 4000), await evalJs(`document.querySelector('.pg-unf').textContent`));
+  // the shelf and the weekly numbers
+  await evalJs(`document.querySelector('[data-act="shelf"]').click()`);
+  check('the centre star opens the shelf with the posted video', await waitFor(`/THE SHELF/.test(document.querySelector('.pg-plate').textContent) && /Old one/.test(document.querySelector('.pg-plate').textContent)`, 3000));
+  check('the shelf shows monetisation progress for Anovelty', await evalJs(`/ANOVELTY/.test(document.querySelector('.pg-plate').textContent) && /WATCH HOURS/.test(document.querySelector('.pg-plate').textContent)`));
+  await evalJs(`[...document.querySelectorAll('.pg-b')].find((b) => /NUMBERS/.test(b.textContent)).click()`);
+  check('the numbers form lists the posted video and the channels', await waitFor(`document.querySelectorAll('.pg-stats fieldset').length >= 2 && /Old one/.test(document.querySelector('.pg-stats').textContent)`, 3000));
+  await evalJs(`(()=>{ const f = document.querySelector('.pg-stats'); f.querySelector('input[name="0|views"]').value = '1234'; f.requestSubmit(); })()`);
+  check('saving puts the numbers on the shelf row', await waitFor(`/1\\.2K VIEWS/.test(document.querySelector('.pg-plate').textContent)`, 4000), await evalJs(`document.querySelector('.pg-plate').textContent.slice(0, 200)`));
+  const ev = await evalJs(`import('/js/event-store.js').then(async (m) => (await m.allEvents()).filter((e) => e.kind === 'stat').length)`);
+  check('each number is one stat event', ev === 1, String(ev));
+  // the planner: a post date puts the video on this week's board
+  await evalJs(`(async()=>{ const s = await import('/js/store.js'); const n = await s.getNote('${ids.a}'); n.meta = { ...n.meta, postDate: ${day(2)} }; await s.saveNote(n); })()`);
+  check('a video with a post date shows on the week board', await waitFor(`[...document.querySelectorAll('.pg-week .pg-it')].some((b) => /Door gag/.test(b.textContent))`, 4000));
+  check('Sunday is a rest day on the board', await evalJs(`!!document.querySelector('.pg-day.rest')`));
+  // opening a video from the plate goes to its cabinet
+  await evalJs(`document.querySelector('.pg-cab[data-cab="Scribbles"]').click()`); await wait(300);
+  await evalJs(`document.querySelector('[data-open="${ids.a}"]').click()`);
+  check('a row opens that video\'s cabinet', await waitFor(`location.hash === '#/m/youtube/${ids.a}'`, 4000), await evalJs('location.hash'));
+  await evalJs(`location.hash = '#/v/youtube/${ids.a}'`);
+  check('the video room shows the side panel with cabinet, format and post date', await waitFor(`!!document.querySelector('[data-side-cab]') && !!document.querySelector('[data-side-post]') && !!document.querySelector('[data-side-fmt]')`, 6000));
+  check('the plan is worked back from the post date', await evalJs(`/SEND \\d\\d\\/\\d\\d/.test(document.querySelector('#yt-side').textContent)`));
+  check('the strip has the new stages', await evalJs(`['READY', 'SCHEDULED', 'LIVE'].every((t) => [...document.querySelectorAll('.yt-stg-h span:first-child')].some((s) => s.textContent === t))`));
+  noErrors('youtube star');
 });
 
 scenario('rooms: every room still renders on its own', async () => {
@@ -641,6 +712,9 @@ scenario('phone: tabs, a task, a side quest from a template, the timer, a note',
   check('a typed note lands in the inbox', await waitFor(`document.querySelector('.p-q b')?.textContent.startsWith('a line about the lighthouse')`, 4000));
   await evalJs(`location.hash = '#stats'`);
   check('the Stats tab shows today', await waitFor(`document.querySelector('.ptc-t')?.textContent === 'STATS' && document.body.textContent.includes('BLENDER')`, 4000));
+  check('the Stats tab has the weekly numbers form with the channels', await waitFor(`!!document.querySelector('[data-week]') && /Anovelty/.test(document.querySelector('[data-week]').textContent)`, 4000));
+  await evalJs(`(() => { const d = document.querySelector('.p-num'); d.open = true; d.querySelector('input').value = '2500'; document.querySelector('[data-save-nums]').click(); })()`); await wait(600);
+  check('saving the weekly numbers writes a stat event', await evalJs(`import('/js/event-store.js').then(async (m) => (await m.allEvents()).some((e) => e.kind === 'stat' && e.value === 2500))`));
   noErrors('phone');
 });
 

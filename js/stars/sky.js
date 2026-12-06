@@ -11,6 +11,9 @@ import { agoLabel, glowOf, daysSince } from '../cabinet/orbit.js';
 import { bridge } from '../cabinet/gsap.js';
 import { route, at, flightEase, bankOf, LAYOUT, WORLD, PHASE } from './route.js';
 import { onTaps, prompt as liesPrompt } from '../cabinet/lies.js';
+import { mountPage } from './page.js';
+import { youtubeView, simpleView } from './yt-view.js';
+import { fmtDay } from './planner.js';
 
 export const WARP_MS = 3400;
 const up = (s) => String(s || '').toUpperCase();
@@ -93,6 +96,10 @@ export async function mountSky(el, opts = {}) {
   let cur = opts.start && LAYOUT[opts.start] ? opts.start : 'life';
   let mode = opts.mode === 'system' ? 'system' : 'sky';
   let sel = { o: 0, m: 0 }; // the picked orbit / moon in a system
+  let pageData = null; // notes, events and saved cabinets for a star's own page (js/stars/page.js)
+  let pg = null; // the mounted star page
+  const pgMemo = {}; // per star: the cabinet and panel you were on, kept across redraws
+  const isPage = () => E.sys.classList.contains('is-page');
   let warp = null; // the flight in progress
   let raf = 0;
   let size = { w: 1, h: 1 };
@@ -114,7 +121,7 @@ export async function mountSky(el, opts = {}) {
     E.far.style.setProperty('--fy2', `${(-y * 0.55).toFixed(1)}px`);
     paintEdges();
   }
-  const measure = () => { size = { w: E.root.clientWidth || 1000, h: E.root.clientHeight || 700 }; if (!warp && mode === 'sky') { const d = defOf(cur); if (d) setCam(d.cx, d.cy, 1); } if (mode === 'system') layoutSystem(); };
+  const measure = () => { size = { w: E.root.clientWidth || 1000, h: E.root.clientHeight || 700 }; if (!warp && mode === 'sky') { const d = defOf(cur); if (d) setCam(d.cx, d.cy, 1); } if (mode === 'system' && !isPage()) layoutSystem(); };
   const ro = new ResizeObserver(measure);
   ro.observe(E.root);
 
@@ -307,14 +314,46 @@ export async function mountSky(el, opts = {}) {
     opts.onMode?.('system', id);
   }
   function leave() { // back out to the sky, resting on this star
-    mode = 'sky'; E.sys.hidden = true; E.sys.innerHTML = ''; cancelAnimationFrame(sysRaf);
+    mode = 'sky'; pg?.destroy(); pg = null; E.sys.classList.remove('is-page'); E.root.classList.remove('is-page'); E.sys.hidden = true; E.sys.innerHTML = ''; cancelAnimationFrame(sysRaf);
     E.root.classList.add('is-in'); // the sky is only visible with is-in / is-system / is-warp; a star opened by route never had is-in, so leaving it went black
     E.root.classList.remove('is-system');
     buildWorld(); const d = defOf(cur); setCam(d.cx, d.cy, 1);
     opts.onMode?.('sky', cur);
   }
+  function ask(title, initial = '') { // a small name box (window.prompt is blocked in some browsers and freezes tests)
+    return new Promise((resolve) => {
+      const box = document.createElement('form');
+      box.className = 'pg-ask';
+      box.innerHTML = `<label><span class="sk-k">${esc(up(title))}</span><input maxlength="40" value="${esc(initial)}" autocomplete="off"></label><button class="sk-btn main" type="submit">OK</button><button class="sk-btn" type="button" data-x>CANCEL</button>`;
+      const done = (v) => { box.remove(); resolve(v); };
+      box.addEventListener('submit', (e) => { e.preventDefault(); done(box.querySelector('input').value.trim()); });
+      box.querySelector('[data-x]').addEventListener('click', () => done(''));
+      box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(''); } });
+      E.root.appendChild(box); box.querySelector('input').focus(); // on the sky root, so a redraw of the page does not wipe it
+    });
+  }
+  function buildPage(s) { // a star made of cabinets draws its own page instead of orbits and moons
+    const d = pageData, today = fmtDay(new Date());
+    if (!d) return false;
+    const input = { notes: d.notes, events: d.events, stored: d.stored, customOrbits: d.custom[s.id] || [], today, thumbsOf: (n) => (n.meta?.thumbs || []).length };
+    const view = s.id === 'youtube' ? youtubeView(input) : simpleView(s.id, input);
+    pg?.destroy();
+    E.sys.hidden = false; E.sys.classList.add('is-page'); E.root.classList.add('is-page'); E.sys.style.setProperty('--sc', (CARD[s.id] || CARD.life)[0]);
+    pg = mountPage(E.sys, {
+      star: s, view, today, starsList: defs.map((x) => ({ id: x.id, name: x.name })), sel: pgMemo[s.id]?.sel, mode: pgMemo[s.id]?.mode, msg: pgMemo[s.id]?.msg,
+      handlers: {
+        fly: (id) => fire(id, true), sky: () => leave(), ask,
+        open: (href) => { sound.whoosh?.(); bridge('#ffffff', { hold: 60 }); setTimeout(() => { location.hash = href; }, 120); },
+        remember: (m) => { pgMemo[s.id] = m; },
+      },
+    });
+    pgMemo[s.id] = { sel: pg.sel, mode: pg.mode, msg: pg.msg };
+    return true;
+  }
   function buildSystem() {
     const s = skyOf(cur); if (!s) return;
+    if (s.tag && pageData) { cancelAnimationFrame(sysRaf); if (buildPage(s)) return; }
+    pg?.destroy(); pg = null; E.sys.classList.remove('is-page'); E.root.classList.remove('is-page');
     const color = (CARD[s.id] || CARD.life)[0];
     E.sys.hidden = false;
     E.sys.style.setProperty('--sc', color);
@@ -404,6 +443,7 @@ export async function mountSky(el, opts = {}) {
     sysRaf = requestAnimationFrame(sysTick);
   }
   function pickMoon(oi, mi, quiet) {
+    if (isPage()) return;
     const s = skyOf(cur); const o = s?.orbits[oi]; if (!o) return;
     sel = { o: oi, m: Math.min(mi, Math.max(0, o.moons.length - 1)) };
     if (!quiet) sound.tick?.();
@@ -421,6 +461,7 @@ export async function mountSky(el, opts = {}) {
     btn.textContent = !m ? '+ NEW ITEM HERE' : o.kind === 'cabinet' ? '✦ OPEN CABINET' : '✦ OPEN';
   }
   function openSel() {
+    if (isPage()) return;
     const s = skyOf(cur); const o = s?.orbits[sel.o]; if (!o) return;
     const m = o.moons[sel.m];
     if (!m) { opts.onNewItem?.(s.id, o.id); return; }
@@ -460,7 +501,7 @@ export async function mountSky(el, opts = {}) {
     if (!alive || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('.d-page.is-searching, .ig')) return;
     if (e.key === 'Escape') { if (warp) skip(); else if (mode === 'system') leave(); return; }
-    if (mode === 'system' && !warp) {
+    if (mode === 'system' && !warp && !isPage()) {
       const s = skyOf(cur); const o = s?.orbits[sel.o];
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); pickMoon(clamp(sel.o + (e.key === 'ArrowDown' ? 1 : -1), 0, s.orbits.length - 1), 0); }
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && o?.moons.length) { e.preventDefault(); pickMoon(sel.o, (sel.m + (e.key === 'ArrowRight' ? 1 : -1) + o.moons.length) % o.moons.length); }
@@ -490,6 +531,7 @@ export async function mountSky(el, opts = {}) {
     update(data) {
       if (!alive) return;
       sky = data.sky;
+      if (data.page) pageData = data.page;
       buildWorld();
       paintRecent(data.recent);
       if (first) E.root.classList.add('is-in');

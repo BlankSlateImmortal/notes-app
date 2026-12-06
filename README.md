@@ -69,6 +69,34 @@ charge, flight, landing (a second press or Escape skips it). Inside a star, pick
 OPEN. `+ ITEM` makes a video or project on the orbit, `+ ORBIT` adds your own, SEARCH, + NOTE, SOUND and the SYNC tag are
 at the top. Over an open Writing or Business note a bar sets its orbit and the PROJECT switch.
 
+## A star's own page (Section 1: YouTube, plus Writing and Business)
+
+`#/` opens the last star you were in (YouTube the first time); the sky is the cutscene between stars. A star made of notes (YouTube,
+Writing, Business) draws its own page (`js/stars/page.js`, `css/page.css`):
+
+- **Cabinets as rings.** A cabinet is a category you make (`+ CABINET`, RENAME, DELETE; `js/stars/cabinets.js`). Each is a ring of four
+  arcs, one per slot: at most four things in progress. An arc fills with words toward 1,000 (a short with no script is empty); a thing
+  untouched for 14 days is grey with a STALE tag. A finished thing (YouTube: LIVE; elsewhere: `meta.done`) is shelved at once and leaves
+  the ring. The cabinet a note is in is `meta.cab` (`''` = Unfiled on purpose; missing = its old channel / orbit), so nothing was rewritten.
+- **The plate** (click a cabinet): the ring, what is inside, a title box for a new video, MOVE per row, and four **stage circles** that
+  change as you hover a row (YouTube: IDEA, SCRIPT, EDIT, THUMBNAIL; Writing: IDEA, DRAFT 1, DRAFT 2, EDIT). Click a circle to cycle
+  none, half, done; four done moves a video to READY.
+- **The shelf** (click the centre star): finished work, and on YouTube each posted video's views, the late-bloomer flag, the
+  monetisation bars (Anovelty) and the weekly numbers form. The phone's Stats tab has the same form.
+- **Unfiled** tray, a star **switcher** along the top, SKY to leave for the sky.
+- **This week** (YouTube): Monday to Saturday, Sunday is rest. Each video with a post date is planned back from it (`js/stars/planner.js`):
+  the send is the day before, then the edit, then the script. Short and AMV edit 3 days; a long video script half a day, edit 3.5;
+  behind-the-scenes lengths are a guess. One lane: a day that asks for more than a day holds is flagged, and a side quest takes half a
+  day. A missed post date becomes a catch-up on the next free day. Durations scale by what tracked time says (needs 2 posted videos).
+- **The video room** (`#/v/youtube/<id>`): stages IDEA, SCRIPT, FILM, EDIT, READY, SCHEDULED, LIVE; a side panel with days since start,
+  words, frames in the cut, recordings, thumbnails, cabinet, format, post date, the plan, and a plain **source** link to a watch-list
+  title or Writing note (`js/views/video-side.js`). Thumbnails: OPEN PIXLR, then drop the exported file on the card.
+- **Weekly numbers** are `stat` events (`{video, metric, value, week}`, one per number; the newest for a week wins), so they sync with the
+  rest of the event log (`js/stars/stats.js`). A cabinet with 3 or more posted videos is ranked by the average views of its 3 latest and
+  sits nearer the star.
+- **Tests:** `tests/section1.test.mjs` (cabinets, planner, stats, view) and the "youtube star" headless scenario.
+- **Screenshots while building:** `node tools/cabinet/shot.mjs "#/s/youtube" out.png [seed.js] [WxH]`.
+
 ### Today's goals (no lock)
 
 Nothing is sealed. Every star, orbit and room is always open. A quiet bar along the bottom keeps **today's goals** in view:
