@@ -91,7 +91,7 @@ export async function render(root, { vault }) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) { tab = b.dataset.tab; draw(); return; }
     if (b.dataset.chan) { chan = chan === b.dataset.chan ? null : b.dataset.chan; draw(); return; }
-    if (b.dataset.open) { location.hash = `#/m/youtube/${encodeURIComponent(b.dataset.open)}`; }
+    if (b.dataset.open) { location.hash = `#/v/youtube/${encodeURIComponent(b.dataset.open)}/video`; }
   }, { signal: ac.signal });
   document.getElementById('ui-shell')?.addEventListener('click', (e) => {
     if (!e.target.closest('[data-act="stats"]')) return;

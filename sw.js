@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v81';
+const VERSION = 'v82';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -22,6 +22,7 @@ const SHELL = [
   './css/watch.css',
   './css/youtube.css',
   './css/business.css',
+  './css/yt-pages.css',
   './css/music.css',
   './css/music-library.css',
   './css/grades.css',
@@ -69,6 +70,10 @@ const SHELL = [
   './js/stars/word-log.js',
   './js/shell.js',
   './js/views/yt-room.js',
+  './js/views/yt-video.js',
+  './js/views/yt-cabinet.js',
+  './js/views/yt-forms.js',
+  './js/stars/yt-video-model.js',
   './js/stars/yt-room.js',
   './js/stars/wr-model.js',
   './js/views/wr-cabinet.js',

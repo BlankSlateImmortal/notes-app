@@ -1,12 +1,16 @@
 // Cabinets as categories (plan S4, steps 4.1-4.2). Pure: no DOM, no storage, so it is easy to test.
 //
-// A star page holds CABINETS. A cabinet is a category you make (YouTube: a channel such as Scribbles; Writing: Stories ...). Each
+// A star page holds CABINETS. A cabinet is a category you make (YouTube: a genre such as Horror shorts; Writing: Stories ...). Each
 // cabinet has four slots: at most four things in progress at once, drawn as a ring of four arcs. A finished thing is shelved at
 // once and leaves the ring. Things with no cabinet wait in the Unfiled tray.
 //
 // No data moves. A video is still a note in the YouTube vault. Which cabinet it sits in is `meta.cab`:
 //   a string  = that cabinet's id          '' or null = Unfiled on purpose        missing = the old way (its channel / orbit tag)
 // so every old video lands in the cabinet named after its old channel without any rewrite.
+//
+// YouTube (boards Y3, Y5): a cabinet is a GENRE (Horror shorts, Longform anime breakdown), not a channel. The channel is a field
+// on each video (meta.channel); a cabinet has a DEFAULT CHANNEL that new videos in it take, and a choice to stay in the ranking
+// (no = portfolio). A video's cabinet is meta.cab once it has one, so changing its channel never moves it.
 
 import { starById, orbitOfNote, isMoon, KIND, DAY } from './model.js';
 
@@ -14,6 +18,15 @@ export const SLOTS = 4;
 export const WORDS_GOAL = 1000;   // a script / draft fills its arc at this many words (it can go over)
 export const STALE_DAYS = 14;     // untouched this long and not done: grey, with a STALE tag
 export const NAME_MAX = 40;
+/** The YouTube channels (a video's channel field). Scribbles is the portfolio channel: it tracks no numbers. */
+export const YT_CHANNELS = ['Scribbles', 'Anovelty', 'LostInThoughtMindAdrift'];
+const PORTFOLIO = ['Scribbles'];
+/** A cabinet's default channel: its own, else the channel it is named after (the old channel cabinets), else none. */
+export const cabChannel = (cab) => (cab && YT_CHANNELS.includes(cab.channel) ? cab.channel : cab && cab.channel === undefined && YT_CHANNELS.includes(cab.id) ? cab.id : null);
+/** Does the cabinet count in the ranking? Its own choice, else not for a portfolio channel. */
+export const cabRanked = (cab) => (cab && typeof cab.rank === 'boolean' ? cab.rank : !PORTFOLIO.includes(cabChannel(cab)));
+/** A video's channel: its own field, else its cabinet's default channel. */
+export const channelOf = (note, cab) => (YT_CHANNELS.includes(note?.meta?.channel) ? note.meta.channel : cabChannel(cab));
 
 /** The four stage circles per star that has them, in order. */
 export const STAGE_SETS = {
@@ -45,7 +58,7 @@ export const seedCabinets = (starId) => (starById(starId)?.orbits || []).filter(
 export function cabinetsOf(starId, { stored = null, notes = [], customOrbits = [] } = {}) {
   const star = starById(starId);
   if (!star?.tag) return [];
-  const list = [...((stored && stored[starId]) || seedCabinets(starId))].map((c) => ({ id: c.id, name: c.name || c.id }));
+  const list = [...((stored && stored[starId]) || seedCabinets(starId))].map((c) => ({ ...c, id: c.id, name: c.name || c.id }));
   const have = new Set(list.map((c) => c.id));
   if (!stored || !stored[starId]) {
     customOrbits.forEach((n) => { if (n && !have.has(n)) { list.push({ id: n, name: n }); have.add(n); } });
@@ -113,7 +126,7 @@ export function ringOf(cab, starId, notes, { now = Date.now(), thumbsOf = () => 
   });
   const slots = Array.from({ length: SLOTS }, (_, i) => (live[i] ? slot(live[i]) : null));
   return {
-    id: cab.id, name: cab.name, slots, used: live.length, over: Math.max(0, live.length - SLOTS), full: live.length >= SLOTS,
+    id: cab.id, name: cab.name, channel: cabChannel(cab), ranked: cabRanked(cab), slots, used: live.length, over: Math.max(0, live.length - SLOTS), full: live.length >= SLOTS,
     stale: live.filter((n) => isStale(n, now)).length, shelved: shelved.length, extra: live.slice(SLOTS).map(slot),
     last: Math.max(0, ...mine.map((n) => n.updatedAt || 0)),
   };
@@ -133,11 +146,24 @@ export function shelfOf(starId, notes) {
 /* ---------- changes (each returns what to save; the caller writes it) ---------- */
 
 /** Make a cabinet. Returns { list } or { error }. */
-export function addCabinet(list, name) {
+export function addCabinet(list, name, { channel, rank } = {}) {
   const n = cleanName(name);
   if (!n) return { error: 'Give the cabinet a name.' };
   if (list.some((c) => c.id.toLowerCase() === n.toLowerCase() || c.name.toLowerCase() === n.toLowerCase())) return { error: `There is already a cabinet called ${n}.` };
-  return { list: [...list, { id: n, name: n }], id: n };
+  return { list: [...list, { id: n, name: n, ...infoOf({ channel, rank }) }], id: n };
+}
+const infoOf = ({ channel, rank } = {}) => ({ ...(channel !== undefined ? { channel: YT_CHANNELS.includes(channel) ? channel : null } : {}), ...(typeof rank === 'boolean' ? { rank } : {}) });
+/** Change a cabinet's default channel or ranking choice (board Y5). Its videos keep their own channel. */
+export function setCabinetInfo(list, id, info) {
+  if (!list.some((c) => c.id === id)) return { error: 'No such cabinet.' };
+  return { list: list.map((c) => (c.id === id ? { ...c, ...infoOf(info) } : c)) };
+}
+/** YouTube: the meta patches that pin every video to the cabinet it shows in now (meta.cab), once, so the channel field can
+ *  change without moving it. Only videos still placed the old way (no meta.cab) get one. */
+export function pinCabs(notes, starId = 'youtube') {
+  const star = starById(starId);
+  return notes.filter((n) => !n.deleted && n.vaultId === star?.vault && n.meta?.cab === undefined && isMoon(n, star))
+    .map((n) => ({ id: n.id, meta: { cab: cabOf(n, starId) || '' } }));
 }
 /** Rename: only the name changes, so the videos in it stay in it. */
 export function renameCabinet(list, id, name) {

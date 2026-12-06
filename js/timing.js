@@ -38,12 +38,12 @@ export const goalOf = (g) => (GOALS.includes(g) ? g : 'other');
 const cleanText = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
 
 /** A running stopwatch (kept in a setting so a reload does not lose it). */
-export const startWatch = (goal, text, now = Date.now()) => ({ goal: goalOf(goal), text: cleanText(text), start: now });
+export const startWatch = (goal, text, now = Date.now(), ref = null) => ({ goal: goalOf(goal), text: cleanText(text), start: now, ...(ref ? { ref: String(ref) } : {}) });
 
 /** Stop it: the stopwatch event, or null if it ran for under a second (nothing worth keeping). */
 export function stopWatch(run, device, now = Date.now()) {
   if (!run || now - run.start < 1000) return null;
-  return makeEvent({ device, at: now, kind: 'stopwatch', goal: run.goal, ...(run.text ? { text: run.text } : {}), start: run.start, end: now });
+  return makeEvent({ device, at: now, kind: 'stopwatch', goal: run.goal, ...(run.text ? { text: run.text } : {}), ...(run.ref ? { ref: run.ref } : {}), start: run.start, end: now });
 }
 
 /** Time added by hand: "I edited for 45 minutes, ended just now". */

@@ -4,7 +4,7 @@ import { listNotes, getNote, saveNote, createNote, getSetting, setSetting, bus }
 import { addEvent } from '../event-store.js';
 import { starById, tagsForNew } from './model.js';
 import { customOrbits } from './data.js';
-import { cabinetsOf, addCabinet, renameCabinet as renameIn, deleteCabinet, fileInto, circlePatch, circles, readyToPost } from './cabinets.js';
+import { cabinetsOf, addCabinet, renameCabinet as renameIn, deleteCabinet, fileInto, circlePatch, circles, readyToPost, setCabinetInfo, pinCabs, cabChannel, YT_CHANNELS } from './cabinets.js';
 import { statPayload } from './stats.js';
 
 const KEY = 'stars:cabinets';
@@ -18,9 +18,9 @@ async function current(starId) {
 const keep = async (starId, stored, list) => { await setSetting(KEY, { ...(stored || {}), [starId]: list }); poke(); };
 const patchNote = async (id, meta) => { const n = await getNote(id); if (!n) return null; n.meta = { ...(n.meta || {}), ...meta }; return saveNote(n); };
 
-export async function makeCabinet(starId, name) {
+export async function makeCabinet(starId, name, info = {}) {
   const { stored, list } = await current(starId);
-  const r = addCabinet(list, name);
+  const r = addCabinet(list, name, info);
   if (r.error) throw new Error(r.error);
   await keep(starId, stored, r.list);
   return { id: r.id };
@@ -30,6 +30,33 @@ export async function renameCabinet(starId, id, name) {
   const r = renameIn(list, id, name);
   if (r.error) throw new Error(r.error);
   await keep(starId, stored, r.list);
+}
+/** Board Y5: a cabinet's default channel and whether it stays in the ranking. */
+export async function setCabInfo(starId, id, info) {
+  const { stored, list } = await current(starId);
+  const r = setCabinetInfo(list, id, info);
+  if (r.error) throw new Error(r.error);
+  await keep(starId, stored, r.list);
+}
+/** The YouTube cabinets (with channel and ranking), for pages outside the star page. */
+export async function ytCabinets() { return (await current('youtube')).list; }
+/** YouTube, once: pin every video to the cabinet it shows in now, so its channel can change without moving it (boards Y3, Y5). */
+export async function pinYouTube() {
+  if (await getSetting('youtube:cabsPinned', false)) return 0;
+  const { notes } = await current('youtube');
+  const ps = pinCabs(notes);
+  for (const p of ps) await patchNote(p.id, p.meta);
+  await setSetting('youtube:cabsPinned', true);
+  return ps.length;
+}
+/** A video's channel field. */
+export async function setChannel(noteId, channel) {
+  if (channel && !YT_CHANNELS.includes(channel)) throw new Error('No such channel.');
+  const n = await getNote(noteId); if (!n) return;
+  const { list } = await current('youtube');
+  const { cabOf } = await import('./cabinets.js');
+  n.meta = { ...(n.meta || {}), cab: n.meta?.cab === undefined ? (cabOf(n, 'youtube') || '') : n.meta.cab, channel: channel || null };
+  void list; await saveNote(n);
 }
 export async function removeCabinet(starId, id) {
   const { stored, list, notes } = await current(starId);
@@ -43,15 +70,21 @@ export async function fileItem(starId, noteId, cabId) {
   if (!note) throw new Error('That item is gone.');
   const r = fileInto(list, note, starId, cabId, notes);
   if (r.error) throw new Error(r.error);
-  await patchNote(noteId, r.patch);
+  const extra = {};
+  if (starId === 'youtube' && cabId) {
+    const ch = cabChannel(list.find((c) => c.id === cabId));
+    if (!YT_CHANNELS.includes(note.meta?.channel) && ch) extra.channel = ch;
+    if (note.meta?.loose) Object.assign(extra, { loose: false, stage: note.meta?.stage || 'idea' });
+  }
+  await patchNote(noteId, { ...r.patch, ...extra });
 }
 /** A new item in a cabinet: a video in YouTube, a project elsewhere. The cabinet must have a free slot. */
 export async function newItem(starId, cabId, title) {
   const { star, list, notes } = await current(starId);
   if (cabId && !list.some((c) => c.id === cabId)) throw new Error('Pick a cabinet first.');
   const t = String(title || '').trim();
-  const meta = { ...(cabId ? tagsForNew(starId, cabId) : {}), cab: cabId || '' };
-  if (starId === 'youtube') meta.stage = 'idea';
+  const meta = { ...(cabId && starId !== 'youtube' ? tagsForNew(starId, cabId) : {}), cab: cabId || '' };
+  if (starId === 'youtube') { meta.stage = 'idea'; const ch = cabChannel(list.find((c) => c.id === cabId)); if (ch) meta.channel = ch; meta.log = [{ s: 'idea', at: Date.now() }]; }
   else if (starId === 'music') Object.assign(meta, { kind: 'song', stage: 'idea', sections: [], cabinet: true, log: [{ s: 'idea', at: Date.now() }] });
   else meta.cabinet = true;
   if (cabId) {
@@ -98,7 +131,7 @@ export async function fileInbox(starId, item, cabId) {
   const { ringOf } = await import('./cabinets.js');
   if (ringOf(list.find((c) => c.id === cabId), starId, notes).full) throw new Error('That cabinet is full. Finish or move one first.');
   const song = starId === 'music' ? { kind: 'song', stage: 'idea', sections: [], log: [{ s: 'idea', at: Date.now() }] } : {}; // a hummed clip becomes a song at the idea stage, audio kept
-  const n = await createNote(star.vault, { title: starId === 'music' ? (item.via === 'voice' ? 'Hummed idea' : titleOf(item.text)) : titleOf(item.text), text: starId === 'music' ? '' : item.text || '', meta: { ...tagsForNew(starId, cabId), cab: cabId, cabinet: true, ...song, ...(item.voice ? { voice: item.voice } : {}) } });
+  const n = await createNote(star.vault, { title: starId === 'music' ? (item.via === 'voice' ? 'Hummed idea' : titleOf(item.text)) : titleOf(item.text), text: starId === 'music' ? '' : item.text || '', meta: { ...(starId === 'youtube' ? (cabChannel(list.find((c) => c.id === cabId)) ? { channel: cabChannel(list.find((c) => c.id === cabId)) } : {}) : tagsForNew(starId, cabId)), cab: cabId, cabinet: true, ...song, ...(item.voice ? { voice: item.voice } : {}) } });
   await addEvent({ kind: 'note', op: 'file', ref: item.id, to: `${starId}/${cabId}`.slice(0, 60) });
   return `Filed into ${list.find((c) => c.id === cabId).name}.`;
 }

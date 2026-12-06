@@ -10,10 +10,10 @@ const emit = () => bus.dispatchEvent(new CustomEvent('stopwatch'));
 
 export const running = () => getSetting(KEY, null);
 
-export async function start(goal, text) {
+export async function start(goal, text, ref = null) {
   const cur = await running();
   if (cur) await stop(); // one at a time: starting a new one saves the old
-  await setSetting(KEY, startWatch(goal, text));
+  await setSetting(KEY, startWatch(goal, text, Date.now(), ref));
   emit();
 }
 

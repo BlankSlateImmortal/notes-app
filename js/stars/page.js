@@ -7,6 +7,7 @@ import { cardHtml, jpHtml } from '../shell.js';
 import { SLOTS, STAGE_SETS, readyToPost, hasRoom } from './cabinets.js';
 import { short, VIDEO_METRICS, CHANNEL_METRICS, TRACK, MONETISE, channelKey, placeholders } from './stats.js';
 import * as A from './page-actions.js';
+import { askNewCab, chName } from '../views/yt-forms.js';
 
 const up = (s) => String(s || '').toUpperCase();
 const SHORT_NAME = { LostInThoughtMindAdrift: 'Mind Adrift' }; // long channel names, shortened so a label fits on one line
@@ -110,7 +111,7 @@ export function mountPage(host, ctx) {
   const hasSide = !!B.side;
   const itemBase = star.openInRoom ? `#/v/${encodeURIComponent(star.vault)}/` : `#/m/${encodeURIComponent(star.id)}/`; // songs open in the studio
   // Writing (boards WR2, WR3): a project opens its own page, a cabinet its own page
-  const itemHref = (id) => (star.id === 'writing' ? `#/v/writing/${encodeURIComponent(id)}/project` : star.id === 'music' ? `#/v/music/${encodeURIComponent(id)}/song` : `${itemBase}${encodeURIComponent(id)}`); // boards WR3, MU3
+  const itemHref = (id) => (star.id === 'youtube' ? `#/v/youtube/${encodeURIComponent(id)}/video` : star.id === 'writing' ? `#/v/writing/${encodeURIComponent(id)}/project` : star.id === 'music' ? `#/v/music/${encodeURIComponent(id)}/song` : `${itemBase}${encodeURIComponent(id)}`); // boards WR3, MU3
   const rankOf = Object.fromEntries(view.rank.map((r) => [r.cab, r]));
   // nearest the star first: ranked cabinets, then the rest by what you touched last
   const order = [...view.rings].sort((a, b) => ((rankOf[a.id]?.rank ?? 99) - (rankOf[b.id]?.rank ?? 99)) || b.last - a.last);
@@ -175,7 +176,7 @@ export function mountPage(host, ctx) {
       <span class="ys-hint" style="left:${cx}px;top:${cy - 76 * Math.min(1, k)}px">${esc(B.hint(view))}</span>
       <button type="button" class="pg-star ys-star${mode === 'shelf' ? ' on' : ''}" data-act="shelf" style="left:${cx - 56}px;top:${cy - 56}px" aria-label="The shelf: ${view.shelf.length} finished"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="${STAR_PATH}"></path></svg></button>
       ${pos.map(({ r, x, y, side }) => {
-    const rk = rankOf[r.id], port = isYT && TRACK[r.id] === 'none';
+    const rk = rankOf[r.id], port = isYT && !r.ranked;
     const dot = r.used ? `<i class="ys-dot" style="${r.stale ? 'background:#9a9a9a;opacity:.6' : `opacity:${rk?.rank === 1 ? 0.95 : rk?.rank ? 0.75 : 0.6}`}"></i>` : '';
     const tag = r.stale ? '<span class="mq-tg stale">STALE</span>' : r.over ? `<span class="mq-tg">+${r.over}</span>` : rk?.rank === 1 && rk.avg !== null && rk.avg !== undefined ? `<span class="mq-tg live" title="Nº1 nearest the star: recent average views">${short(rk.avg)}</span>` : rk?.rank === 1 && rk.words30 ? `<span class="mq-tg live" title="Nº1 nearest the star: words written in 30 days">${kfmt(rk.words30)} W</span>` : '';
     return `<button type="button" class="pg-cab ys-cab${r.id === sel && mode === 'cabinet' ? ' on' : ''}${port ? ' is-port' : ''}" data-cab="${esc(r.id)}" style="left:${(x - S / 2).toFixed(1)}px;top:${(y - S / 2).toFixed(1)}px;width:${S}px;height:${S}px" aria-label="${esc(nice(r.name))}, ${r.used} of ${SLOTS} in progress, ${r.shelved} ${B.done.toLowerCase()}">
@@ -237,13 +238,14 @@ export function mountPage(host, ctx) {
     const shown = rows.find((s) => s.id === hover) || rows[0];
     const rk = rankOf[ring.id];
     if (B) {
-      const port = isYT && TRACK[ring.id] === 'none', room = hasRoom(ring);
+      const port = isYT && !ring.ranked, room = hasRoom(ring);
       const free = Math.max(0, SLOTS - rows.length);
       plate.innerHTML = `<div class="pg-card ys-card">
         <div class="ys-k ys-selk">SELECTED · ${esc(up(star.name))}</div>
         <div class="ys-pipwrap">${names ? ytPips(shown, names, star.id) : ''}</div>
         <div class="ys-big"><span class="ys-disc big" style="background:${discBg(ring)}"><i class="ys-hole"></i><span class="ys-dn"><b>${Math.min(ring.used, SLOTS)}/${SLOTS}</b><small>SLOTS</small></span></span></div>
-        <div class="ys-info"><div class="ys-head"><b class="ys-name">${esc(nice(ring.name))}</b>
+        <div class="ys-info"><div class="ys-head">${isYT ? `<a class="ys-name" href="#/v/youtube/cabinet/${encodeURIComponent(ring.id)}" title="The cabinet's page">${esc(nice(ring.name))}</a>` : `<b class="ys-name">${esc(nice(ring.name))}</b>`}
+            ${isYT ? `<span class="ys-sub">DEFAULT CHANNEL · ${esc(chName(ring.channel))}</span>` : ''}
             <span class="ys-sub">${Math.min(ring.used, SLOTS)} OF ${SLOTS} ${B.unit || ''}IN PROGRESS · ${port ? 'PORTFOLIO · NO METRICS' : `${ring.shelved} ${B.done}`}${ring.over ? ` · ${ring.over} OVER` : ''}</span>
             ${star.id === 'music' && ring.last ? `<span class="ys-sub">LAST WORKED ON · ${esc(lastLabel(ring.last))}${rk?.rank ? ` · Nº${rk.rank} NEAREST THE STAR` : ''}</span>` : ''}
             ${rk?.words30 ? `<span class="ys-sub">${kfmt(rk.words30)} WORDS IN 30 D${rk.rank ? ` · Nº${rk.rank} NEAREST THE STAR` : ''}</span>` : ''}
@@ -255,7 +257,7 @@ export function mountPage(host, ctx) {
             ${Array.from({ length: Math.max(0, free - 1) }, (_, i) => `<li class="pg-slot ys-slot"><button type="button" data-act="slotnew"><b>+ ${B.newLabel}</b><em>SLOT ${rows.length + i + 2}</em></button></li>`).join('')}</ul>
           ${room ? '' : `<p class="pg-full">FULL · ${SLOTS} IN PROGRESS. FINISH OR MOVE ONE TO ADD MORE.</p>`}
           ${msg ? `<p class="pg-msg">${esc(msg)}</p>` : ''}</div>
-        <div class="ys-acts"><button type="button" class="ys-btn" data-act="openfirst" ${shown || star.id === 'writing' || star.id === 'music' ? '' : 'disabled'}>OPEN CABINET</button><button type="button" class="ys-mini" data-act="rename">RENAME</button><button type="button" class="ys-mini" data-act="delete">DELETE</button></div>
+        <div class="ys-acts"><button type="button" class="ys-btn" data-act="openfirst" ${shown || star.id === 'writing' || star.id === 'music' ? '' : 'disabled'}>OPEN CABINET</button>${isYT ? '<button type="button" class="ys-mini" data-act="cabpage">CABINET PAGE ▸</button>' : ''}<button type="button" class="ys-mini" data-act="rename">RENAME</button><button type="button" class="ys-mini" data-act="delete">DELETE</button></div>
       </div>`;
       return;
     }
@@ -426,7 +428,9 @@ export function mountPage(host, ctx) {
     else if (a === 'openfirst' && (star.id === 'writing' || star.id === 'music')) { if (sel) handlers.open(`#/v/${star.id}/cabinet/${encodeURIComponent(sel)}`); }
     else if (a === 'sounds') handlers.open('#/v/music/sounds');
     else if (a === 'openfirst') { const ring = view.rings.find((r) => r.id === sel); const s = ring && ([...ring.slots.filter(Boolean), ...ring.extra].find((x) => x.id === hover) || ring.slots.find(Boolean)); if (s) handlers.open(`${itemBase}${encodeURIComponent(s.id)}`); }
+    else if (a === 'newcab' && isYT) { const v = await askNewCab(); if (v) await act(async () => { const r = await A.makeCabinet(star.id, v.name, { channel: v.channel, rank: v.rank }); sel = r.id; mode = 'cabinet'; }); }
     else if (a === 'newcab') { const name = await handlers.ask('New cabinet name'); if (name) await act(async () => { const r = await A.makeCabinet(star.id, name); sel = r.id; mode = 'cabinet'; }); }
+    else if (a === 'cabpage') handlers.open(sel === UNFILED ? '#/v/youtube/tray' : `#/v/youtube/cabinet/${encodeURIComponent(sel)}`);
     else if (a === 'rename') { const ring = view.rings.find((r) => r.id === sel); const name = ring && await handlers.ask('Rename cabinet', ring.name); if (name) await act(() => A.renameCabinet(star.id, sel, name)); }
     else if (a === 'delete') {
       const ring = view.rings.find((r) => r.id === sel); if (!ring) return;

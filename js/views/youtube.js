@@ -54,7 +54,9 @@ export function beatsOf(html) {
 
 export async function render(root, { vault, noteId, part }) {
   if (!noteId) return (await import('./yt-room.js')).render(root, { vault }); // board Y4: the room is the posted videos
-  if (noteId === 'desk') noteId = null; // the production desk: stage strip, loose ideas, a video's editor
+  if (noteId === 'cabinet' || noteId === 'tray') return (await import('./yt-cabinet.js')).render(root, { vault, noteId, part }); // board Y5
+  if (noteId !== 'desk') return (await import('./yt-video.js')).render(root, { vault, noteId, part }); // board Y3: one video, its own page
+  noteId = null; // the production desk (#/v/youtube/desk): stage strip, loose ideas, every video, an editor beside them
   root.innerHTML = `
   <div class="yt-page">
     <nav class="yt-nav">

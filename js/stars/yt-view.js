@@ -1,6 +1,6 @@
 // Everything the YouTube star page shows, worked out from notes, events and the saved cabinets in one pure call (plan S4 + S6 + S8).
 // Pure: no DOM, no storage. js/stars/page.js draws it.
-import { cabinetsOf, ringOf, unfiledOf, shelfOf, cabOf, wordsOf } from './cabinets.js';
+import { cabinetsOf, ringOf, unfiledOf, shelfOf, cabOf, wordsOf, cabRanked } from './cabinets.js';
 import { starById, isMoon } from './model.js';
 import * as P from './planner.js';
 import * as S from './stats.js';
@@ -15,7 +15,7 @@ export function postedDay(note) {
 
 /** Tracked minutes for one video from focus events that carry its note id. */
 export function minutesOn(events, noteId) {
-  return events.filter((e) => e.kind === 'focus' && e.ref === noteId).reduce((a, e) => a + Math.round((e.end - e.start) / 60000), 0);
+  return events.filter((e) => (e.kind === 'focus' || e.kind === 'stopwatch') && e.ref === noteId).reduce((a, e) => a + Math.round((e.end - e.start) / 60000), 0);
 }
 
 export function youtubeView({ notes, events = [], stored = null, customOrbits = [], today, thumbsOf = () => 0 }) {
@@ -32,7 +32,7 @@ export function youtubeView({ notes, events = [], stored = null, customOrbits = 
     return { id: n.id, title: n.title || 'Untitled', cab: cabOf(n, 'youtube'), scrapped: !posted, postedAt: postedDay(n), views: S.totalViews(folded, n.id), last: S.latestOf(folded, n.id, 'views'), bloom: posted && S.lateBloomer(folded, n.id, postedDay(n), today), updatedAt: n.updatedAt };
   });
   const posted = shelf.filter((v) => !v.scrapped);
-  const rank = S.rankCabinets(cabs.map((c) => c.id), posted.map((v) => ({ id: v.id, cab: v.cab, postedAt: v.postedAt })), folded);
+  const rank = S.rankCabinets(cabs.filter(cabRanked).map((c) => c.id), posted.map((v) => ({ id: v.id, cab: v.cab, postedAt: v.postedAt })), folded);
 
   // tracked time vs the plan teaches the plan (6.4)
   const samples = live.filter((n) => n.meta?.stage === 'posted').map((n) => {

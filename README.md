@@ -187,6 +187,19 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   or all. A movie found on TMDB goes to Movies; anything else to TV shows.
 - Days watched = episodes seen plus full rewatches, times the episode length (24 / 42 / 110 min when the lookup gave none).
 
+## YouTube: one video (board Y3), a cabinet + the ideas tray (board Y5)
+
+- A YouTube cabinet is a genre (Horror shorts, Longform anime breakdown) with a default channel and a choice to stay in the
+  ranking (no = portfolio). A video's channel is its own field; new or filed videos take the cabinet's default. Videos placed the
+  old way (by channel) are pinned to the cabinet they were in, once, so changing a channel never moves a video.
+- A video row on the star page opens the video's own page, `#/v/youtube/<id>/video`: the stage rail (press a step to move it),
+  Script / Canvas / Recordings / Thumbnails tabs, and the side (this video, progress, deadlines, MARK READY / SCHEDULED / LIVE,
+  footage source, the link and the Saturday numbers once it is live). OPEN CABINET still opens the line-art drawer; its folders
+  open the same page on that tab. The desk is still at `#/v/youtube/desk`.
+- `#/v/youtube/cabinet/<cab>` (CABINET PAGE ▸ on the plate, ◂ BACK TO THE CABINET on a video): the four folders, new videos in
+  free slots, the posted shelf, the ideas tray with FILE INTO, NEW CABINET and PLAN A VIDEO (does it fit the week).
+- A stopwatch started on a video counts as that video's edit time.
+
 ## Business room on the shared parts (S12 step 12.2; no Business board yet)
 
 - Same sections as before (the idea log, entry cards with the Money / Want / Time verdict, THIS WEEK, the map of links; one entry

@@ -25,6 +25,7 @@ export async function addCustomOrbit(starId, name) {
 
 /** The sky, the pending sync count and the notes (for Recent and search). */
 export async function loadSky() {
+  await import('./page-actions.js').then((A) => A.pinYouTube()).catch(() => {}); // boards Y3/Y5: videos keep their cabinet when the channel changes
   const [vaults, notes, openedAt, custom, pending] = await Promise.all([listVaults(), allNotes(), openedTimes(), customOrbits(), pendingCount()]);
   const noteTimes = {};
   notes.forEach((n) => { noteTimes[n.vaultId] = Math.max(noteTimes[n.vaultId] || 0, n.updatedAt || 0); });

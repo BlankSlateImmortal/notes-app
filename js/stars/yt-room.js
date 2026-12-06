@@ -3,6 +3,7 @@
 //
 // Counts (views, likes, comments, impressions, watch hours) add up across the weeks typed in; rates (CTR, average view duration,
 // % viewed) show the newest week. A number never typed shows as —. A late bloomer (js/stars/stats.js lateBloomer) gets its own row.
+import { channelOf as chOf, cabOf } from './cabinets.js';
 import * as S from './stats.js';
 import * as P from './planner.js';
 
@@ -54,7 +55,7 @@ export function pace(folded, channel, metric, goal) {
  */
 export function roomView(view, notes, channels, today) {
   const byId = new Map(notes.map((n) => [n.id, n]));
-  const channelOf = (id) => byId.get(id)?.meta?.channel || '';
+  const channelOf = (id) => { const n = byId.get(id); return chOf(n, view.cabs.find((c) => c.id === cabOf(n, 'youtube'))) || ''; }; // its own channel, else its cabinet's default (boards Y3, Y5)
   const cabName = (id) => chName(view.cabs.find((c) => c.id === id)?.name || id);
   const posted = view.posted.filter((v) => !v.scrapped).sort((a, b) => (a.postedAt < b.postedAt ? 1 : a.postedAt > b.postedAt ? -1 : 0));
   const rows = posted.map((v) => rowOf(v, { folded: view.folded, channelOf, cabName, today }));

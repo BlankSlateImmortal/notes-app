@@ -579,8 +579,7 @@ scenario('sky: stars, warp, a star\'s system, items and their cabinets', async (
   await evalJs(`location.hash = '#/v/youtube/${id}/canvas'`);
   check('the Canvas part starts a canvas for that video', await waitFor(`!!document.querySelector('[data-act=startcv]')`, 5000));
   await evalJs(`document.querySelector('[data-act=startcv]').click()`);
-  check('…which mounts and counts its frames', await waitFor(`!!document.querySelector('#yt-cv .cv-port') && /NO FRAMES YET/.test(document.querySelector('#yt-cvprog').textContent)`, 5000));
-  await evalJs(`document.querySelector('#yt-cv [data-tool=frame], #yt-cv [data-t=frame]')?.click()`);
+  check('…which mounts and counts its frames', await waitFor(`!!document.querySelector('#yv-cv .cv-port') && /NO FRAMES YET/.test(document.querySelector('#yv-cvprog').textContent)`, 5000));
   await evalJs(`location.hash = '#/'`);
   check('home is the sky again', await settle());
   // a star opened by its address (back from a moon, a reload, a link), then left for the sky, must not go black
@@ -651,11 +650,11 @@ scenario('youtube star: cabinets as rings, a plate, four slots, unfiled, the she
   // opening a video from the plate goes to its cabinet
   await evalJs(`document.querySelector('.pg-cab[data-cab="Scribbles"]').click()`); await wait(300);
   await evalJs(`document.querySelector('[data-open="${ids.a}"]').click()`);
-  check('a row opens that video\'s cabinet', await waitFor(`location.hash === '#/m/youtube/${ids.a}'`, 4000), await evalJs('location.hash'));
-  await evalJs(`location.hash = '#/v/youtube/${ids.a}'`);
-  check('the video room shows the side panel with cabinet, format and post date', await waitFor(`!!document.querySelector('[data-side-cab]') && !!document.querySelector('[data-side-post]') && !!document.querySelector('[data-side-fmt]')`, 6000));
-  check('the plan is worked back from the post date', await evalJs(`/SEND \\d\\d\\/\\d\\d/.test(document.querySelector('#yt-side').textContent)`));
-  check('the strip has the new stages', await evalJs(`['READY', 'SCHEDULED', 'LIVE'].every((t) => [...document.querySelectorAll('.yt-stg-h span:first-child')].some((s) => s.textContent === t))`));
+  check('a row opens that video\'s own page (board Y3)', await waitFor(`location.hash === '#/v/youtube/${ids.a}/video'`, 4000), await evalJs('location.hash'));
+  check('the video page shows the side with cabinet, format and goes-live date', await waitFor(`!!document.querySelector('[data-f="cab"]') && !!document.querySelector('[data-f="postDate"]') && !!document.querySelector('[data-f="format"]')`, 6000));
+  check('the deadlines are worked back from the post date', await evalJs(`/DEADLINES/.test(document.querySelector('#yv-side').textContent) && !/SET A GOES-LIVE DATE AND/.test(document.querySelector('#yv-side').textContent)`));
+  await evalJs(`location.hash = '#/v/youtube/desk'`);
+  check('the desk strip still has the new stages', await waitFor(`['READY', 'SCHEDULED', 'LIVE'].every((t) => [...document.querySelectorAll('.yt-stg-h span:first-child')].some((s) => s.textContent === t))`, 5000));
   noErrors('youtube star');
 });
 
@@ -898,7 +897,7 @@ scenario('youtube room (Y4): posted videos with numbers, channel filter, a row o
   await evalJs(`document.querySelector('[data-tab="cab"]').click()`);
   check('BY CABINET groups the rows', await waitFor(`/SCRIBBLES · 1/.test(document.querySelector('.yr-rows').textContent)`, 2000));
   await evalJs(`document.querySelector('.yr-row').click()`);
-  check('a row opens the video\'s file (its cabinet)', await waitFor(`location.hash.startsWith('#/m/youtube/')`, 3000), await evalJs('location.hash'));
+  check('a row opens the video\'s own page (board Y3)', await waitFor(`location.hash.startsWith('#/v/youtube/') && location.hash.endsWith('/video') && !!document.querySelector('.yv-rail')`, 4000), await evalJs('location.hash'));
   await wait(2500); await evalJs(`location.hash = '#/v/youtube/desk'`);
   check('the desk still has the stage strip and loose ideas, with ◂ ROOM', await waitFor(`!!document.querySelector('.yt-cork') && document.querySelector('#ui-shell a')?.getAttribute('href') === '#/v/youtube'`, 5000), await evalJs(`location.hash + ' | ' + !!document.querySelector('.yt-cork') + ' | ' + document.querySelector('#ui-shell')?.innerText`));
   await evalJs(`location.hash = '#/v/youtube'`); await waitFor(`!!document.querySelector('.yr')`, 5000);
@@ -993,6 +992,59 @@ scenario('business room on the shared parts: entries, verdict, plan, links, map'
   await evalJs(`document.querySelector('[data-act="del"]').click()`);
   check('the second press deletes it', await waitFor(`!!document.querySelector('.b-header') && /0 ENTRIES/.test(document.querySelector('#ui-shell').textContent)`, 4000));
   noErrors('business room');
+});
+
+scenario('youtube Y3 + Y5: genre cabinets with a default channel, the cabinet page, the tray, one video\'s page', async () => {
+  await fresh('#/s/youtube');
+  await waitFor(`document.querySelectorAll('.pg-cab').length === 3`, 8000);
+  await evalJs(`document.querySelector('[data-act="newcab"]').click()`);
+  check('NEW CABINET on the star asks for a name, a default channel and the ranking', await waitFor(`!!document.querySelector('.yf-box select[name="channel"]') && !!document.querySelector('.yf-box select[name="rank"]')`, 3000));
+  await evalJs(`(()=>{ const f = document.querySelector('.yf-box'); f.querySelector('input[name="name"]').value = 'Horror shorts'; f.querySelector('select[name="channel"]').value = 'Scribbles'; f.requestSubmit(); })()`);
+  check('the new cabinet shows with its default channel', await waitFor(`/DEFAULT CHANNEL · SCRIBBLES/.test(document.querySelector('.pg-plate')?.textContent || '') && /HORROR SHORTS/i.test(document.querySelector('.pg-plate').textContent)`, 5000), await evalJs(`document.querySelector('.pg-plate')?.textContent.slice(0, 160)`));
+  await evalJs(`document.querySelector('[data-act="cabpage"]').click()`);
+  check('CABINET PAGE opens the cabinet + tray page (board Y5)', await waitFor(`location.hash === '#/v/youtube/cabinet/Horror%20shorts' && /CABINET \\+ TRAY/.test(document.querySelector('#ui-shell .ui-tc-t').textContent)`, 5000), await evalJs('location.hash'));
+  check('four slots, the posted shelf and the tray', await evalJs(`document.querySelectorAll('.yc-slot').length === 4 && /POSTED · 0/.test(document.querySelector('.yc-posted').textContent) && /IDEAS TRAY/.test(document.querySelector('.yc-tray').textContent)`));
+  await evalJs(`document.querySelector('[data-slot-new="1"]').click()`);
+  await waitFor(`!!document.querySelector('[data-form="new"] input')`, 2000);
+  await evalJs(`(()=>{ const f = document.querySelector('[data-form="new"]'); f.t.value = 'The mirror'; f.requestSubmit(); })()`);
+  check('+ NEW VIDEO opens the new video\'s own page (board Y3)', await waitFor(`location.hash.endsWith('/video') && !!document.querySelector('.yv-rail') && document.querySelector('#yv-title').value === 'The mirror'`, 6000), await evalJs('location.hash'));
+  check('it took the cabinet\'s channel: YouTube / SCRIBBLES · HORROR SHORTS', await waitFor(`/SCRIBBLES · HORROR SHORTS \\/ THE MIRROR/.test(document.querySelector('#ui-shell').textContent)`, 3000), await evalJs(`document.querySelector('#ui-shell .ui-tc-m')?.textContent`));
+  check('the rail has six steps with IDEA now', await evalJs(`document.querySelectorAll('.yv-step').length === 6 && /IDEA · NOW/.test(document.querySelector('.yv-step.now').textContent)`));
+  const vid = await evalJs(`location.hash.split('/')[3]`);
+  await evalJs(`(()=>{ const s = document.querySelector('[data-f="channel"]'); s.value = 'Anovelty'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  check('changing the channel keeps it in its cabinet', await waitFor(`/ANOVELTY · HORROR SHORTS/.test(document.querySelector('#ui-shell').textContent)`, 3000) && await evalJs(`import('/js/store.js').then(async (s) => { const n = await s.getNote('${vid}'); return n.meta.cab === 'Horror shorts' && n.meta.channel === 'Anovelty'; })`));
+  check('stats wait until it is live', await evalJs(`document.querySelector('[data-stat="views"]').disabled`));
+  await evalJs(`document.querySelector('[data-mark="ready"]').click()`);
+  check('MARK READY moves it to READY', await waitFor(`/READY · NOW/.test(document.querySelector('.yv-step.now')?.textContent || '')`, 3000));
+  await evalJs(`document.querySelector('[data-mark="scheduled"]').click()`);
+  await waitFor(`!!document.querySelector('[data-mark="posted"]')`, 3000);
+  await evalJs(`document.querySelector('[data-mark="posted"]').click()`);
+  check('MARK SCHEDULED then MARK LIVE: LIVE now, the numbers open', await waitFor(`/LIVE · NOW/.test(document.querySelector('.yv-step.now')?.textContent || '') && !document.querySelector('[data-stat="views"]').disabled`, 3000));
+  await evalJs(`(()=>{ const i = document.querySelector('[data-stat="views"]'); i.value = '640'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  check('a number typed here is a stat event for this week', await waitFor(`import('/js/event-store.js').then(async (m) => (await m.allEvents()).some((e) => e.kind === 'stat' && e.video === '${vid}' && e.value === 640))`, 3000));
+  await evalJs(`document.querySelector('[data-act="footage"]').click()`);
+  await evalJs(`(()=>{ const t = document.querySelector('[data-f="footage"]'); t.value = 'Overgeared ep 12'; t.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  check('FOOTAGE SOURCE is kept on the video', await waitFor(`import('/js/store.js').then(async (s) => (await s.getNote('${vid}')).meta.footage === 'Overgeared ep 12')`, 3000));
+  await evalJs(`document.querySelector('[data-tab="thumbnails"]').click()`);
+  check('the tabs switch: THUMBNAILS shows the versions and Pixlr', await waitFor(`!document.querySelector('[data-pane="thumbnails"]').hidden && !!document.querySelector('.yv-th-add') && location.hash.endsWith('/thumbnails')`, 2000));
+  await evalJs(`document.querySelector('#ui-shell a[href^="#/v/youtube/cabinet/"]').click()`);
+  check('◂ BACK TO THE CABINET; posted, it left the drawer for the shelf', await waitFor(`location.hash === '#/v/youtube/cabinet/Horror%20shorts' && /POSTED · 1/.test(document.querySelector('.yc-posted')?.textContent || '') && document.querySelectorAll('.yc-slot').length === 4`, 5000));
+  await evalJs(`(()=>{ const f = document.querySelector('[data-form="jot"]'); f.t.value = 'Funny line from a show'; f.requestSubmit(); })()`);
+  await waitFor(`[...document.querySelectorAll('.yc-it')].some((a) => /Funny line/.test(a.textContent))`, 3000);
+  const idea = await evalJs(`import('/js/store.js').then(async (s) => (await s.listNotes('youtube')).find((n) => n.title === 'Funny line from a show').id)`);
+  await evalJs(`document.querySelector('[data-into="${idea}"]').click()`);
+  check('FILE INTO lists the cabinets with how full they are', await waitFor(`!!document.querySelector('.yc-into [data-file="Horror shorts"]') && /0 OF 4/.test(document.querySelector('.yc-into').textContent)`, 2000));
+  await evalJs(`document.querySelector('.yc-into [data-file="Horror shorts"]').click()`);
+  check('filing it puts it in the cabinet with the cabinet\'s channel', await waitFor(`import('/js/store.js').then(async (s) => { const n = await s.getNote('${idea}'); return n.meta.cab === 'Horror shorts' && n.meta.channel === 'Scribbles'; })`, 3000) && await waitFor(`document.querySelectorAll('.yc-folder').length === 1`, 3000));
+  check('PLAN A VIDEO says whether it fits', await waitFor(`/FITS: (YES|NO)/.test(document.querySelector('.yc-fit')?.textContent || '')`, 2000));
+  await evalJs(`document.querySelector('[data-form="plan"]').requestSubmit()`);
+  check('PLACE IT IN THE WEEK gives it a goes-live date', await waitFor(`import('/js/store.js').then(async (s) => /^\\d{4}-\\d\\d-\\d\\d$/.test((await s.getNote('${idea}')).meta.postDate || ''))`, 3000));
+  await evalJs(`location.hash = '#/s/youtube'`);
+  await waitFor(`!!document.querySelector('.pg-cab[data-cab="Horror shorts"]')`, 6000);
+  await evalJs(`document.querySelector('.pg-cab[data-cab="Horror shorts"]').click()`); await wait(300);
+  await evalJs(`document.querySelector('[data-act="openfirst"]').click()`);
+  check('OPEN CABINET still opens the line-art drawer', await waitFor(`location.hash === '#/m/youtube/${idea}' && document.querySelectorAll('.la-fold').length === 4`, 6000), await evalJs('location.hash'));
+  noErrors('youtube Y3 + Y5');
 });
 
 // ---- run ----
