@@ -38,7 +38,7 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 |---|---|---|
 | Drawer (home) | card-catalog drawer, a folder tab per vault | search every vault, quick note, new vault, recent notes |
 | Writing (+ new vaults) | 1-bit pixel windows with a menu bar | rich text, headings, images, voice memos, links between notes, outline, tags, word goal, send to another vault; **canvases** (one per idea): text, stickies, checklists, note cards, images, storyboard frames, groups and arrows, played as an animatic or sent to YouTube as beats |
-| TV shows, Movies | Writing look, watch-list layout | status tabs, scores to one decimal, episodes, dates, rewatches, thoughts, characters with Japanese + English voice actors; look up a title on AniList, TVmaze or TMDB (free key, typed once) and keep only the fields you tick |
+| TV shows, Movies | Dark, Hobbies purple, on the shared parts (board W3) | status tabs, scores to one decimal, episodes, dates, rewatches, thoughts, characters with Japanese + English voice actors; look up a title on AniList, TVmaze or TMDB (free key, typed once) and keep only the fields you tick |
 | YouTube | peach + cream retro windows, film-strip pipeline | idea → script → film → edit → posted (or scrapped) stepper, history per video for Life, beats from bold words, thumbnail versions, every recording, progress meters, upload countdown, a corkboard of loose ideas that need no stage until they become a video |
 | Business | grey grid paper, mono | entries with notes, Money/Want/Time verdict, plan checklist, links, map view |
 | Music · Library | the turntable: flat black, white, red | the crate is a record, a groove per song, the needle follows what's playing; MP3s play here (tags and cover read from the file, 100 MB max), Spotify songs and links open out; synced lyrics from LRCLIB (saved for offline) or pasted, the music video from a YouTube link, liner notes, moments, moods, crates; import MP3s, links, Spotify liked songs and playlists |
@@ -176,6 +176,16 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   production (both notes keep the link). A commercial track ("claims") stays amber until you clear it. Add from a file (or drop
   one on the vault), a link, a studio song's best take, or a library mp3. The studio and library do not list sounds.
 - `js/stars/mu-model.js`, `js/stars/sb-model.js` (pure), `js/views/mu-cabinet.js`, `js/views/mu-song.js`, `js/views/sound-bank.js`.
+
+## Watch list on the shared parts (S12 step 12.2, board W3)
+
+- `#/v/tv` and `#/v/movies` open one watch list over both vaults: numbers (titles, mean score, episodes, days watched), status
+  tabs, ANIME / TV / MOVIE, sort, find. The open title: cover, source line, synopsis, genres, score, status, episodes (+1), dates,
+  rewatches, characters with JP / EN voice actors (★ favourites), staff, your thoughts, and the longer write-up in Writing.
+- Tap a voice actor (or an actor) to list every role of theirs in your list.
+- LOOK UP (AniList / TVmaze / TMDB) now also offers episode length, air dates, staff (director, music), and MAIN characters only
+  or all. A movie found on TMDB goes to Movies; anything else to TV shows.
+- Days watched = episodes seen plus full rewatches, times the episode length (24 / 42 / 110 min when the lookup gave none).
 
 ## Cutscenes (Section 5, S11)
 

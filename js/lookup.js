@@ -50,34 +50,41 @@ export async function search(source, q) {
   return d.results.slice(0, 8).map((m) => ({ source, id: m.id, title: m.title, sub: m.original_title !== m.title ? m.original_title : 'MOVIE', year: m.release_date ? +m.release_date.slice(0, 4) : null, cover: tmdbImg(m.poster_path, 'w92') }));
 }
 
-/** → { title, year, format, episodes, genres, synopsis, studio, cover, url, chars: [{ name, role, img, ja, en, actor }] } */
+const ymd = (d) => (d?.year ? `${d.year}-${String(d.month || 1).padStart(2, '0')}-${String(d.day || 1).padStart(2, '0')}` : '');
+/** → { title, year, format, episodes, runtime (min per episode), aired [start, end], genres, synopsis, studio, cover, url, chars: [{ name, role, img, ja, en, actor }], staff: [{ role, name }] } */
 export async function details(source, id) {
   if (source === 'anime') {
-    const d = await anilist(`query($id:Int){Media(id:$id,type:ANIME){id siteUrl title{romaji english} format episodes startDate{year} genres description(asHtml:false) coverImage{large}
+    const d = await anilist(`query($id:Int){Media(id:$id,type:ANIME){id siteUrl title{romaji english} format episodes duration startDate{year month day} endDate{year month day} genres description(asHtml:false) coverImage{large}
       studios(isMain:true){nodes{name}}
+      staff(sort:RELEVANCE,perPage:12){edges{role node{name{full}}}}
       characters(sort:[ROLE,RELEVANCE],perPage:16){edges{role node{name{full} image{medium}} ja:voiceActors(language:JAPANESE,sort:RELEVANCE){name{full}} en:voiceActors(language:ENGLISH,sort:RELEVANCE){name{full}}}}}}`, { id: +id });
     const m = d.Media;
     return {
       title: m.title.english || m.title.romaji, year: m.startDate?.year || null, format: m.format?.replace('_', ' ') || 'TV', episodes: m.episodes || null,
       genres: m.genres || [], synopsis: strip(m.description), studio: m.studios?.nodes?.[0]?.name || '', cover: m.coverImage?.large || '', url: m.siteUrl,
       chars: m.characters.edges.map((e) => ({ name: e.node.name.full, role: e.role === 'MAIN' ? 'MAIN' : 'SUPPORTING', img: e.node.image?.medium || '', ja: e.ja?.[0]?.name.full || '', en: e.en?.[0]?.name.full || '' })),
+      runtime: m.duration || null, aired: [ymd(m.startDate), ymd(m.endDate)],
+      staff: (m.staff?.edges || []).filter((e) => /^(director|music|original creator|series composition)/i.test(e.role || '')).slice(0, 4).map((e) => ({ role: e.role.replace(/\s*\(.*\)$/, ''), name: e.node.name.full })),
     };
   }
   if (source === 'tv') {
-    const r = await fetch(`https://api.tvmaze.com/shows/${+id}?embed[]=cast&embed[]=episodes`);
+    const r = await fetch(`https://api.tvmaze.com/shows/${+id}?embed[]=cast&embed[]=episodes&embed[]=crew`);
     if (!r.ok) throw new Error(`TVmaze said ${r.status}.`);
     const s = await r.json();
     return {
       title: s.name, year: s.premiered ? +s.premiered.slice(0, 4) : null, format: (s.type || 'TV').toUpperCase(), episodes: s._embedded?.episodes?.length || null,
       genres: s.genres || [], synopsis: strip(s.summary), studio: s.network?.name || s.webChannel?.name || '', cover: s.image?.original || s.image?.medium || '', url: s.url,
-      chars: (s._embedded?.cast || []).slice(0, 16).map((c) => ({ name: c.character?.name || '', role: '', img: c.character?.image?.medium || c.person?.image?.medium || '', actor: c.person?.name || '' })),
+      chars: (s._embedded?.cast || []).slice(0, 16).map((c, i) => ({ name: c.character?.name || '', role: i < 4 ? 'MAIN' : '', img: c.character?.image?.medium || c.person?.image?.medium || '', actor: c.person?.name || '' })),
+      runtime: s.averageRuntime || s.runtime || null, aired: [s.premiered || '', s.ended || ''],
+      staff: (s._embedded?.crew || []).filter((c) => /creator|showrunner|composer/i.test(c.type || '')).slice(0, 4).map((c) => ({ role: c.type, name: c.person?.name || '' })),
     };
   }
   const m = await tmdb(`movie/${+id}`, { append_to_response: 'credits' });
   return {
     title: m.title, year: m.release_date ? +m.release_date.slice(0, 4) : null, format: 'MOVIE', episodes: 1,
     genres: (m.genres || []).map((g) => g.name), synopsis: m.overview || '', studio: m.production_companies?.[0]?.name || '', cover: tmdbImg(m.poster_path, 'w342'), url: `https://www.themoviedb.org/movie/${m.id}`,
-    runtime: m.runtime || null,
+    runtime: m.runtime || null, aired: [m.release_date || '', ''],
     chars: (m.credits?.cast || []).slice(0, 16).map((c) => ({ name: c.character || '', role: c.order < 3 ? 'MAIN' : '', img: tmdbImg(c.profile_path), actor: c.name })),
+    staff: (m.credits?.crew || []).filter((c) => c.job === 'Director' || c.job === 'Original Music Composer').slice(0, 4).map((c) => ({ role: c.job === 'Director' ? 'Director' : 'Music', name: c.name })),
   };
 }

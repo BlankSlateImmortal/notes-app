@@ -447,21 +447,32 @@ scenario('writing: menu bar, shelf, page tools and a canvas that saves and plays
   noErrors('writing canvas');
 });
 
-scenario('watch list: TV shows and Movies score, sort and track titles', async () => {
+scenario('watch list (W3): one list over TV + Movies; score, sort, filter, track, voice actors', async () => {
   await fresh('#/v/movies');
-  check('Movies opens as a watch list in the Writing look', await waitFor(`!!document.querySelector('.wl') && document.body.dataset.theme === 'writing'`, 5000));
+  check('Movies opens as the watch list, on the shared parts', await waitFor(`!!document.querySelector('.wd') && /WATCH LIST/.test(document.querySelector('#ui-shell .ui-tc-t')?.textContent || '')`, 5000));
   for (const [title, score] of [['Film A', '7.2'], ['Film B', '9.1']]) {
-    await evalJs(`(()=>{ document.querySelector('#wl-q').value=${JSON.stringify(title)}; })()`);
     await evalJs(`(async()=>{ const s=await import('/js/store.js'); const n=await s.createNote('movies',{title:${JSON.stringify(title)},meta:{kind:'watch',status:'plan',score:null,eps:0,format:'MOVIE'}}); location.hash='#/v/movies/'+n.id; })()`);
     await wait(900);
-    await evalJs(`(()=>{ const r=document.querySelector('#wl-score'); r.value='${score}'; r.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    await evalJs(`(()=>{ const r=document.querySelector('#wd-score'); r.value='${score}'; r.dispatchEvent(new Event('input',{bubbles:true})); })()`);
     await wait(800);
   }
-  check('the list ranks by score', await waitFor(`[...document.querySelectorAll('.wl-row .wl-t')].map((e)=>e.firstChild.textContent).join('|') === 'Film B|Film A'`, 3000), await evalJs(`[...document.querySelectorAll('.wl-row .wl-t')].map((e)=>e.firstChild.textContent).join('|')`));
-  check('mean score shows one decimal pair', await evalJs(`/8\\.15/.test(document.querySelector('#wl-stats').textContent)`));
-  await evalJs(`(()=>{ const s=document.querySelector('#wl-status'); s.value='completed'; s.dispatchEvent(new Event('change',{bubbles:true})); })()`); await wait(900);
+  const order = `[...document.querySelectorAll('.wd-row .wd-t > b')].map((e)=>e.textContent).join('|')`;
+  check('the list ranks by score', await waitFor(`${order} === 'Film B|Film A'`, 3000), await evalJs(order));
+  check('mean score shows one decimal', await evalJs(`/8\\.[12]/.test(document.querySelector('#wd-stats').textContent) && /DAYS WATCHED/.test(document.querySelector('#wd-stats').textContent)`));
+  await evalJs(`(()=>{ const s=document.querySelector('#wd-status'); s.value='completed'; s.dispatchEvent(new Event('change',{bubbles:true})); })()`); await wait(900);
   const m = JSON.parse(await evalJs(`(async()=>{ const s=await import('/js/store.js'); const n=(await s.listNotes('movies')).find((x)=>x.title==='Film B'); return JSON.stringify(n.meta); })()`));
   check('completing a title sets the finish date', m.status === 'completed' && /^\d{4}-\d\d-\d\d$/.test(m.finished || ''), JSON.stringify(m));
+  await evalJs(`(async()=>{ const s=await import('/js/store.js');
+    await s.createNote('tv',{title:'Cowboy Bebop',meta:{kind:'watch',source:{site:'anime',id:1},status:'watching',score:9.4,eps:3,epsTotal:26,chars:[{name:'Spike Spiegel',role:'MAIN',ja:'Kōichi Yamadera',en:'Steve Blum'}]}});
+    await s.createNote('tv',{title:'Frieren',meta:{kind:'watch',source:{site:'anime',id:2},status:'plan',score:null,eps:0,epsTotal:28,chars:[{name:'Lügner',role:'SUPPORTING',ja:'Kōichi Yamadera'}]}}); })()`);
+  check('TV titles join the same list', await waitFor(`${order}.startsWith('Cowboy Bebop|Film B|Film A')`, 4000), await evalJs(order));
+  await evalJs(`document.querySelector('[data-type="ANIME"]').click()`);
+  check('ANIME shows only the anime', await waitFor(`${order} === 'Cowboy Bebop|Frieren'`, 3000), await evalJs(order));
+  await evalJs(`document.querySelector('.wd-row').click()`); await wait(700);
+  await evalJs(`document.querySelector('[data-ep="1"]').click()`); await wait(700);
+  check('+1 adds an episode', await waitFor(`/4 \\/ 26/.test(document.querySelector('#wd-eps')?.textContent || '')`, 3000));
+  await evalJs(`document.querySelector('[data-va-person="Kōichi Yamadera"]').click()`);
+  check('tapping a voice actor lists their roles across the list', await waitFor(`/2 ROLES IN YOUR LIST/.test(document.querySelector('.wd-roles')?.textContent || '') && /LÜGNER/.test(document.querySelector('.wd-roles').textContent)`, 3000));
   noErrors('watch list');
 });
 
