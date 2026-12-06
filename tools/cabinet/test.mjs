@@ -589,9 +589,9 @@ scenario('youtube star: cabinets as rings, a plate, four slots, unfiled, the she
     const w = (n) => Array.from({ length: n }, () => 'word').join(' ');
     for (const [k, t, meta, text] of [['a', 'Door gag', { channel: 'Scribbles', stage: 'script' }, w(500)], ['b', 'Chair bit', { channel: 'Scribbles', stage: 'idea' }, ''], ['c', 'Horror shorts', { channel: 'Scribbles', stage: 'edit' }, w(900)], ['d', 'Hallway', { channel: 'Scribbles', stage: 'idea' }, ''], ['p', 'Old one', { channel: 'Scribbles', stage: 'posted' }, w(300)], ['z', 'Loose thing', { cab: '' }, '']]) out[k] = (await s.createNote('youtube', { title: t, text, meta })).id;
     return out; })()`);
-  check('Scribbles shows four of four slots', await waitFor(`/4\\/4/.test(document.querySelector('.pg-cab[data-cab="Scribbles"]').textContent)`, 5000), await evalJs(`document.querySelector('.pg-cab[data-cab="Scribbles"]')?.textContent`));
+  check('Scribbles shows four of four slots', await waitFor(`/4 OF 4 IN PROGRESS/.test(document.querySelector('.pg-cab[data-cab="Scribbles"]').textContent)`, 5000), await evalJs(`document.querySelector('.pg-cab[data-cab="Scribbles"]')?.textContent`));
   await evalJs(`document.querySelector('.pg-cab[data-cab="Scribbles"]').click()`);
-  check('the plate lists what is inside and says FULL (no new-title box)', await waitFor(`document.querySelectorAll('.pg-plate .pg-row').length === 4 && /FULL/.test(document.querySelector('.pg-plate').textContent) && document.querySelector('.pg-new').hidden`, 4000));
+  check('the plate lists what is inside and says FULL (no new-title box)', await waitFor(`document.querySelectorAll('.pg-plate .pg-row').length === 4 && /FULL/.test(document.querySelector('.pg-plate').textContent) && !document.querySelector('.pg-plate .pg-new')`, 4000));
   check('the posted video is shelved, not in the ring', await evalJs(`!/Old one/.test(document.querySelector('.pg-plate .pg-list').textContent)`));
   check('four stage circles show', await evalJs(`document.querySelectorAll('.pg-plate .pg-circles .pg-c').length === 4`));
   check('Unfiled holds the loose one', await evalJs(`/1/.test(document.querySelector('.pg-unf').textContent)`));

@@ -8,7 +8,8 @@ import { short, VIDEO_METRICS, CHANNEL_METRICS, TRACK, MONETISE, channelKey, pla
 import * as A from './page-actions.js';
 
 const up = (s) => String(s || '').toUpperCase();
-const nice = (s) => up(String(s || '').replace(/([a-z])([A-Z])/g, '$1 $2')); // LostInThoughtMindAdrift reads as words
+const SHORT_NAME = { LostInThoughtMindAdrift: 'Mind Adrift' }; // long channel names, shortened so a label fits on one line
+const nice = (s) => up(SHORT_NAME[s] || String(s || '').replace(/([a-z])([A-Z])/g, '$1 $2'));
 export const COLOR = { youtube: '#e3102b', writing: '#6f7dff', business: '#ffbe0b' };
 const UNFILED = '__unfiled';
 const RING_R = [128, 212, 296, 380];
@@ -36,6 +37,26 @@ export function ringSvg(ring, size = 84, label = true) {
 /** The four stage circles: 0 none, 1 half, 2 done. */
 function circlesHtml(c, names, id, live) {
   return `<div class="pg-circles${live ? ' is-live' : ''}" data-for="${esc(id || '')}">${names.map((n, i) => `<button type="button" class="pg-c c${c ? c[i] : 0}" data-circle="${i}" ${live ? '' : 'disabled'} aria-label="${esc(n)}: ${['not started', 'in progress', 'done'][c ? c[i] : 0]}"><i></i><b>${esc(n)}</b></button>`).join('')}${c && readyToPost(c) ? '<em class="pg-ready">READY TO POST</em>' : ''}</div>`;
+}
+
+/* ---------- board Y2 pieces (YouTube): a cabinet as a disc of four arcs, the stage pips ---------- */
+const STAR_PATH = 'M60 0 C63 47 73 57 120 60 C73 63 63 73 60 120 C57 73 47 63 0 60 C47 57 57 47 60 0 Z';
+/** The conic-gradient of a cabinet disc: four arcs with small gaps; filled part in the star's colour (grey when stale). */
+function discBg(ring) {
+  return `conic-gradient(${ring.slots.map((s, i) => {
+    const o = i * 90, a = o + 4, b = o + 86, base = s ? '#2a2a2a' : '#1c1c1c';
+    if (!s || !s.fill) return `transparent ${o}deg ${a}deg,${base} ${a}deg ${b}deg,transparent ${b}deg ${o + 90}deg`;
+    const f = (a + 82 * s.fill).toFixed(1);
+    return `transparent ${o}deg ${a}deg,${s.stale ? '#8a8a8a' : 'var(--sc)'} ${a}deg ${f}deg,${base} ${f}deg ${b}deg,transparent ${b}deg ${o + 90}deg`;
+  }).join(',')})`;
+}
+const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="#050505" stroke-width="2.4"></path></svg>';
+/** The four stage pips of one video (board Y2: "EDIT · STAGE 3 OF 4"), clickable. */
+function ytPips(s, names) {
+  if (!s) return `<div class="pg-circles ys-pips"><span class="ys-k">EMPTY SLOT</span>${names.map(() => '<button type="button" class="pg-c c0" disabled><i></i></button>').join('')}</div>`;
+  const c = s.circles || [0, 0, 0, 0];
+  const k = Math.min(4, (c.findIndex((x) => x !== 2) + 1) || 4);
+  return `<div class="pg-circles is-live ys-pips" data-for="${esc(s.id)}"><span class="ys-k">${esc(STAGE_NAME[s.stage] || 'IDEA')} · STAGE ${k} OF 4</span>${names.map((n, i) => `<button type="button" class="pg-c c${c[i]}" data-circle="${i}" aria-label="${esc(n)}: ${['not started', 'in progress', 'done'][c[i]]}" title="${esc(n)}"><i>${c[i] === 2 ? CHECK : ''}</i></button>`).join('')}${readyToPost(c) ? '<em class="pg-ready">READY</em>' : ''}</div>`;
 }
 
 /**
@@ -68,7 +89,66 @@ export function mountPage(host, ctx) {
   const scene = $('.pg-scene'), plate = $('.pg-plate');
 
   /* ---------- the scene: distance rings, the star, a ring of four arcs per cabinet ---------- */
+  /* ---------- the YouTube scene (board Y2): the red star, four tilted orbits, cabinets as discs with their labels beside ---------- */
+  const ORBITS = [[330, 130, -18, 'hi'], [500, 200, 12, ''], [660, 270, -8, ''], [780, 330, 20, 'dash']];
+  function drawSceneYT() {
+    const w = scene.clientWidth || 800, h = scene.clientHeight || 700, foot = 58;
+    const cx = w / 2, cy = (h - foot) / 2 + 6;
+    const k = Math.max(0.6, Math.min(w / 860, (h - foot) / 560, 1)); // the board's orbits are drawn for an 800 x 700 scene
+    const S = Math.round(Math.max(58, Math.min(76, 76 * k)));
+    const rings = ORBITS.map(([rw, rh, rot, c]) => ({ a: (rw / 2) * k, b: (rh / 2) * k, rot: (rot * Math.PI) / 180, c, rw: rw * k, rh: rh * k, deg: rot }));
+    // places nothing may cover: the floating plate, the title over the star, the star, the legend, the button row
+    const pr = plate.getBoundingClientRect(), sr = scene.getBoundingClientRect();
+    const box = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
+    const keepOut = [box(0, 0, 360, 44), box(cx - 130, cy - 130, cx + 130, cy - 60), box(cx - 64, cy - 64, cx + 64, cy + 64), box(0, h - foot, w, h)];
+    if (pr.width && getComputedStyle(plate).position === 'absolute') keepOut.push(box(pr.left - sr.left - 10, pr.top - sr.top - 10, pr.right - sr.left + 10, pr.bottom - sr.top + 10));
+    const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    const placed = []; // { x, y, disc, lab }
+    const ringFor = (i) => (i === 0 ? 0 : i <= 2 ? 1 : i <= 5 ? 2 : 3);
+    const pos = order.map((r, i) => {
+      const o = rings[ringFor(i)];
+      let best = null;
+      for (let t = 0; t < 360; t += 6) {
+        const th = (t * Math.PI) / 180, ex = o.a * Math.cos(th), ey = o.b * Math.sin(th);
+        const x = cx + ex * Math.cos(o.rot) - ey * Math.sin(o.rot), y = cy + ex * Math.sin(o.rot) + ey * Math.cos(o.rot);
+        const disc = box(x - S / 2 - 8, y - S / 2 - 8, x + S / 2 + 8, y + S / 2 + 8);
+        const sides = x > cx + 40 ? ['right', 'below', 'left'] : x < cx - 40 ? ['left', 'below', 'right'] : ['below', 'right', 'left'];
+        for (const side of sides) {
+          const lab = side === 'right' ? box(x + S / 2 + 10, y - S / 2, x + S / 2 + 230, y - S / 2 + 46) : side === 'left' ? box(x - S / 2 - 230, y - S / 2, x - S / 2 - 10, y - S / 2 + 46) : box(x - 110, y + S / 2 + 10, x + 110, y + S / 2 + 62);
+          if (lab.x0 < 4 || lab.x1 > w - 4 || disc.x0 < 0 || disc.x1 > w || disc.y0 < 0) continue;
+          let bad = 0;
+          for (const q of [...keepOut, ...placed.flatMap((p) => [p.disc, p.lab])]) { if (hit(disc, q)) bad += 3; if (hit(lab, q)) bad += 1; }
+          const near = placed.length ? Math.min(...placed.map((p) => Math.hypot(p.x - x, p.y - y))) : 999;
+          const score = bad * 1000 - Math.min(near, 400);
+          if (!best || score < best.score) best = { x, y, side, disc, lab, score };
+          break; // the first side that fits on screen is the one for this angle
+        }
+      }
+      if (!best) best = { x: cx + o.a, y: cy, side: 'below', disc: box(0, 0, 0, 0), lab: box(0, 0, 0, 0) };
+      placed.push(best);
+      return { r, ...best };
+    });
+    const posted = view.shelf.filter((x) => !x.scrapped).length;
+    scene.innerHTML = `${rings.map((o) => `<i class="ys-orb${o.c ? ` ${o.c}` : ''}" style="left:${cx}px;top:${cy}px;width:${o.rw}px;height:${o.rh}px;transform:translate(-50%,-50%) rotate(${o.deg}deg)"></i>`).join('')}
+      <p class="ys-legend">EACH CABINET IS A RING OF FOUR SLOTS · FILL = SCRIPT WORDS / 1K · A VIDEO WITH NO SCRIPT KEEPS AN EMPTY ARC<br>A FINISHED VIDEO LEAVES THE RING AT ONCE (SHELF) · GREY + STALE TAG = UNTOUCHED 14 DAYS</p>
+      <span class="ys-title" style="left:${cx}px;top:${cy - 122 * Math.min(1, k)}px" aria-hidden="true">${esc(up(star.name))}</span>
+      <span class="ys-hint" style="left:${cx}px;top:${cy - 76 * Math.min(1, k)}px">CLICK THE STAR · THE SHELF · ${posted} POSTED</span>
+      <button type="button" class="pg-star ys-star${mode === 'shelf' ? ' on' : ''}" data-act="shelf" style="left:${cx - 56}px;top:${cy - 56}px" aria-label="The shelf: ${view.shelf.length} finished"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="${STAR_PATH}"></path></svg></button>
+      ${pos.map(({ r, x, y, side }) => {
+    const rk = rankOf[r.id], port = TRACK[r.id] === 'none';
+    const dot = r.used ? `<i class="ys-dot" style="${r.stale ? 'background:#9a9a9a;opacity:.6' : `opacity:${rk?.rank === 1 ? 0.95 : rk?.rank ? 0.75 : 0.6}`}"></i>` : '';
+    const tag = r.stale ? '<span class="mq-tg stale">STALE</span>' : r.over ? `<span class="mq-tg">+${r.over}</span>` : rk?.rank === 1 && rk.avg !== null && rk.avg !== undefined ? `<span class="mq-tg live" title="Nº1 nearest the star: recent average views">${short(rk.avg)}</span>` : '';
+    return `<button type="button" class="pg-cab ys-cab${r.id === sel && mode === 'cabinet' ? ' on' : ''}${port ? ' is-port' : ''}" data-cab="${esc(r.id)}" style="left:${(x - S / 2).toFixed(1)}px;top:${(y - S / 2).toFixed(1)}px;width:${S}px;height:${S}px" aria-label="${esc(nice(r.name))}, ${r.used} of ${SLOTS} in progress, ${r.shelved} posted">
+        <span class="ys-disc" style="background:${discBg(r)}"><i class="ys-hole"></i>${dot}</span>
+        <span class="ys-lab ${side}"><span class="pg-nm">${esc(nice(r.name))}</span><span class="pg-cs">${Math.min(r.used, SLOTS)} OF ${SLOTS} IN PROGRESS · ${port ? 'NO METRICS' : `${r.shelved} POSTED`}</span>${tag}</span></button>`;
+  }).join('')}
+      <div class="pg-foot"><button type="button" class="pg-add" data-act="newcab">+ NEW CABINET</button>
+        <button type="button" class="pg-unf${sel === UNFILED && mode === 'cabinet' ? ' on' : ''}" data-cab="${UNFILED}"><b>IDEAS TRAY</b><i>· ${view.unfiled.length} UNFILED</i></button>
+        <button type="button" class="pg-add pg-room" data-act="room">ROOM · ${view.posted.length} POSTED</button><span class="pg-k pg-foot-k">CLOSER TO THE STAR = BETTER RECENT VIEWS (3+ POSTED). OPENING A CABINET SHOWS ITS FOLDERS.</span></div>`;
+  }
+
   function drawScene() {
+    if (isYT) return drawSceneYT();
     const top = isYT ? 34 : 0, foot = 52; // room for the legend (YouTube) and the row of buttons along the bottom
     const w = scene.clientWidth || 700, h = scene.clientHeight || 520, cx = w / 2, cy = top + (h - top - foot) / 2 + 10;
     const mx = Math.max(150, w / 2 - 96), my = Math.max(110, (h - top - foot) / 2 - 40);
@@ -114,6 +194,27 @@ export function mountPage(host, ctx) {
     const rows = [...ring.slots.filter(Boolean), ...ring.extra];
     const shown = rows.find((s) => s.id === hover) || rows[0];
     const rk = rankOf[ring.id];
+    if (isYT) {
+      const port = TRACK[ring.id] === 'none', room = hasRoom(ring);
+      const free = Math.max(0, SLOTS - rows.length);
+      plate.innerHTML = `<div class="pg-card ys-card">
+        <div class="ys-k ys-selk">SELECTED · ${esc(up(star.name))}</div>
+        <div class="ys-pipwrap">${names ? ytPips(shown, names) : ''}</div>
+        <div class="ys-big"><span class="ys-disc big" style="background:${discBg(ring)}"><i class="ys-hole"></i><span class="ys-dn"><b>${Math.min(ring.used, SLOTS)}/${SLOTS}</b><small>SLOTS</small></span></span></div>
+        <div class="ys-info"><div class="ys-head"><b class="ys-name">${esc(nice(ring.name))}</b>
+            <span class="ys-sub">${Math.min(ring.used, SLOTS)} OF ${SLOTS} IN PROGRESS · ${port ? 'PORTFOLIO · NO METRICS' : `${ring.shelved} POSTED`}${ring.over ? ` · ${ring.over} OVER` : ''}</span>
+            ${rk?.avg !== null && rk?.avg !== undefined ? `<span class="ys-sub">RECENT AVG ${short(rk.avg)} VIEWS${rk.rank ? ` · Nº${rk.rank} NEAREST THE STAR` : ''}</span>` : !port && rk && rk.count < 3 ? `<span class="ys-sub">RANKED AFTER 3 POSTED (${rk.count})</span>` : ''}</div>
+          <div class="ys-k">WHAT IS INSIDE</div>
+          <ul class="pg-list ys-list">${rows.map((x) => `<li class="pg-row ys-row${x.id === hover ? ' on' : ''}${x.stale ? ' is-stale' : ''}" data-row="${esc(x.id)}"><button type="button" class="pg-open" data-open="${esc(x.id)}"><b>${esc(x.title)}</b><em>${esc(STAGE_NAME[x.stage] || 'IDEA')}</em><small>${esc(view.progress?.[x.id] || (x.words ? `${x.words} / 1K` : '0 / 1K'))}${x.stale ? ' · STALE' : ''}</small></button>
+              <select class="pg-mv" data-mv="${esc(x.id)}" aria-label="Move ${esc(x.title)}"><option value="">MOVE…</option>${view.cabs.filter((c) => c.id !== sel).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}<option value="${UNFILED}">UNFILED</option></select></li>`).join('')}
+            ${room ? `<li class="pg-slot ys-slot"><form class="pg-new" data-form="video"><input name="t" maxlength="120" placeholder="+ NEW VIDEO" aria-label="New video title, then Enter" autocomplete="off"><em>SLOT ${rows.length + 1}</em></form></li>` : ''}
+            ${Array.from({ length: Math.max(0, free - 1) }, (_, i) => `<li class="pg-slot ys-slot"><button type="button" data-act="slotnew"><b>+ NEW VIDEO</b><em>SLOT ${rows.length + i + 2}</em></button></li>`).join('')}</ul>
+          ${room ? '' : `<p class="pg-full">FULL · ${SLOTS} IN PROGRESS. FINISH OR MOVE ONE TO ADD MORE.</p>`}
+          ${msg ? `<p class="pg-msg">${esc(msg)}</p>` : ''}</div>
+        <div class="ys-acts"><button type="button" class="ys-btn" data-act="openfirst" ${shown ? '' : 'disabled'}>OPEN CABINET</button><button type="button" class="ys-mini" data-act="rename">RENAME</button><button type="button" class="ys-mini" data-act="delete">DELETE</button></div>
+      </div>`;
+      return;
+    }
     plate.innerHTML = `<div class="pg-card">
       <div class="pg-head">${names ? circlesHtml(shown?.circles, names, shown?.id, !!shown) : ''}</div>
       <div class="pg-big">${ringSvg(ring, 120, false)}<div><div class="pg-name">${esc(nice(ring.name))}</div>
@@ -203,7 +304,7 @@ export function mountPage(host, ctx) {
   }
 
   /* ---------- events ---------- */
-  const redraw = () => { drawScene(); drawPlate(); drawWeek(); };
+  const redraw = () => { drawPlate(); drawWeek(); drawScene(); }; // the plate first: the YouTube scene keeps its cabinets clear of it
   const act = async (fn) => { try { msg = (await fn()) || ''; } catch (e) { msg = e.message || 'That did not work.'; } handlers.remember?.({ sel, mode, msg }); handlers.refresh?.(); redraw(); };
   host.addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t) return;
@@ -262,7 +363,7 @@ export function mountPage(host, ctx) {
     const r = e.target.closest('.pg-row[data-row]'); if (!r || r.dataset.row === hover || mode !== 'cabinet' || !names) return;
     hover = r.dataset.row;
     const ring = view.rings.find((x) => x.id === sel); const s = ring && [...ring.slots.filter(Boolean), ...ring.extra].find((x) => x.id === hover);
-    const head = plate.querySelector('.pg-head'); if (head && s) head.innerHTML = circlesHtml(s.circles, names, s.id, true);
+    const head = plate.querySelector(isYT ? '.ys-pipwrap' : '.pg-head'); if (head && s) head.innerHTML = isYT ? ytPips(s, names) : circlesHtml(s.circles, names, s.id, true);
     plate.querySelectorAll('.pg-row').forEach((x) => x.classList.toggle('on', x === r));
   }, on);
   const ro = new ResizeObserver(() => drawScene()); ro.observe(scene);
