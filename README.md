@@ -113,6 +113,14 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   subtracts, and notes written before this existed start counting from their first log.
 - **Business**: the same scene and plate, no right column.
 
+## Music star (board MU1; user, 2026-12-06: Music is its own star)
+
+- Music moved out of Hobbies into its own star (Nº04, cyan, top centre of the sky). Hobbies (Nº05, now purple) keeps Fitness, TV shows, Movies.
+- Song cabinets: Singles (default), EP 01, Covers, plus your own. Every song is a moon; it opens in the studio (the music room).
+- Ring fill = song stage (IDEA 25 · LYRICS 50 · DEMO 75 · DONE 100); the pips set the stage. Stage changes are logged on the song (`meta.log`).
+- Closer = most recently worked on (music has no view count). Right column: studio time this week (music-room focus + stopwatch "Studio"),
+  songs moved a stage, phone hummed ideas with FILE INTO (a new song at the idea stage, audio kept), START STOPWATCH · STUDIO, PRIORITY.
+
 ## Cutscenes (Section 5, S11)
 
 - **Cargo box** (`js/cutscene/cargo.js`, board Y6 A): filing an idea from the Unfiled tray into a cabinet, or moving an item to another

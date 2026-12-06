@@ -10,7 +10,7 @@ import * as A from './page-actions.js';
 const up = (s) => String(s || '').toUpperCase();
 const SHORT_NAME = { LostInThoughtMindAdrift: 'Mind Adrift' }; // long channel names, shortened so a label fits on one line
 const nice = (s) => up(SHORT_NAME[s] || String(s || '').replace(/([a-z])([A-Z])/g, '$1 $2'));
-export const COLOR = { youtube: '#e3102b', writing: '#6f7dff', business: '#ffbe0b' };
+export const COLOR = { youtube: '#e3102b', writing: '#6f7dff', business: '#ffbe0b', music: '#18c8ff' };
 const UNFILED = '__unfiled';
 const RING_R = [128, 212, 296, 380];
 const STAGE_NAME = { idea: 'IDEA', script: 'SCRIPT', film: 'FILM', edit: 'EDIT', ready: 'READY', scheduled: 'SCHEDULED', posted: 'LIVE', scrapped: 'SCRAPPED' };
@@ -56,7 +56,7 @@ function ytPips(s, names, starId = 'youtube') {
   if (!s) return `<div class="pg-circles ys-pips"><span class="ys-k">EMPTY SLOT</span>${names.map(() => '<button type="button" class="pg-c c0" disabled><i></i></button>').join('')}</div>`;
   const c = s.circles || [0, 0, 0, 0];
   const k = Math.min(4, (c.findIndex((x) => x !== 2) + 1) || 4);
-  return `<div class="pg-circles is-live ys-pips" data-for="${esc(s.id)}"><span class="ys-k">${esc(starId === 'youtube' ? STAGE_NAME[s.stage] || 'IDEA' : names[k - 1])} · STAGE ${k} OF 4</span>${names.map((n, i) => `<button type="button" class="pg-c c${c[i]}" data-circle="${i}" aria-label="${esc(n)}: ${['not started', 'in progress', 'done'][c[i]]}" title="${esc(n)}"><i>${c[i] === 2 ? CHECK : ''}</i></button>`).join('')}${readyToPost(c) ? '<em class="pg-ready">READY</em>' : ''}</div>`;
+  return `<div class="pg-circles is-live ys-pips" data-for="${esc(s.id)}"><span class="ys-k">${esc(starId === 'youtube' ? STAGE_NAME[s.stage] || 'IDEA' : starId === 'music' ? String(s.stage || 'idea').toUpperCase() : names[k - 1])} · STAGE ${starId === 'music' ? Math.max(1, ['idea', 'lyrics', 'demo', 'done'].indexOf(s.stage) + 1) : k} OF 4</span>${names.map((n, i) => `<button type="button" class="pg-c c${c[i]}" data-circle="${i}" aria-label="${esc(n)}: ${['not started', 'in progress', 'done'][c[i]]}" title="${esc(n)}"><i>${c[i] === 2 ? CHECK : ''}</i></button>`).join('')}${readyToPost(c) ? '<em class="pg-ready">READY</em>' : ''}</div>`;
 }
 
 /* What each cabinet star says on its page (boards Y2, WR1; Business has no board and borrows their look). */
@@ -72,15 +72,22 @@ const BOARD = {
     hint: (v) => `CLICK THE STAR · THE SHELF · ${v.shelf.length} FINISHED`, done: 'FINISHED', newLabel: 'NEW PROJECT', tray: 'UNFILED',
     foot: 'CLOSER TO THE STAR = MORE WORDS WRITTEN IN THE LAST 30 DAYS. JOURNAL LIVES IN LIFE (LOCKED), NOT HERE.', side: true,
   },
+  music: {
+    legend: 'EACH CABINET IS A RING OF FOUR SLOTS · FILL = SONG STAGE: IDEA 25 · LYRICS 50 · DEMO 75 · DONE 100<br>A FINISHED SONG LEAVES THE RING AT ONCE (SHELF) · GREY + STALE TAG = UNTOUCHED 14 DAYS',
+    hint: (v) => `CLICK THE STAR · THE SHELF · ${v.shelf.length} DONE`, done: 'DONE', newLabel: 'NEW SONG', tray: 'UNFILED', unit: 'SONGS ',
+    foot: 'MUSIC HAS NO VIEW COUNT, SO CLOSER = MOST RECENTLY WORKED ON.', side: true,
+  },
   business: {
     legend: 'EACH CABINET IS A RING OF FOUR SLOTS · FILL = WORDS / 1K<br>A FINISHED ITEM LEAVES THE RING AT ONCE (SHELF) · GREY + STALE TAG = UNTOUCHED 14 DAYS',
     hint: (v) => `CLICK THE STAR · THE SHELF · ${v.shelf.length} DONE`, done: 'DONE', newLabel: 'NEW ITEM', tray: 'UNFILED',
     foot: 'OPENING A CABINET SHOWS ITS FOLDERS.', side: false,
   },
 };
+const lastLabel = (t) => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'TODAY' : d === 1 ? 'YESTERDAY' : `${d} DAYS AGO`; };
 /** A project's stage from its circles (Writing: IDEA, DRAFT 1, DRAFT 2, EDIT), or YouTube's own stage. */
 const stageOf = (s, starId, names) => {
   if (starId === 'youtube') return STAGE_NAME[s.stage] || 'IDEA';
+  if (starId === 'music') return String(s.stage || 'idea').toUpperCase();
   if (!names || !s.circles) return 'OPEN';
   const k = s.circles.findIndex((x) => x !== 2);
   return k < 0 ? 'DONE' : names[k];
@@ -98,6 +105,7 @@ export function mountPage(host, ctx) {
   const isYT = star.id === 'youtube';
   const B = BOARD[star.id] || BOARD.business; // every cabinet star now has the board look
   const hasSide = !!B.side;
+  const itemBase = star.openInRoom ? `#/v/${encodeURIComponent(star.vault)}/` : `#/m/${encodeURIComponent(star.id)}/`; // songs open in the studio
   const rankOf = Object.fromEntries(view.rank.map((r) => [r.cab, r]));
   // nearest the star first: ranked cabinets, then the rest by what you touched last
   const order = [...view.rings].sort((a, b) => ((rankOf[a.id]?.rank ?? 99) - (rankOf[b.id]?.rank ?? 99)) || b.last - a.last);
@@ -168,11 +176,12 @@ export function mountPage(host, ctx) {
     const tag = r.stale ? '<span class="mq-tg stale">STALE</span>' : r.over ? `<span class="mq-tg">+${r.over}</span>` : rk?.rank === 1 && rk.avg !== null && rk.avg !== undefined ? `<span class="mq-tg live" title="Nº1 nearest the star: recent average views">${short(rk.avg)}</span>` : rk?.rank === 1 && rk.words30 ? `<span class="mq-tg live" title="Nº1 nearest the star: words written in 30 days">${kfmt(rk.words30)} W</span>` : '';
     return `<button type="button" class="pg-cab ys-cab${r.id === sel && mode === 'cabinet' ? ' on' : ''}${port ? ' is-port' : ''}" data-cab="${esc(r.id)}" style="left:${(x - S / 2).toFixed(1)}px;top:${(y - S / 2).toFixed(1)}px;width:${S}px;height:${S}px" aria-label="${esc(nice(r.name))}, ${r.used} of ${SLOTS} in progress, ${r.shelved} ${B.done.toLowerCase()}">
         <span class="ys-disc" style="background:${discBg(r)}"><i class="ys-hole"></i>${dot}</span>
-        <span class="ys-lab ${side}"><span class="pg-nm">${esc(nice(r.name))}</span><span class="pg-cs">${Math.min(r.used, SLOTS)} OF ${SLOTS} IN PROGRESS · ${port ? 'NO METRICS' : `${r.shelved} ${B.done}`}</span>${tag}</span></button>`;
+        <span class="ys-lab ${side}"><span class="pg-nm">${esc(nice(r.name))}</span><span class="pg-cs">${Math.min(r.used, SLOTS)} OF ${SLOTS} ${B.unit || ''}IN PROGRESS · ${port ? 'NO METRICS' : `${r.shelved} ${B.done}`}</span>${tag}</span></button>`;
   }).join('')}
       <div class="pg-foot"><button type="button" class="pg-add" data-act="newcab">+ NEW CABINET</button>
         <button type="button" class="pg-unf${sel === UNFILED && mode === 'cabinet' ? ' on' : ''}" data-cab="${UNFILED}"><b>${B.tray}</b><i>· ${view.unfiled.length}${isYT ? ' UNFILED' : ''}</i></button>
         <button type="button" class="pg-add pg-room" data-act="room">ROOM · ${isYT ? `${view.posted.length} POSTED` : `ALL NOTES · ${view.rings.reduce((a, r) => a + r.used + r.shelved, 0) + view.unfiled.length}`}</button>
+        ${star.id === 'music' ? '<button type="button" class="pg-add pg-room" data-act="room">LIBRARY · SOUNDS FOR VIDEOS ▸</button>' : ''}
         ${star.id === 'writing' ? `<button type="button" class="pg-add pg-room" data-act="inbox">INBOX · ${(view.inbox || []).length} VOICE NOTE${(view.inbox || []).length === 1 ? '' : 'S'}</button>` : ''}<span class="pg-k pg-foot-k">${B.foot}</span></div>`;
   }
 
@@ -231,7 +240,8 @@ export function mountPage(host, ctx) {
         <div class="ys-pipwrap">${names ? ytPips(shown, names, star.id) : ''}</div>
         <div class="ys-big"><span class="ys-disc big" style="background:${discBg(ring)}"><i class="ys-hole"></i><span class="ys-dn"><b>${Math.min(ring.used, SLOTS)}/${SLOTS}</b><small>SLOTS</small></span></span></div>
         <div class="ys-info"><div class="ys-head"><b class="ys-name">${esc(nice(ring.name))}</b>
-            <span class="ys-sub">${Math.min(ring.used, SLOTS)} OF ${SLOTS} IN PROGRESS · ${port ? 'PORTFOLIO · NO METRICS' : `${ring.shelved} ${B.done}`}${ring.over ? ` · ${ring.over} OVER` : ''}</span>
+            <span class="ys-sub">${Math.min(ring.used, SLOTS)} OF ${SLOTS} ${B.unit || ''}IN PROGRESS · ${port ? 'PORTFOLIO · NO METRICS' : `${ring.shelved} ${B.done}`}${ring.over ? ` · ${ring.over} OVER` : ''}</span>
+            ${star.id === 'music' && ring.last ? `<span class="ys-sub">LAST WORKED ON · ${esc(lastLabel(ring.last))}${rk?.rank ? ` · Nº${rk.rank} NEAREST THE STAR` : ''}</span>` : ''}
             ${rk?.words30 ? `<span class="ys-sub">${kfmt(rk.words30)} WORDS IN 30 D${rk.rank ? ` · Nº${rk.rank} NEAREST THE STAR` : ''}</span>` : ''}
             ${rk?.avg !== null && rk?.avg !== undefined ? `<span class="ys-sub">RECENT AVG ${short(rk.avg)} VIEWS${rk.rank ? ` · Nº${rk.rank} NEAREST THE STAR` : ''}</span>` : isYT && !port && rk && rk.count < 3 ? `<span class="ys-sub">RANKED AFTER 3 POSTED (${rk.count})</span>` : ''}</div>
           <div class="ys-k">WHAT IS INSIDE</div>
@@ -320,8 +330,30 @@ export function mountPage(host, ctx) {
       <div class="pg-prio"><span class="pg-k">PRIORITY</span>${view.priority ? `<button type="button" class="pg-it" data-open="${esc(view.priority.id)}">${esc(view.priority.text)}</button>` : '<span class="pg-note">Nothing open. Start a project in a cabinet.</span>'}</div>`;
   }
 
+  /* ---------- Music (board MU1): studio time this week, songs moved a stage, hummed ideas ---------- */
+  function drawStudio(el) {
+    const S = view.studio || { week: [], total: 0 };
+    if (!S.week.length) { el.innerHTML = ''; return; }
+    const days = S.week.map((d) => d.day);
+    const range = days[0].slice(0, 7) === days[6].slice(0, 7) ? `${md(days[0])} – ${Number(days[6].slice(8))}` : `${md(days[0])} – ${md(days[6])}`;
+    const max = Math.max(60, ...S.week.map((d) => d.min)), H = 130;
+    const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} H ${String(m % 60).padStart(2, '0')}` : `${m} MIN`);
+    const moved = view.moved || [], items = view.inbox || [];
+    el.innerHTML = `<div class="pg-wk-h"><div><div class="pg-k">THIS WEEK · ${esc(range)}</div><b class="pg-wk-t">STUDIO TIME</b></div><span class="pg-wk-tag">NO DAILY GOAL · OPTIONAL</span></div>
+      <div class="wr-bars" role="img" aria-label="Minutes in the studio each day this week">
+        ${S.week.map((d, i) => `<div class="wr-day${d.today ? ' today' : ''}"><div class="wr-col"><i style="height:${((d.min / max) * H).toFixed(1)}px"></i></div><span class="pg-k">${DN[i]}</span><small>${d.min ? esc(hm(d.min)) : ''}</small></div>`).join('')}</div>
+      <div class="wr-row"><span>THIS WEEK</span><b>${S.total ? `${esc(hm(S.total))} IN THE STUDIO` : 'NO STUDIO TIME YET'}</b></div>
+      <div class="wr-row"><span>SONGS MOVED A STAGE</span><b>${moved.length}${moved.length ? ` · ${moved.slice(-2).map((m) => `${esc(up(m.title))} → ${esc(m.to)}`).join(', ')}` : ''}</b></div>
+      <div class="wr-inbox" tabindex="-1"><div class="wr-ih"><span class="pg-k">PHONE · HUMMED IDEAS</span><span class="wr-chip">${items.length} UNFILED</span></div>
+        ${items.slice(0, 6).map((it) => `<div class="wr-row wr-in"><span>${esc(new Date(it.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }).toUpperCase())} · HUMMED CLIP</span><select class="wr-file" data-inbox="${esc(it.id)}" aria-label="File this clip"><option value="">FILE INTO ▾</option>${view.cabs.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>`).join('') || '<p class="pg-note">Nothing waiting. Hum into the phone and the clip lands here.</p>'}
+        <p class="pg-k wr-note">FILE A CLIP AS A NEW SONG (STAGE IDEA). IT KEEPS THE AUDIO; NO TRANSCRIPTION FOR HUMMING.</p></div>
+      <div class="pg-btns pg-wk-acts"><button type="button" class="pg-b" data-act="watchstudio">START STOPWATCH · STUDIO</button><button type="button" class="pg-b dash" data-act="slotnew">+ NEW SONG</button></div>
+      <div class="pg-prio"><span class="pg-k">PRIORITY</span>${view.priority ? `<button type="button" class="pg-it" data-open="${esc(view.priority.id)}">${esc(view.priority.text)}</button>` : '<span class="pg-note">No song in progress. Start one in a cabinet.</span>'}</div>`;
+  }
+
   function drawWeek() {
     const el = $('.pg-week'); if (!el) return;
+    if (star.id === 'music') return drawStudio(el);
     if (!isYT) return drawWords(el);
     const days = view.lanes?.days?.length ? view.lanes.days : view.board.map((d) => d.day);
     if (!days.length) { el.innerHTML = ''; return; }
@@ -368,7 +400,7 @@ export function mountPage(host, ctx) {
     if (t.dataset.fly) { handlers.fly(t.dataset.fly); return; }
     if (t.dataset.cab) { sel = t.dataset.cab; mode = 'cabinet'; hover = null; msg = ''; redraw(); return; }
     if (t.dataset.plan) { dateMode = 'plan'; plate._planId = t.dataset.plan; drawWeek(); $('.pg-date input')?.focus(); return; }
-    if (t.dataset.open) { handlers.open(`#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(t.dataset.open)}`); return; }
+    if (t.dataset.open) { handlers.open(`${itemBase}${encodeURIComponent(t.dataset.open)}`); return; }
     if (t.dataset.circle !== undefined) {
       const id = t.closest('.pg-circles').dataset.for; if (!id) return;
       await act(() => A.cycleCircle(star.id, id, +t.dataset.circle)); return;
@@ -378,6 +410,7 @@ export function mountPage(host, ctx) {
     else if (a === 'room') handlers.open(`#/v/${star.vault}`);
     else if (a === 'inbox') { const ib = $('.wr-inbox'); ib?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); ib?.focus({ preventScroll: true }); }
     else if (a === 'goal') { const v = await handlers.ask('Daily word goal', String(wordGoal)); if (v) await act(async () => { const m = await A.setWordGoal(v); wordGoal = await A.getWordGoal(); return m; }); }
+    else if (a === 'watchstudio') { try { const w = await import('../watch-run.js'); await w.start('other', 'Studio'); msg = 'Stopwatch running · Studio.'; } catch (err) { msg = err.message || 'Could not start the stopwatch.'; } drawPlate(); }
     else if (a === 'watch') { try { const w = await import('../watch-run.js'); await w.start('script', 'Writing'); msg = 'Stopwatch running · Writing.'; } catch (err) { msg = err.message || 'Could not start the stopwatch.'; } drawPlate(); }
     else if (a === 'newnote') { await act(async () => { const n = await A.newItem(star.id, null, ''); handlers.open(`#/v/${star.vault}/${n.id}`); }); }
     else if (a === 'slotnew') $('.pg-new input')?.focus();
@@ -386,7 +419,7 @@ export function mountPage(host, ctx) {
     else if (a === 'shelf') { mode = mode === 'shelf' ? 'cabinet' : 'shelf'; msg = ''; redraw(); }
     else if (a === 'back') { mode = 'cabinet'; redraw(); }
     else if (a === 'stats') { mode = 'stats'; redraw(); }
-    else if (a === 'openfirst') { const ring = view.rings.find((r) => r.id === sel); const s = ring && ([...ring.slots.filter(Boolean), ...ring.extra].find((x) => x.id === hover) || ring.slots.find(Boolean)); if (s) handlers.open(`#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(s.id)}`); }
+    else if (a === 'openfirst') { const ring = view.rings.find((r) => r.id === sel); const s = ring && ([...ring.slots.filter(Boolean), ...ring.extra].find((x) => x.id === hover) || ring.slots.find(Boolean)); if (s) handlers.open(`${itemBase}${encodeURIComponent(s.id)}`); }
     else if (a === 'newcab') { const name = await handlers.ask('New cabinet name'); if (name) await act(async () => { const r = await A.makeCabinet(star.id, name); sel = r.id; mode = 'cabinet'; }); }
     else if (a === 'rename') { const ring = view.rings.find((r) => r.id === sel); const name = ring && await handlers.ask('Rename cabinet', ring.name); if (name) await act(() => A.renameCabinet(star.id, sel, name)); }
     else if (a === 'delete') {
@@ -419,7 +452,7 @@ export function mountPage(host, ctx) {
     e.preventDefault();
     if (f.dataset.form === 'video') {
       const t = f.elements.t.value.trim(); f.elements.t.value = '';
-      await act(async () => { const n = await A.newItem(star.id, sel, t); handlers.open(`#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(n.id)}`); });
+      await act(async () => { const n = await A.newItem(star.id, sel, t); handlers.open(`${itemBase}${encodeURIComponent(n.id)}`); });
     } else if (f.dataset.form === 'date') {
       const id = f.elements.id.value, d = f.elements.d.value;
       await act(async () => { const m = await A.setPostDate(id, d); dateMode = null; return m; });

@@ -19,7 +19,11 @@ export const NAME_MAX = 40;
 export const STAGE_SETS = {
   youtube: ['IDEA', 'SCRIPT', 'EDIT', 'THUMBNAIL'],
   writing: ['IDEA', 'DRAFT 1', 'DRAFT 2', 'EDIT'],
+  music: ['IDEA', 'LYRICS', 'DEMO', 'DONE'],
 };
+/** Songs move through stages; the ring fills by stage (board MU1: IDEA 25 · LYRICS 50 · DEMO 75 · DONE 100). */
+export const SONG_STAGES = ['idea', 'lyrics', 'demo', 'done'];
+const songFill = (note) => (SONG_STAGES.indexOf(note?.meta?.stage || 'idea') + 1) / 4;
 const KEYS = ['a', 'b', 'c', 'd']; // meta.st = { a, b, c, d } with 0 none, 1 half, 2 done (the circles, in order)
 
 export const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
@@ -63,6 +67,7 @@ export function cabOf(note, starId) {
 /** Finished things leave the ring and go on the shelf. YouTube: posted (or scrapped, shown dim). Elsewhere: marked done. */
 export function shelfState(note, starId) {
   if (starId === 'youtube') return note?.meta?.stage === 'posted' ? 'done' : note?.meta?.stage === 'scrapped' ? 'scrapped' : null;
+  if (starId === 'music') return note?.meta?.stage === 'done' ? 'done' : null;
   return note?.meta?.done ? 'done' : null;
 }
 export const isShelved = (note, starId) => shelfState(note, starId) !== null;
@@ -74,6 +79,7 @@ export function circles(note, starId, { thumbs = 0 } = {}) {
   if (!set) return null;
   const st = note?.meta?.st || {};
   const stage = note?.meta?.stage || 'idea';
+  if (starId === 'music') { const i = Math.max(0, SONG_STAGES.indexOf(stage)); return [0, 1, 2, 3].map((k) => (k < i ? 2 : k === i ? (stage === 'done' ? 2 : 1) : 0)); }
   const past = (k) => ['ready', 'scheduled', 'posted'].includes(stage) && k !== 'a' ? 2 : null;
   const derived = {
     a: String(note?.title || '').trim() ? 2 : 1,
@@ -101,7 +107,7 @@ export function ringOf(cab, starId, notes, { now = Date.now(), thumbsOf = () => 
   const live = mine.filter((n) => !isShelved(n, starId)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const shelved = mine.filter((n) => shelfState(n, starId) === 'done');
   const slot = (n) => ({
-    id: n.id, title: n.title || 'Untitled', words: wordsOf(n), goal: goalOf(n), fill: Math.min(1, wordsOf(n) / goalOf(n)), stale: isStale(n, now), last: n.updatedAt || 0,
+    id: n.id, title: n.title || 'Untitled', words: wordsOf(n), goal: goalOf(n), fill: starId === 'music' ? songFill(n) : Math.min(1, wordsOf(n) / goalOf(n)), stale: isStale(n, now), last: n.updatedAt || 0,
     stage: n.meta?.stage || 'idea', circles: circles(n, starId, { thumbs: thumbsOf(n) }),
   });
   const slots = Array.from({ length: SLOTS }, (_, i) => (live[i] ? slot(live[i]) : null));

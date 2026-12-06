@@ -551,7 +551,7 @@ scenario('sky: stars, warp, a star\'s system, items and their cabinets', async (
   check('the sky mounts and settles', await settle());
   check('#/ opens a star\'s own page: YouTube, three cabinets', await waitFor(`document.querySelectorAll('.pg-cab').length === 3 && document.querySelector('.pg-s.on')?.textContent === 'YOUTUBE'`, 6000), await evalJs(`document.querySelector('.sk').className`));
   await toSky();
-  check('five stars, School not among them', await evalJs(`[...document.querySelectorAll('.sk-star')].map((b) => b.dataset.id).sort().join()`) === 'business,hobbies,life,writing,youtube');
+  check('six stars, School not among them', await evalJs(`[...document.querySelectorAll('.sk-star')].map((b) => b.dataset.id).sort().join()`) === 'business,hobbies,life,music,writing,youtube');
   await evalJs(`${sk}.fire('writing')`);
   check('a warp starts', await waitFor(`${sk}.warping`, 1500));
   await wait(900);
@@ -583,7 +583,7 @@ scenario('sky: stars, warp, a star\'s system, items and their cabinets', async (
 
 scenario('youtube star: cabinets as rings, a plate, four slots, unfiled, the shelf, this week, the weekly numbers', async () => {
   await fresh('#/s/youtube');
-  check('the star page draws three cabinets and the star switcher', await waitFor(`document.querySelectorAll('.pg-cab').length === 3 && document.querySelectorAll('.pg-s').length === 6`, 8000));
+  check('the star page draws three cabinets and the star switcher', await waitFor(`document.querySelectorAll('.pg-cab').length === 3 && document.querySelectorAll('.pg-s').length === 7`, 8000));
   const day = (n) => `(()=>{ const x = new Date(Date.now() + (${n}) * 864e5); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })()`;
   const ids = await evalJs(`(async()=>{ const s = await import('/js/store.js'); const out = {};
     const w = (n) => Array.from({ length: n }, () => 'word').join(' ');
@@ -841,6 +841,21 @@ scenario('writing star: the board look, words written, filing a voice note from 
   check('FILE INTO makes a project in that cabinet and empties the inbox', await waitFor(`/0 UNFILED/.test(document.querySelector('.wr-inbox')?.textContent || '') && /1 OF 4 IN PROGRESS/.test(document.querySelector('.pg-cab[data-cab="Scripting"]').textContent)`, 6000), await evalJs(`document.querySelector('.wr-inbox')?.textContent.slice(0, 120)`));
   await evalJs(`document.querySelector('.cargo')?.click()`);
   noErrors('writing star');
+});
+
+scenario('music star: its own page, songs by stage, studio time', async () => {
+  await fresh('#/');
+  await evalJs(`(async()=>{ const s = await import('/js/store.js');
+    await s.createNote('music', { title: 'Night bus', meta: { kind: 'song', orbit: 'EP 01', stage: 'idea', sections: [] } }); })()`);
+  await evalJs(`location.hash = '#/s/music'; location.reload()`); await wait(1500);
+  check('Music has its own board page with the studio column', await waitFor(`document.querySelector('.pg-s.on')?.textContent === 'MUSIC' && /STUDIO TIME/.test(document.querySelector('.pg-week')?.textContent || '')`, 6000));
+  check('the song sits in EP 01 at the idea stage', await waitFor(`/1 OF 4 SONGS IN PROGRESS/.test(document.querySelector('.pg-cab[data-cab="EP 01"]')?.textContent || '')`, 4000));
+  await evalJs(`document.querySelector('.pg-cab[data-cab="EP 01"]').click()`);
+  await waitFor(`!!document.querySelector('.pg-plate .pg-c[data-circle="2"]')`, 3000);
+  await evalJs(`document.querySelector('.pg-plate .pg-c[data-circle="2"]').click()`);
+  check('pressing the third pip moves the song to DEMO', await waitFor(`/DEMO · STAGE 3 OF 4/.test(document.querySelector('.pg-plate')?.textContent || '')`, 4000), await evalJs(`document.querySelector('.pg-plate')?.textContent.slice(0, 160)`));
+  check('Hobbies no longer lists Music', await evalJs(`(async()=>{ const m = await import('/js/stars/model.js'); return !m.starById('hobbies').orbits.some((o) => o.id === 'music'); })()`));
+  noErrors('music star');
 });
 
 // ---- run ----

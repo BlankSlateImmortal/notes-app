@@ -123,8 +123,39 @@ export function simpleView(starId, { notes, events = [], stored = null, customOr
   const rings = cabs.map((c) => ringOf(c, starId, live, { now }));
   const shelf = shelfOf(starId, live).map((n) => ({ id: n.id, title: n.title || 'Untitled', cab: cabOf(n, starId), scrapped: false, postedAt: dayOf(n.updatedAt || Date.now()), views: 0, last: null, bloom: false, updatedAt: n.updatedAt }));
   const base = { cabs, rings, unfiled: unfiledOf(starId, live), shelf, posted: [], rank: cabs.map((c) => ({ cab: c.id, rank: null, avg: null, count: 0 })), factor: 1, items: [], board: [], over: [], blocked: {}, catchups: [], behind: [], unplanned: 0, week: null, stale: [], folded: {}, channels: {}, statsDay: false, lanes: { days: [], rows: [] }, load: null, sides: [], progress: {}, priority: null, toPlan: [], dated: [] };
+  if (starId === 'music') return { ...base, ...musicExtras({ live, rings, events, today }) };
   if (starId !== 'writing') return base;
   return { ...base, ...writingExtras({ live, cabs, rings, events, today, starId }) };
+}
+
+/** Board MU1: closer = most recently worked on; studio time this week; songs moved a stage; hummed ideas; each song's line. */
+export function musicExtras({ live, rings, events, today }) {
+  const ranked = rings.filter((r) => r.used || r.shelved).sort((a, b) => b.last - a.last);
+  const rank = rings.map((r) => { const i = ranked.findIndex((x) => x.id === r.id); return { cab: r.id, rank: i < 0 ? null : i + 1, avg: null, count: 0, last: r.last }; });
+  const mon = P.mondayOf(today);
+  const days = Array.from({ length: 7 }, (_, i) => P.addDays(mon, i));
+  const studio = (e) => (e.kind === 'focus' && e.room === 'music') || (e.kind === 'stopwatch' && /studio|music/i.test(e.text || ''));
+  const mins = {};
+  events.filter(studio).forEach((e) => { const d = dayOf(e.start); mins[d] = (mins[d] || 0) + Math.round((e.end - e.start) / 60000); });
+  const week = days.map((d) => ({ day: d, min: mins[d] || 0, today: d === today }));
+  const from = Date.parse(`${mon}T00:00:00`), to = Date.parse(`${P.addDays(mon, 7)}T00:00:00`);
+  const moved = [];
+  live.filter((n) => n.meta?.kind === 'song').forEach((n) => (n.meta.log || []).forEach((l, i) => { if (i > 0 && l.at >= from && l.at < to) moved.push({ id: n.id, title: n.title || 'Untitled', to: String(l.s).toUpperCase(), at: l.at }); }));
+  moved.sort((a, b) => a.at - b.at);
+  const progress = {};
+  const DAY = 864e5;
+  live.forEach((n) => {
+    const d = Math.floor((Date.parse(`${today}T23:59:59`) - (n.updatedAt || 0)) / DAY);
+    const ago = d < 1 ? 'TODAY' : d === 1 ? 'YESTERDAY' : d < 7 ? `LAST ${P.dayName(dayOf(n.updatedAt))}` : `${d} DAYS AGO`;
+    const secs = (n.meta?.sections || []).length, w = wordsOf(n);
+    progress[n.id] = `${secs ? `${secs} SECTION${secs === 1 ? '' : 'S'} · ` : ''}${w ? `${w} WORDS OF LYRICS · ` : ''}LAST WORKED ${ago}`;
+  });
+  const open = rings.flatMap((r) => r.slots.filter(Boolean).map((x) => ({ ...x, cab: r.name })));
+  const stepOf = (x) => ['idea', 'lyrics', 'demo', 'done'].indexOf(x.stage);
+  const top = open.sort((a, b) => stepOf(b) - stepOf(a) || b.last - a.last)[0];
+  const priority = top ? { id: top.id, text: `${String(top.title).toUpperCase()}, ${String(top.stage).toUpperCase()} STAGE · ${progress[top.id] || ''}` } : null;
+  const lastWorked = Object.fromEntries(rings.map((r) => [r.id, r.last]));
+  return { rank, studio: { week, total: week.reduce((a, d) => a + d.min, 0) }, moved, inbox: inbox(events).filter((x) => x.via === 'voice'), progress, priority, lastWorked };
 }
 
 /** Board WR1: words per cabinet in 30 days (the ranking), this week's words, the voice-note inbox, each project's line, the priority. */

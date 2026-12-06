@@ -51,7 +51,9 @@ export async function newItem(starId, cabId, title) {
   if (cabId && !list.some((c) => c.id === cabId)) throw new Error('Pick a cabinet first.');
   const t = String(title || '').trim();
   const meta = { ...(cabId ? tagsForNew(starId, cabId) : {}), cab: cabId || '' };
-  if (starId === 'youtube') meta.stage = 'idea'; else meta.cabinet = true;
+  if (starId === 'youtube') meta.stage = 'idea';
+  else if (starId === 'music') Object.assign(meta, { kind: 'song', stage: 'idea', sections: [], cabinet: true, log: [{ s: 'idea', at: Date.now() }] });
+  else meta.cabinet = true;
   if (cabId) {
     const { ringOf } = await import('./cabinets.js');
     if (ringOf(list.find((c) => c.id === cabId), starId, notes).full) throw new Error('That cabinet is full. Finish or move one first.');
@@ -61,6 +63,12 @@ export async function newItem(starId, cabId, title) {
 /** Click on one of the four stage circles of an item. Four done moves a video to READY. */
 export async function cycleCircle(starId, noteId, index) {
   const n = await getNote(noteId); if (!n) return;
+  if (starId === 'music') { // a song's pips are its stage: press LYRICS and the song is at the lyrics stage
+    const { SONG_STAGES } = await import('./cabinets.js');
+    const to = SONG_STAGES[index] || 'idea';
+    if ((n.meta?.stage || 'idea') === to) return;
+    n.meta = { ...n.meta, stage: to, log: [...(n.meta?.log || []), { s: to, at: Date.now() }] }; await saveNote(n); return;
+  }
   const thumbs = (n.meta?.thumbs || []).length;
   const patch = circlePatch(n, starId, index, { thumbs });
   const meta = { ...n.meta, ...patch };
@@ -89,7 +97,8 @@ export async function fileInbox(starId, item, cabId) {
   if (!list.some((c) => c.id === cabId)) throw new Error('Pick a cabinet.');
   const { ringOf } = await import('./cabinets.js');
   if (ringOf(list.find((c) => c.id === cabId), starId, notes).full) throw new Error('That cabinet is full. Finish or move one first.');
-  const n = await createNote(star.vault, { title: titleOf(item.text), text: item.text || '', meta: { ...tagsForNew(starId, cabId), cab: cabId, cabinet: true, ...(item.voice ? { voice: item.voice } : {}) } });
+  const song = starId === 'music' ? { kind: 'song', stage: 'idea', sections: [], log: [{ s: 'idea', at: Date.now() }] } : {}; // a hummed clip becomes a song at the idea stage, audio kept
+  const n = await createNote(star.vault, { title: starId === 'music' ? (item.via === 'voice' ? 'Hummed idea' : titleOf(item.text)) : titleOf(item.text), text: starId === 'music' ? '' : item.text || '', meta: { ...tagsForNew(starId, cabId), cab: cabId, cabinet: true, ...song, ...(item.voice ? { voice: item.voice } : {}) } });
   await addEvent({ kind: 'note', op: 'file', ref: item.id, to: `${starId}/${cabId}`.slice(0, 60) });
   return `Filed into ${list.find((c) => c.id === cabId).name}.`;
 }

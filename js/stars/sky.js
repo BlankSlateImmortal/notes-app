@@ -28,10 +28,10 @@ const SHIP = 160; // sprite frame, px on screen
 const PORTAL = 240;
 const A = './assets/stars/';
 const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-const FEED = { youtube: 'SKILL HOURS · AD INCOME', writing: 'WORDS · PIECES', business: 'PROFIT · COSTS', hobbies: 'WORKOUTS · BLENDER' };
+const FEED = { youtube: 'SKILL HOURS · AD INCOME', writing: 'WORDS · PIECES', business: 'PROFIT · COSTS', music: 'STUDIO HOURS · SONGS', hobbies: 'WORKOUTS · BLENDER' };
 const CARD = {
   life: ['#f2f2f2', '#050505'], youtube: ['#e3102b', '#ffffff'], writing: ['#2437ff', '#ffffff'],
-  business: ['#ffbe0b', '#050505'], hobbies: ['#18c8ff', '#050505'], school: ['#bdbdbd', '#050505'],
+  business: ['#ffbe0b', '#050505'], music: ['#18c8ff', '#050505'], hobbies: ['#b46cff', '#050505'], school: ['#bdbdbd', '#050505'],
 };
 const RINGS = [[170, 56, -14], [255, 84, 10], [335, 110, -22], [405, 132, 8], [470, 150, -6]]; // a, b, tilt, per orbit in a star
 

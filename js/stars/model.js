@@ -17,6 +17,7 @@ const PARTS = {
   youtube: ['Script', 'Canvas', 'Recordings', 'Thumbnails'],
   writing: ['Draft', 'Canvas', 'Notes', 'Voice'],
   business: ['Plan', 'Money / Want / Time', 'Links', 'Map'],
+  music: ['Lyrics', 'Structure', 'Demos', 'Notes'],
 };
 
 /**
@@ -45,13 +46,19 @@ export const STARS = [
     { id: 'Clients', name: 'Clients', kind: KIND.CABINET },
     { id: 'Money', name: 'Money', kind: KIND.CABINET },
   ] },
-  { id: 'hobbies', name: 'Hobbies', num: '04', color: '#18c8ff', orbits: [
+  // Music is its own star (board MU1; user, 2026-12-06): song cabinets on its page, songs open in the studio (the music room)
+  { id: 'music', name: 'Music', num: '04', color: '#18c8ff', vault: 'music', tag: 'orbit', parts: PARTS.music, openInRoom: true, orbits: [
+    { id: 'Singles', name: 'Singles', kind: KIND.CABINET, fallback: true },
+    { id: 'EP 01', name: 'EP 01', kind: KIND.CABINET },
+    { id: 'Covers', name: 'Covers', kind: KIND.CABINET },
+    { id: 'studio', name: 'Studio', kind: KIND.ROOM, href: '#/v/music', vault: 'music' },
+  ] },
+  { id: 'hobbies', name: 'Hobbies', num: '05', color: '#b46cff', orbits: [
     { id: 'fitness', name: 'Fitness', kind: KIND.ROOM, href: '#/life/201' },
-    { id: 'music', name: 'Music', kind: KIND.ROOM, href: '#/v/music', vault: 'music' },
     { id: 'tv', name: 'TV shows', kind: KIND.ROOM, href: '#/v/tv', vault: 'tv' },
     { id: 'movies', name: 'Movies', kind: KIND.ROOM, href: '#/v/movies', vault: 'movies' },
   ] },
-  { id: 'school', name: 'School', num: '05', color: '#aaaaaa', hidden: true, kind: KIND.ROOM, vault: 'school', orbits: [
+  { id: 'school', name: 'School', num: '06', color: '#aaaaaa', hidden: true, kind: KIND.ROOM, vault: 'school', orbits: [
     { id: 'school', name: 'Canvas', kind: KIND.ROOM, href: '#/v/school', vault: 'school' },
     { id: 'unf-grades', name: 'Grades', kind: KIND.ROOM, href: '#/v/unf-grades', vault: 'unf-grades' },
     { id: 'unf-schedule', name: 'Schedule', kind: KIND.ROOM, href: '#/v/unf-schedule', vault: 'unf-schedule' },
@@ -63,7 +70,7 @@ export const STARS = [
 /** Old cabinet ids (js/cabinet/orbit.js) and the star each one's folders now belong to. */
 export const MIGRATION = { hobbies: 'hobbies', work: 'business', lies: 'school', life: 'life' };
 /** Top-level vault -> star, for vaults that have no stars tag of their own. */
-const VAULT_STAR = { youtube: 'youtube', writing: 'writing', epitaph: 'writing', business: 'business', music: 'hobbies', tv: 'hobbies', movies: 'hobbies', school: 'school' };
+const VAULT_STAR = { youtube: 'youtube', writing: 'writing', epitaph: 'writing', business: 'business', music: 'music', tv: 'hobbies', movies: 'hobbies', school: 'school' };
 
 export const starById = (id) => STARS.find((s) => s.id === id) || null;
 export const isHiddenStar = (id) => !!starById(id)?.hidden;
@@ -74,7 +81,7 @@ export function starOfVault(v) {
   if (!v) return 'hobbies';
   if (v.star && starById(v.star)) return v.star;
   if (v.cabinet && MIGRATION[v.cabinet]) return MIGRATION[v.cabinet];
-  return VAULT_STAR[v.id] || VAULT_STAR[v.parent] || 'hobbies'; // its own entry first (Music sits inside Writing but lives in Hobbies)
+  return VAULT_STAR[v.id] || VAULT_STAR[v.parent] || 'hobbies'; // its own entry first (Music sits inside Writing but is its own star)
 }
 
 /** The orbit id a note sits on, within its star: its tag, or the star's fallback orbit. null if the star has no note orbits. */
@@ -94,6 +101,7 @@ export function isMoon(note, star) {
   if (!s || note?.deleted) return false;
   if (note?.meta?.kind === 'canvas' && (note?.meta?.forVideo || note?.meta?.forNote)) return false; // a video's own canvas is a part of its cabinet, not a moon
   if (s.id === 'youtube') return !note?.meta?.loose;
+  if (s.id === 'music') return note?.meta?.kind === 'song' || !!note?.meta?.cabinet; // every song is a moon (playlists are not)
   return !!note?.meta?.cabinet;
 }
 
@@ -182,5 +190,6 @@ export const projectFields = (on) => ({ cabinet: on ? true : false });
 export function moonHref(star, orbit, moon) {
   if (moon?.href) return moon.href;
   if (orbit?.kind === KIND.ROOM && orbit.vault) return `#/v/${encodeURIComponent(orbit.vault)}/${encodeURIComponent(moon.id)}`;
+  if (star?.openInRoom && star.vault) return `#/v/${encodeURIComponent(star.vault)}/${encodeURIComponent(moon.id)}`; // a song opens in the studio
   return `#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(moon.id)}`;
 }

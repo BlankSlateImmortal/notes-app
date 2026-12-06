@@ -148,7 +148,7 @@ export async function render(root, { vault, noteId }) {
     $('.m-title', songWrap).addEventListener('input', (e) => ed.patch({ title: e.target.value }));
     $('#m-bpm', songWrap).addEventListener('input', (e) => ed.patch({ meta: { ...current.meta, bpm: e.target.value.replace(/\D/g, '').slice(0, 3) } }));
     $('#m-key', songWrap).addEventListener('input', (e) => ed.patch({ meta: { ...current.meta, key: e.target.value } }));
-    $('#m-stage', songWrap).addEventListener('change', (e) => { ed.patch({ meta: { ...current.meta, stage: e.target.value } }); ed.flush().then(renderSide); });
+    $('#m-stage', songWrap).addEventListener('change', (e) => { ed.patch({ meta: { ...current.meta, stage: e.target.value, log: [...(current.meta.log || []), { s: e.target.value, at: Date.now() }] } }); ed.flush().then(renderSide); }); // the log feeds "songs moved a stage" (board MU1)
     $('#m-move', songWrap).addEventListener('change', async (e) => {
       const to = e.target.value; if (!to) return;
       const nid = current.id, title = current.title;

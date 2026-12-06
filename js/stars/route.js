@@ -13,6 +13,7 @@ export const LAYOUT = {
   youtube: { cx: 760, cy: 640, size: 104 },
   writing: { cx: 3320, cy: 600, size: 90 },
   business: { cx: 3260, cy: 2180, size: 82 },
+  music: { cx: 2000, cy: 380, size: 84 },
   hobbies: { cx: 760, cy: 2160, size: 86 },
   school: { cx: 2000, cy: 2500, size: 70 },
 };

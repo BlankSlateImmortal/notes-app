@@ -20,7 +20,7 @@ test('vaults map to their stars; sub-vaults follow their parent; unknown vaults 
   assert.equal(starOfVault(V('epitaph')), 'writing');
   assert.equal(starOfVault(V('business')), 'business');
   assert.equal(starOfVault(V('school')), 'school');
-  assert.equal(starOfVault(V('music', { parent: 'writing' })), 'hobbies');
+  assert.equal(starOfVault(V('music', { parent: 'writing' })), 'music'); // Music is its own star (board MU1, 2026-12-06)
   assert.equal(starOfVault(V('unf-grades', { parent: 'school' })), 'school');
   assert.equal(starOfVault(V('my-own')), 'hobbies');
   assert.equal(starOfVault(V('x', { star: 'business' })), 'business');
@@ -53,7 +53,7 @@ test('moons: videos in YouTube (not loose ideas); only promoted projects elsewhe
 
 test('the sky leaves School out unless asked; Life comes first', () => {
   const sky = buildSky({ vaults, notes: [] });
-  assert.deepEqual(sky.map((s) => s.id), ['life', 'youtube', 'writing', 'business', 'hobbies']);
+  assert.deepEqual(sky.map((s) => s.id), ['life', 'youtube', 'writing', 'business', 'music', 'hobbies']);
   assert.ok(isHiddenStar('school'));
   assert.deepEqual(buildSky({ vaults, notes: [], showHidden: true }).map((s) => s.id).slice(-1), ['school']);
 });
