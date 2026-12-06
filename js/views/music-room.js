@@ -4,6 +4,10 @@
 import { getNote, getSetting, setSetting } from '../store.js';
 
 export async function render(root, ctx) {
+  // plan S12 step 12.2: a cabinet (board MU2), one song (MU3) and the sound bank (MU4) have their own pages in the room
+  if (ctx.noteId === 'cabinet' && ctx.part) return (await import('./mu-cabinet.js')).render(root, { cabId: ctx.part });
+  if (ctx.noteId === 'sounds') return (await import('./sound-bank.js')).render(root);
+  if (ctx.noteId && ctx.part === 'song') return (await import('./mu-song.js')).render(root, { noteId: ctx.noteId });
   let cleanup = null;
   let token = 0;
   async function show(section, noteId = null) {

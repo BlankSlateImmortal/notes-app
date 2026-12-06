@@ -110,7 +110,7 @@ export function mountPage(host, ctx) {
   const hasSide = !!B.side;
   const itemBase = star.openInRoom ? `#/v/${encodeURIComponent(star.vault)}/` : `#/m/${encodeURIComponent(star.id)}/`; // songs open in the studio
   // Writing (boards WR2, WR3): a project opens its own page, a cabinet its own page
-  const itemHref = (id) => (star.id === 'writing' ? `#/v/writing/${encodeURIComponent(id)}/project` : `${itemBase}${encodeURIComponent(id)}`);
+  const itemHref = (id) => (star.id === 'writing' ? `#/v/writing/${encodeURIComponent(id)}/project` : star.id === 'music' ? `#/v/music/${encodeURIComponent(id)}/song` : `${itemBase}${encodeURIComponent(id)}`); // boards WR3, MU3
   const rankOf = Object.fromEntries(view.rank.map((r) => [r.cab, r]));
   // nearest the star first: ranked cabinets, then the rest by what you touched last
   const order = [...view.rings].sort((a, b) => ((rankOf[a.id]?.rank ?? 99) - (rankOf[b.id]?.rank ?? 99)) || b.last - a.last);
@@ -185,7 +185,7 @@ export function mountPage(host, ctx) {
       <div class="pg-foot"><button type="button" class="pg-add" data-act="newcab">+ NEW CABINET</button>
         <button type="button" class="pg-unf${sel === UNFILED && mode === 'cabinet' ? ' on' : ''}" data-cab="${UNFILED}"><b>${B.tray}</b><i>· ${view.unfiled.length}${isYT ? ' UNFILED' : ''}</i></button>
         <button type="button" class="pg-add pg-room" data-act="room">ROOM · ${isYT ? `${view.posted.length} POSTED` : `ALL NOTES · ${view.rings.reduce((a, r) => a + r.used + r.shelved, 0) + view.unfiled.length}`}</button>
-        ${star.id === 'music' ? '<button type="button" class="pg-add pg-room" data-act="room">LIBRARY · SOUNDS FOR VIDEOS ▸</button>' : ''}
+        ${star.id === 'music' ? '<button type="button" class="pg-add pg-room" data-act="room">LIBRARY ▸</button><button type="button" class="pg-add pg-room" data-act="sounds">SOUND BANK · FOR VIDEOS ▸</button>' : ''}
         ${star.id === 'writing' ? `<button type="button" class="pg-add pg-room" data-act="inbox">INBOX · ${(view.inbox || []).length} VOICE NOTE${(view.inbox || []).length === 1 ? '' : 'S'}</button>` : ''}<span class="pg-k pg-foot-k">${B.foot}</span></div>`;
   }
 
@@ -255,7 +255,7 @@ export function mountPage(host, ctx) {
             ${Array.from({ length: Math.max(0, free - 1) }, (_, i) => `<li class="pg-slot ys-slot"><button type="button" data-act="slotnew"><b>+ ${B.newLabel}</b><em>SLOT ${rows.length + i + 2}</em></button></li>`).join('')}</ul>
           ${room ? '' : `<p class="pg-full">FULL · ${SLOTS} IN PROGRESS. FINISH OR MOVE ONE TO ADD MORE.</p>`}
           ${msg ? `<p class="pg-msg">${esc(msg)}</p>` : ''}</div>
-        <div class="ys-acts"><button type="button" class="ys-btn" data-act="openfirst" ${shown || star.id === 'writing' ? '' : 'disabled'}>OPEN CABINET</button><button type="button" class="ys-mini" data-act="rename">RENAME</button><button type="button" class="ys-mini" data-act="delete">DELETE</button></div>
+        <div class="ys-acts"><button type="button" class="ys-btn" data-act="openfirst" ${shown || star.id === 'writing' || star.id === 'music' ? '' : 'disabled'}>OPEN CABINET</button><button type="button" class="ys-mini" data-act="rename">RENAME</button><button type="button" class="ys-mini" data-act="delete">DELETE</button></div>
       </div>`;
       return;
     }
@@ -423,7 +423,8 @@ export function mountPage(host, ctx) {
     else if (a === 'shelf') { mode = mode === 'shelf' ? 'cabinet' : 'shelf'; msg = ''; redraw(); }
     else if (a === 'back') { mode = 'cabinet'; redraw(); }
     else if (a === 'stats') { mode = 'stats'; redraw(); }
-    else if (a === 'openfirst' && star.id === 'writing') { if (sel) handlers.open(`#/v/writing/cabinet/${encodeURIComponent(sel)}`); }
+    else if (a === 'openfirst' && (star.id === 'writing' || star.id === 'music')) { if (sel) handlers.open(`#/v/${star.id}/cabinet/${encodeURIComponent(sel)}`); }
+    else if (a === 'sounds') handlers.open('#/v/music/sounds');
     else if (a === 'openfirst') { const ring = view.rings.find((r) => r.id === sel); const s = ring && ([...ring.slots.filter(Boolean), ...ring.extra].find((x) => x.id === hover) || ring.slots.find(Boolean)); if (s) handlers.open(`${itemBase}${encodeURIComponent(s.id)}`); }
     else if (a === 'newcab') { const name = await handlers.ask('New cabinet name'); if (name) await act(async () => { const r = await A.makeCabinet(star.id, name); sel = r.id; mode = 'cabinet'; }); }
     else if (a === 'rename') { const ring = view.rings.find((r) => r.id === sel); const name = ring && await handlers.ask('Rename cabinet', ring.name); if (name) await act(() => A.renameCabinet(star.id, sel, name)); }

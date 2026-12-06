@@ -922,6 +922,42 @@ scenario('writing cabinet and project pages (WR2, WR3): open, make, move by hand
   noErrors('writing pages');
 });
 
+scenario('music cabinet, song and sound bank pages (MU2, MU3, MU4)', async () => {
+  await fresh('#/');
+  const cab = await evalJs(`(async()=>{ const M = await import('/js/stars/model.js'); return M.starById('music').orbits.find((o) => o.name === 'EP 01').id; })()`);
+  await evalJs(`location.hash = '#/s/music'; location.reload()`); await wait(1500);
+  await waitFor(`!!document.querySelector('.pg-cab[data-cab="${cab}"]')`, 6000);
+  await evalJs(`document.querySelector('.pg-cab[data-cab="${cab}"]').click()`); await wait(400);
+  await evalJs(`document.querySelector('[data-act="openfirst"]').click()`);
+  check('OPEN CABINET on Music opens the cabinet page', await waitFor(`location.hash.startsWith('#/v/music/cabinet/') && /0 OF 4 SLOTS USED/.test(document.querySelector('.wc.mu')?.textContent || '')`, 6000), await evalJs('location.hash'));
+  await evalJs(`(()=>{ const f = document.querySelector('.wc-form'); f.t.value = 'Night bus'; f.requestSubmit(); })()`);
+  check('MAKE SONG opens the song page at IDEA', await waitFor(`location.hash.endsWith('/song') && document.querySelector('.wc-step[aria-current]')?.textContent.startsWith('IDEA')`, 6000), await evalJs('location.hash'));
+  await evalJs(`(()=>{ const s = document.querySelector('#mu-add'); s.value = 'VERSE'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  check('+ SECTION adds VERSE, empty', await waitFor(`/VERSE\\s*EMPTY/.test(document.querySelector('.mu-struct')?.textContent || '')`, 4000));
+  await evalJs(`(()=>{ const t = document.querySelector('.mu-ta'); t.value = 'Rain on the window'; t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  check('typing lyrics makes it WRITING', await waitFor(`/VERSE\\s*WRITING/.test(document.querySelector('.mu-struct').textContent)`, 4000));
+  await evalJs(`document.querySelector('[data-act="written"]').click()`);
+  check('MARK WRITTEN counts it: 1 OF 1', await waitFor(`/1 OF 1/.test(document.querySelector('.wp-side').textContent)`, 4000));
+  check('the studio sees the same lyrics, labelled', await evalJs(`(async()=>{ const s = await import('/js/store.js'); const id = decodeURIComponent(location.hash.split('/')[3]); const n = await s.getNote(id); return n.html.includes('<p><b>[VERSE]</b></p><p>Rain on the window</p>') && n.meta.sections.join() === 'VERSE'; })()`));
+  await evalJs(`document.querySelector('[data-move="1"]').click()`);
+  check('MOVE TO LYRICS moves it by hand', await waitFor(`document.querySelector('.wc-step[aria-current]')?.textContent.startsWith('LYRICS')`, 4000));
+  await evalJs(`document.querySelector('[data-move="2"]').click()`); await wait(800);
+  check('MARK DONE waits for a take', await evalJs(`document.querySelector('[data-move="3"]').disabled === true`));
+  await evalJs(`document.querySelector('#ui-shell a').click()`);
+  check('back in the cabinet the folder shows its stage and line', await waitFor(`/NIGHT BUS/.test(document.querySelector('.wc-drawer')?.textContent || '') && /DEMO/.test(document.querySelector('.wc-drawer').textContent) && /1 OF 1 SECTIONS WRITTEN|NO BPM YET/.test(document.querySelector('.wc-drawer').textContent)`, 5000));
+  await evalJs(`location.hash = '#/v/music/sounds'`);
+  check('the sound bank opens empty', await waitFor(`/NO SOUNDS YET/.test(document.querySelector('.sb')?.textContent || '')`, 6000));
+  await evalJs(`document.querySelector('[data-act="add"]').click()`); await wait(200);
+  await evalJs(`(()=>{ const f = document.querySelector('.sb-add'); f.t.value = 'Anime OST'; f.f.value = 'link'; f.f.dispatchEvent(new Event('change', { bubbles: true })); f.r.value = 'claims'; f.url.value = 'https://example.com/ost'; f.requestSubmit(); })()`);
+  check('a commercial track is added and shows amber CLAIMS', await waitFor(`/ANIME OST/i.test(document.querySelector('.sb-name')?.textContent || '') && document.querySelector('.sb-crt').classList.contains('warn') && /▲ CLAIMS/.test(document.querySelector('.sb-grid').textContent)`, 5000), await evalJs(`(document.querySelector('.sb-name')?.textContent || 'no name') + ' | ' + document.querySelector('.sb-crt')?.className + ' | ' + (document.querySelector('.wc-msg')?.textContent || '') + ' | ' + document.querySelector('.sb-grid')?.textContent.replace(/\\s+/g, ' ').slice(0, 120)`));
+  await evalJs(`document.querySelector('[data-check="cleared"]').click()`);
+  check('03 CLEARED takes the amber away', await waitFor(`!document.querySelector('.sb-crt').classList.contains('warn') && /▲ CLEARED/.test(document.querySelector('.sb-grid').textContent)`, 4000));
+  await evalJs(`document.querySelector('[data-view="list"]').click()`);
+  check('LIST shows it as a row', await waitFor(`/ANIME OST/.test(document.querySelector('.sb-list')?.textContent || '')`, 2000));
+  check('the studio and the library do not list sounds', await evalJs(`(async()=>{ const s = await import('/js/store.js'); return (await s.listNotes('music')).filter((n) => n.meta?.kind === 'sound').length === 1; })()`));
+  noErrors('music pages');
+});
+
 // ---- run ----
 for (const [name, fn] of scenarios) {
   if (only && !name.includes(only)) continue;

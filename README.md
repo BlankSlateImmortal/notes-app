@@ -158,6 +158,25 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 - Both pages are inside the Writing room, so the room timing counts the writing time. The pixel desk stays the room (board W1).
 - `js/stars/wr-model.js` (pure), `js/views/wr-cabinet.js`, `js/views/wr-project.js`.
 
+## Music cabinet, song and sound bank pages (S12 step 12.2, boards MU2, MU3, MU4)
+
+- **Cabinet page** `#/v/music/cabinet/<cabinet>` (OPEN CABINET on the Music star): four song folders (stage, BPM, key, sections
+  written, takes, best take), + NEW SONG, the tracklist of done songs in the order you set (REORDER), the stages of a song,
+  studio time in 30 days, takes recorded, sections written across the cabinet, BOUNCE (makes or updates the cabinet's playlist
+  of done songs and opens it in the studio, where Spotify lives), and the new-song form (blank, or file a loose studio song).
+- **Song page** `#/v/music/<id>/song` (a song's title on the star or in a cabinet): stage rail; LYRICS + STRUCTURE (each part
+  with its lyrics and EMPTY / WRITING / WRITTEN; add, move, remove parts); DEMOS (takes; MAKE BEST); NOTES; the demo recorder
+  (RECORD TAKE, PLAY, LAYER ON TOP plays the best take while you record); progress; details (BPM, key, target length); SEND TO
+  a YouTube idea or a Writing note; MOVE TO <next> STAGE by hand; MARK DONE once there is a take.
+- Lyrics are the studio's own: a bold `[VERSE 1]` paragraph starts a part. Both screens edit the same words; `meta.written[i]`
+  marks part i WRITTEN. Takes recorded while a song is an IDEA are its hummed clips (`meta.hums`).
+- **Sound bank** `#/v/music/sounds` (SOUND BANK on the Music star): sounds for videos as `kind: 'sound'` notes in the Music vault.
+  VAULT (cards, 8 a page) or LIST, by category (background, intro, outro, sting). The screen follows the one you pick: rights
+  (own / free / licensed / claims), USED IN, FROM, MARKS, found ▸ checked ▸ cleared, PLAY, LOOP, ATTACH to a video in
+  production (both notes keep the link). A commercial track ("claims") stays amber until you clear it. Add from a file (or drop
+  one on the vault), a link, a studio song's best take, or a library mp3. The studio and library do not list sounds.
+- `js/stars/mu-model.js`, `js/stars/sb-model.js` (pure), `js/views/mu-cabinet.js`, `js/views/mu-song.js`, `js/views/sound-bank.js`.
+
 ## Cutscenes (Section 5, S11)
 
 - **Cargo box** (`js/cutscene/cargo.js`, board Y6 A): filing an idea from the Unfiled tray into a cabinet, or moving an item to another

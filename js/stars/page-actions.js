@@ -147,3 +147,35 @@ export async function sendProject(noteId, to) {
   if (to === 'music') { await createNote('music', { title: n.title || 'Untitled', text: n.text || '', html: n.html || '', meta: { kind: 'song', stage: 'idea', sections: [], cabinet: true, log: [{ s: 'idea', at: Date.now() }], from } }); return 'A copy is a new song in the Music studio.'; }
   throw new Error('Not there yet.');
 }
+
+/* ---------- Music cabinet, song and sound bank pages (boards MU2, MU3, MU4) ---------- */
+/** A new song in a cabinet. `from`: '' (blank) or the id of a loose song (one not in a cabinet) to file in. */
+export async function makeSong(cabId, { title, from = '' }) {
+  if (from) {
+    const n = await getNote(from); if (!n) throw new Error('That song is gone.');
+    const { list, notes } = await current('music');
+    const { ringOf } = await import('./cabinets.js');
+    const c = list.find((x) => x.id === cabId); if (!c) throw new Error('Pick a cabinet first.');
+    if (ringOf(c, 'music', notes).full) throw new Error('That cabinet is full. Finish or move one first.');
+    n.meta = { ...n.meta, ...tagsForNew('music', cabId), kind: 'song', cab: cabId, cabinet: true, stage: n.meta?.stage || 'idea', log: n.meta?.log || [{ s: 'idea', at: Date.now() }] };
+    if (title) n.title = String(title).trim().slice(0, 120);
+    await saveNote(n); return n;
+  }
+  return newItem('music', cabId, title);
+}
+/** Move a song to stage i (0..3) by hand. DONE puts it on the cabinet's tracklist. */
+export async function moveSong(noteId, i) {
+  const { movePatch } = await import('./mu-model.js');
+  const n = await getNote(noteId); if (!n) return null;
+  n.meta = movePatch(n, i); await saveNote(n); return n;
+}
+export const getTracklist = (cabId) => getSetting(`music:tracklist:${cabId}`, []);
+export const setTracklist = (cabId, ids) => setSetting(`music:tracklist:${cabId}`, ids.slice(0, 200));
+/** Board MU3 SEND TO: a YouTube idea (e.g. a music video) or a Writing note, each keeping a link back. */
+export async function sendSong(noteId, to) {
+  const n = await getNote(noteId); if (!n) throw new Error('That song is gone.');
+  const from = { star: 'music', id: n.id };
+  if (to === 'youtube') { await createNote('youtube', { title: `${n.title || 'Untitled'} · music video`, text: n.text || '', meta: { cab: '', stage: 'idea', from } }); return 'A copy is in the YouTube ideas tray.'; }
+  if (to === 'writing') { await createNote('writing', { title: n.title || 'Untitled', text: n.text || '', html: n.html || '', meta: { from } }); return 'A copy is a new note in Writing (loose ideas).'; }
+  throw new Error('Not there yet.');
+}
