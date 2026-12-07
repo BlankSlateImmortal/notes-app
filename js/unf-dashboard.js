@@ -47,7 +47,11 @@ export function unfToDashboard(unf, canvasIn = null) {
   }
 
   const byTerm = new Map(cumulativeByTerm(unf).map((r) => [r.term, r]));
-  const months = prospectiveMonths(unf);
+  // GPA by month covers the term(s) in progress only: planned terms carry projected letters too (the plan to graduation), and
+  // listing their months repeated this term's GPA into 2028 (user, 2026-12-07). A planned term joins once it starts.
+  const nowTerms = unf.terms.filter((t) => t.status === 'inprogress');
+  const nowCourses = nowTerms.flatMap((t) => t.courses);
+  const months = prospectiveMonths({ ...unf, terms: nowTerms });
   const lastMonth = months[months.length - 1];
   const live = lastMonth ? prospective(unf, lastMonth) : null;
   const terms = chrono.map((t) => {
@@ -62,14 +66,14 @@ export function unfToDashboard(unf, canvasIn = null) {
     };
   }).reverse();
 
-  // one snapshot per prospective month: the in-progress term's GPA if it ended that month, with each course's letter
+  // one snapshot per month of the term in progress: that term's GPA if it ended that month, with only that term's courses and their
+  // letter for the month (not every unfinished course in the plan), plus the overall GPA it would make
   const snapshots = months.map((m) => {
     const p = prospective(unf, m);
-    const active = courses.filter((c) => c.state === 'active');
     return {
       month: m, date: `${m}-01T12:00:00Z`, gpa: p.termGpa, cumulative: p.cumulativeGpa,
-      courses: active.map((c) => {
-        const src = unf.terms.flatMap((t) => t.courses).find((x) => x.id === c.id);
+      courses: courses.filter((c) => c.state === 'active' && nowCourses.some((x) => x.id === c.id)).map((c) => {
+        const src = nowCourses.find((x) => x.id === c.id);
         const ks = Object.keys(src?.prospective || {}).filter((k) => k <= m && normGrade(src.prospective[k])).sort();
         return { id: c.id, code: c.code, score: null, letter: ks.length ? normGrade(src.prospective[ks[ks.length - 1]]) : null };
       }),

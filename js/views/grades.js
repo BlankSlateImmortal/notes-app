@@ -308,10 +308,11 @@ export async function render(root, { vault, noteId }) {
       return `<section class="tile wide"><h3><span>${monthLbl(s.month, true)}</span></h3>
         <div style="display:flex;align-items:baseline;gap:10px"><div class="big" style="font-size:30px">${fmtGpa(s.gpa)}</div>
         ${d != null ? `<span class="${d >= 0 ? 'up' : 'down'}" style="font-weight:700">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)}</span>` : ''}</div>
+        <div class="sub">This term's GPA${s.cumulative != null ? ` · overall would be ${fmtGpa(s.cumulative)}` : ''}</div>
         <div class="chips">${s.courses.map((x) => `<span class="chip">${esc(x.code)}<b style="color:${scoreColor(x.score)}">${esc(x.letter ?? '–')}</b> <span style="color:var(--muted)">${pct(x.score)}</span></span>`).join('')}</div></section>`;
     }).join('');
     return `<main><section class="tile wide" style="margin-top:12px"><h3>Estimated GPA trend</h3>${lineChart(snaps.map((s) => ({ label: monthLbl(s.month), v: s.gpa })), 180)}
-      <div class="sub">Estimated from your Canvas grades on the day each snapshot was saved. UNF only calculates official GPA per term.</div></section>
+      <div class="sub">${imported ? 'Estimated from your Canvas grades on the day each snapshot was saved.' : 'This term\'s GPA if it ended that month, from the letters typed under Edit → Prospective grades.'} UNF only posts official GPA at the end of each term.</div></section>
       <div class="stack">${list}</div></main>`;
   }
   function pageTerms() {
