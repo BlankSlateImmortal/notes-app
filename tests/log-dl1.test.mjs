@@ -1,7 +1,7 @@
 // Board DL1: the design log split into entries, read on the phone. Made-up text only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesFrom, diff, roundOf, blocksOf, changelog, waiting, search, canvasLink, mdHtml } from '../js/log/model.js';
+import { entriesFrom, chaptersOf, diff, roundOf, blocksOf, changelog, waiting, search, canvasLink, mdHtml } from '../js/log/model.js';
 import { flatten, applyEntries } from '../js/life/entries.js';
 
 const QA = `# Log\n\n## 2026-12-04, round 1 (phone, home)\nUser: Phone first?\nA: Yes.\n\n## Round 2 · 2026-12-05 · One look\nUser: Same everywhere.\nBuilt (abc, tag x): Rings.\nOpen: Ranking rule.\n- Build order.`;
@@ -38,4 +38,10 @@ test('the log travels with Life\'s sync, one entry at a time', () => {
   assert.ok('log/qa:2' in flatten(L));
   const touched = applyEntries(L, { 'log/qa:9': { id: 'qa:9', doc: 'qa', n: 9, title: 'Round 9', text: 't' } });
   assert.deepEqual(touched, ['log']); assert.ok(L.log.some((e) => e.id === 'qa:9'));
+});
+
+test('a story\'s Sources section is not a chapter', () => {
+  const E = entriesFrom([{ name: 'story.md', text: '# T\n\nIntro.\n\n## Chapter 1: Side Door\nOne.\n\n## Sources and what was taken from them\n- x' }]);
+  assert.deepEqual(chaptersOf(E).map((e) => e.title), ['Chapter 1: Side Door']);
+  assert.equal(E.find((e) => e.part === 'sources').id, 'story:sources');
 });

@@ -4,7 +4,7 @@
 import { getSetting, setSetting } from '../store.js';
 import { loadLife, save } from '../life/data.js';
 import * as lies from '../cabinet/lies.js';
-import { DOCS, entriesFrom, diff, roundOf, changelog, waiting, search, readMinutes, canvasLink, mdHtml } from './model.js';
+import { DOCS, chaptersOf, entriesFrom, diff, roundOf, changelog, waiting, search, readMinutes, canvasLink, mdHtml } from './model.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const up = (s) => String(s ?? '').toUpperCase();
@@ -28,7 +28,7 @@ export async function mount(root, { phone = false, head }) {
   const qa = () => byDoc('qa').slice().reverse(); // newest round first
 
   function home() {
-    const E = list(), rounds = byDoc('qa'), last = rounds[rounds.length - 1], wait = waiting(E), story = byDoc('story').filter((e) => e.n > 0);
+    const E = list(), rounds = byDoc('qa'), last = rounds[rounds.length - 1], wait = waiting(E), story = chaptersOf(E);
     const updated = E.length ? Math.max(...E.map((e) => e.at || 0)) : 0;
     const link = canvasLink(E);
     const row = (d, sub, chip = '', href = '') => {
@@ -58,9 +58,15 @@ export async function mount(root, { phone = false, head }) {
     if (d === 'decisions' || d === 'plan') { const e = byDoc(d)[0]; return e ? entry(e.id) : home(); }
     let body = '';
     if (d === 'qa') body = qa().map((e) => { const r = roundOf(e), open = r.blocks.some((b) => b.label === 'STILL OPEN'); return `<button class="lg-item" type="button" data-open="${esc(e.id)}"><b>ROUND ${r.num || e.n} — ${esc(up(r.name))}</b><small>${esc(shortDay(r.date))}${open && e === qa()[0] ? ' · <span class="lg-chip red">OPEN</span>' : ''}</small></button>`; }).join('');
-    else if (d === 'story') body = byDoc('story').map((e) => `<button class="lg-item" type="button" data-open="${esc(e.id)}"><b>${esc(up(e.title))}</b><small>${readMinutes(e.text)} MIN READ${marks[e.id] ? ` · ${Math.round(marks[e.id] * 100)}% READ` : ''}</small></button>`).join('');
+    else if (d === 'story') {
+      const item = (e, sub) => `<button class="lg-item" type="button" data-open="${esc(e.id)}"><b>${esc(up(e.title))}</b><small>${sub}${marks[e.id] ? ` · ${Math.round(marks[e.id] * 100)}% READ` : ''}</small></button>`;
+      const all = byDoc('story'), intro = all.find((e) => e.n === 0), src = all.find((e) => e.part === 'sources'), ch = chaptersOf(list());
+      body = (intro ? item(intro, `INTRO · ${readMinutes(intro.text)} MIN READ`) : '')
+        + `<div class="lg-k">CHAPTERS · ${ch.length}</div>` + (ch.map((e, i) => item(e, `CHAPTER ${i + 1} · ${readMinutes(e.text)} MIN READ`)).join('') || '<div class="lg-empty">NO CHAPTERS YET.</div>')
+        + (src ? `<div class="lg-k">SOURCES</div>${item(src, 'WHERE EACH IDEA CAME FROM')}` : '');
+    }
     else if (d === 'changelog') body = changelog(list()).map((c) => `<div class="lg-item static"><small>ROUND ${c.round}${c.date ? ` · ${shortDay(c.date)}` : ''}${c.note ? ` · ${esc(up(c.note))}` : ''}</small><div class="lg-text">${mdHtml(c.text)}</div></div>`).join('') || '<div class="lg-empty">NOTHING BUILT YET.</div>';
-    return `${head(DOCS[d].name, `SYSTEM // ${d === 'qa' ? `${byDoc('qa').length} ROUNDS` : d === 'story' ? `${byDoc('story').length} PARTS` : 'EACH SECTION'}`)}
+    return `${head(DOCS[d].name, `SYSTEM // ${d === 'qa' ? `${byDoc('qa').length} ROUNDS` : d === 'story' ? `${chaptersOf(list()).length} CHAPTER${chaptersOf(list()).length === 1 ? '' : 'S'}` : 'EACH SECTION'}`)}
       <div class="lg-nav">${back('home', 'THE LOG')}</div><div class="lg-list" style="--lg-size:${size}px">${body}</div>`;
   }
 
@@ -76,7 +82,8 @@ export async function mount(root, { phone = false, head }) {
         <article class="lg-read" style="--lg-size:${size}px"><h2 class="lg-h">ROUND ${r.num || e.n} — ${esc(up(r.name))}</h2>${r.blocks.map(label).join('')}</article>${tools}`;
     }
     const pct = marks[e.id] ? Math.round(marks[e.id] * 100) : 0;
-    const sub = e.doc === 'story' ? `${e.n ? `CHAPTER ${e.n}` : 'INTRO'} · ${readMinutes(e.text)} MIN READ${pct ? ` · ${pct}% · RESUMES WHERE YOU STOPPED` : ''}` : `${readMinutes(e.text)} MIN READ`;
+    const chN = chaptersOf(list()).indexOf(e) + 1;
+    const sub = e.doc === 'story' ? `${e.part === 'sources' ? 'SOURCES' : chN ? `CHAPTER ${chN}` : 'INTRO'} · ${readMinutes(e.text)} MIN READ${pct ? ` · ${pct}% · RESUMES WHERE YOU STOPPED` : ''}` : `${readMinutes(e.text)} MIN READ`;
     return `${head(DOCS[e.doc].name, `SYSTEM // ${e.doc === 'story' ? esc(up(e.title)) : 'THE CURRENT TRUTH'}`)}
       <div class="lg-nav">${back(e.doc === 'story' ? 'story' : 'home', e.doc === 'story' ? 'CHAPTERS' : 'THE LOG')}</div>
       <div class="lg-k">${sub}</div><article class="lg-read" style="--lg-size:${size}px">${e.doc === 'story' ? `<h2 class="lg-h">${esc(up(e.title))}</h2>` : ''}<div class="lg-text">${mdHtml(e.text)}</div></article>${tools}`;

@@ -30,7 +30,7 @@ export function entriesFrom(files, at = Date.now()) {
     if (!doc) continue;
     if (doc === 'qa' || doc === 'story') {
       const secs = sections(f.text).filter((s) => s.title); // every section: rounds are "Round 25 · date · name" or "2026-12-04, round 1 (name)"
-      secs.forEach((s, i) => { const rn = s.title.match(/round\s+(\d+)/i)?.[1]; out.push({ id: `${doc}:${doc === 'qa' && rn ? rn : `${i + 1}-${slug(s.title)}`}`, doc, n: i + 1, title: s.title, text: s.text, at }); });
+      secs.forEach((s, i) => { const rn = s.title.match(/round\s+(\d+)/i)?.[1]; const src = doc === 'story' && /^sources\b/i.test(s.title); out.push({ id: src ? 'story:sources' : `${doc}:${doc === 'qa' && rn ? rn : `${i + 1}-${slug(s.title)}`}`, doc, n: src ? 999 : i + 1, title: s.title, text: s.text, at, ...(src ? { part: 'sources' } : {}) }); }); // a story's "Sources" section is not a chapter
       const intro = sections(f.text).find((s) => !s.title);
       if (doc === 'story' && intro?.text) out.push({ id: 'story:0-intro', doc, n: 0, title: 'Intro', text: intro.text, at });
     } else {
@@ -39,6 +39,9 @@ export function entriesFrom(files, at = Date.now()) {
   }
   return out;
 }
+
+/** A story's chapters: its parts that are neither the intro nor the sources. */
+export const chaptersOf = (entries) => entries.filter((e) => e.doc === 'story' && e.n > 0 && e.part !== 'sources').sort((a, b) => a.n - b.n);
 
 /** What changed between the copy on this device and a new import: { add: [entries], drop: [ids] } (same text = nothing to send). */
 export function diff(oldList, newList) {
