@@ -135,6 +135,8 @@ scenario('life: the core opens in the shared look (LF2), every page draws, entri
   check('“meal …” at the prompt saves a meal and shows Food', await evalJs(`location.hash === '#/life/101' && /520/.test(document.querySelector('.s-body').textContent)`), await evalJs(`document.querySelector('.s-out').textContent`));
   await type('weight 180');
   check('“weight …” saves a weigh-in', await evalJs(`/180/.test(document.querySelector('.s-body').textContent)`));
+  await evalJs(`${lf}.show('000', { quiet: true })`); await wait(200);
+  check('Today shows the weight card with that weigh-in', await evalJs(`[...document.querySelectorAll('.lf-today button')].some((b) => /WEIGHT · P103/.test(b.textContent) && /180 LB · THIS MORNING/.test(b.textContent))`));
   await type('102');
   check('a page number goes to that page', await evalJs(`location.hash === '#/life/102' && /TEST OATS/.test(document.querySelector('.s-body').textContent)`));
   await type('spent 42 on software');
@@ -860,7 +862,7 @@ scenario('private space: People log, Life locked until the code, full log, leave
   await fresh('#/life/301');
   check('a money page in Life is locked without the code', await waitFor(`!!document.querySelector('[data-unlock]') && /PRIVATE/.test(document.querySelector('.s-body').textContent)`, 6000));
   await evalJs(`location.hash = '#/life/000'`);
-  check('Life today hides food, workout and money', await waitFor(`(document.querySelector('.s-body')?.textContent.match(/PRIVATE/g) || []).length === 3`, 5000));
+  check('Life today hides food, weight, workout and money', await waitFor(`(document.querySelector('.s-body')?.textContent.match(/PRIVATE/g) || []).length === 4`, 5000));
   check('the ledger and tax pages are off the money menu', await evalJs(`import('/js/life/pages.js').then((m) => { const c = m.CHANNELS.find((x) => x.id === 'money'); return !c.pages.includes('303') && !c.pages.includes('305') && !!m.PAGES['303']; })`));
   await evalJs(`location.hash = '#/private'`); await wait(900);
   check('the private space needs the code', await evalJs(`location.hash === '#/'`), await evalJs('location.hash'));

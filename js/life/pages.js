@@ -60,6 +60,18 @@ export const PAGES = {};
 const page = (pg, title, def) => { PAGES[pg] = { pg, title, ...def }; };
 
 /* ---------- 000 today ---------- */
+/** The Today page's weight card: the latest weigh-in, and the change from the last one at least a week before it (else the first). */
+export function weightCard(weights) {
+  const w = (weights || []).filter((x) => x && x.date && Number.isFinite(+x.lb)).slice().sort((a, b) => a.date.localeCompare(b.date));
+  if (!w.length) return { last: null };
+  const last = w[w.length - 1];
+  const cut = new Date(`${last.date}T12:00:00`); cut.setDate(cut.getDate() - 7);
+  const cutDay = `${cut.getFullYear()}-${String(cut.getMonth() + 1).padStart(2, '0')}-${String(cut.getDate()).padStart(2, '0')}`;
+  const before = [...w].reverse().find((x) => x.date <= cutDay) || (w.length > 1 ? w[0] : null);
+  const change = before ? Math.round((last.lb - before.lb) * 10) / 10 : null;
+  return { last, before, change, count: w.length };
+}
+
 page('000', 'TODAY · EVERY CHANNEL', {
   html(L, X) {
     const t = D.byDay(L)[dayStr()] || { cal: 0, protein: 0 };
@@ -70,7 +82,10 @@ page('000', 'TODAY · EVERY CHANNEL', {
     const moved = X.vids.find((v) => v.log.length && v.log[v.log.length - 1].at > Date.now() - 864e5 && v.log.length > 1);
     const day = PROGRAMS[L.prefs.program]?.days[D.todayDay(L)];
     return `<div class="s-h">${U(new Date().toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: 'short' }))}</div><div class="s-g2 lf-today">`
-      + (X.locked ? `<button type="button" data-go="101"><span class="s-l">FOOD · P101</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button><button type="button" data-go="201"><span class="s-l">WORKOUT · P201</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button><button type="button" data-go="301"><span class="s-l">MONEY · P301</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button>` : `<button type="button" data-go="101"><span class="s-l">FOOD · P101</span>${fmt(t.cal)} / ${fmt(L.targets.cal)} KCAL<br>${box(t.cal, L.targets.cal, 160)} ${fmt(t.protein)}/${fmt(L.targets.protein)} G</button>`
+      + (X.locked ? `<button type="button" data-go="101"><span class="s-l">FOOD · P101</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button><button type="button" data-go="103"><span class="s-l">WEIGHT · P103</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button><button type="button" data-go="201"><span class="s-l">WORKOUT · P201</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button><button type="button" data-go="301"><span class="s-l">MONEY · P301</span>▣ PRIVATE<br>OPENS WITH YOUR CODE</button>` : `<button type="button" data-go="101"><span class="s-l">FOOD · P101</span>${fmt(t.cal)} / ${fmt(L.targets.cal)} KCAL<br>${box(t.cal, L.targets.cal, 160)} ${fmt(t.protein)}/${fmt(L.targets.protein)} G</button>`
+      + (() => { const wc = weightCard(L.weights); if (!wc.last) return `<button type="button" data-go="101"><span class="s-l">WEIGHT · P103</span>NO WEIGH-IN YET<br>TYPE “WEIGHT 182.4” AFTER ⌕</button>`;
+        const ch = wc.change == null ? 'FIRST WEIGH-IN' : `${wc.change > 0 ? '+' : wc.change < 0 ? '−' : '±'}${Math.abs(wc.change)} LB SINCE ${short(wc.before.date)}`;
+        return `<button type="button" data-go="103"><span class="s-l">WEIGHT · P103</span>${wc.last.lb} LB · ${wc.last.date === dayStr() ? 'THIS MORNING' : short(wc.last.date)}<br>${ch}</button>`; })()
       + `<button type="button" data-go="201"><span class="s-l">WORKOUT · P201</span>${U(PROGRAMS[L.prefs.program].name)} · ${U(day?.name)}<br>${ses ? `LAST: ${U(ses.name)} · ${short(ses.date)}` : 'NOTHING LOGGED YET'}</button>`
       + `<button type="button" data-go="301"><span class="s-l">MONEY · P301</span>${cd.days} DAYS LEFT · ${money(f.actual)} OF ${money(f.total)}/MO<br>${box(f.actual, f.total, 160)}</button>`)
       + `<button type="button" data-go="401"><span class="s-l">SKILLS · P401</span>YOUTUBE ${D.fmtH(yt * 3600000)} TODAY · BLENDER ${D.fmtH(bl * 3600000)}<br>${moved ? `“${U(moved.title)}” → ${U(moved.stage)}` : `${X.vids.length} VIDEO${X.vids.length === 1 ? '' : 'S'} IN THE YOUTUBE ORBIT`}</button></div>`
