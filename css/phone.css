@@ -153,3 +153,26 @@ body.p-full .p-tabs, body.p-full .p-sync { display: none; }
 #screen > .p-btn.pri { margin: 14px 0 0; width: 100%; }
 #screen > .p-empty { margin: 12px 0 0; }
 .pr-later .p-row { justify-content: space-between; align-items: center; } .pr-later .p-row b { flex: 1; }
+
+/* School (m/school.js): the hidden code prompt (same as the laptop's, css/space.css), the doorway, and room for the laptop's pages */
+.sp-k { font: 400 10px/1 'JetBrains Mono', monospace; letter-spacing: .2em; color: #7a7a7a; white-space: nowrap; }
+.lies-prompt { position: fixed; inset: 0; z-index: 980; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .82); animation: lies-in .25s ease-out; }
+.lies-prompt.is-out { opacity: 0; transition: opacity .2s; }
+.lies-box { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(320px, calc(100vw - 48px)); }
+.lies-k { color: #9a9a9a; }
+.lies-in { width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 0; border-bottom: 1px solid #f2f2f2; background: transparent; color: #f2f2f2; text-align: center;
+  font: 400 20px 'JetBrains Mono', monospace; letter-spacing: .4em; outline: none; caret-color: #f2f2f2; }
+.lies-msg { min-height: 10px; color: #f2f2f2; }
+@keyframes lies-in { from { opacity: 0; } to { opacity: 1; } }
+.ptc { -webkit-user-select: none; user-select: none; }
+.psc-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.psc-row { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 8px; row-gap: 6px; align-items: baseline; min-height: 64px; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.psc-row i { grid-row: span 2; font: 600 11px/1 'JetBrains Mono', monospace; font-style: normal; color: var(--dim); letter-spacing: .1em; }
+.psc-row b { font: 900 17px/1.1 'Unbounded', sans-serif; letter-spacing: -.01em; }
+.psc-row span { font: 600 9px/1.2 'JetBrains Mono', monospace; letter-spacing: .18em; color: var(--dim); }
+.psc-leave { margin-top: 10px; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; }
+/* a School page is the laptop's own page: no phone padding, no slide, the page scrolls the window like it does there */
+body.p-school[data-theme] #screen { display: block; padding: 0; overflow: visible; animation: none; }
+html[data-theme="unf"], body.p-school[data-theme="unf"] { background: #f6f8f7; }
+html[data-theme="grades"], body.p-school[data-theme="grades"] { background: #eef1f5; }
+@media (prefers-color-scheme: dark) { html[data-theme="grades"], body.p-school[data-theme="grades"] { background: #0a1120; } }

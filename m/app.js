@@ -7,13 +7,13 @@ import { setDeviceKind } from '../js/event-store.js';
 
 setDeviceKind('ph');
 
-export const COLOURS = { today: '#f2f2f2', timer: '#e3102b', voice: '#18c8ff', stats: '#2437ff', review: '#5ab4ff', log: '#5ab4ff' };
+export const COLOURS = { school: '#0a233f', today: '#f2f2f2', timer: '#e3102b', voice: '#18c8ff', stats: '#2437ff', review: '#5ab4ff', log: '#5ab4ff' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The title-card band at the top of every screen. */
 export function titleCard(tab, title, meta) {
   const c = COLOURS[tab];
-  const ink = tab === 'timer' || tab === 'stats' ? '#ffffff' : '#050505';
+  const ink = tab === 'timer' || tab === 'stats' || tab === 'school' ? '#ffffff' : '#050505';
   return `<header class="ptc" style="--c:${c};--i:${ink}"><svg class="ptc-star" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 0 C63 47 73 57 120 60 C73 63 63 73 60 120 C57 73 47 63 0 60 C47 57 57 47 60 0 Z"/></svg><span class="ptc-t">${esc(title)}</span><span class="ptc-m"><b>●</b> ${esc(meta)}</span></header>`;
 }
 
@@ -41,12 +41,24 @@ const TAB_OF = { templates: 'today', review: 'today', log: 'today' }; // screens
 let cleanup = null, seq = 0;
 
 async function show() {
-  const tab = SCREENS[location.hash.slice(1)] ? location.hash.slice(1) : 'today';
   const mine = ++seq;
   if (cleanup) { try { await cleanup(); } catch { /* ignore */ } cleanup = null; }
+  const root = document.getElementById('screen');
+  // School (m/school.js): behind the Lies code; its pages keep their laptop addresses (#/v/<vault>…). Shut, they fall to Today.
+  const school = await import('./school.js');
+  if (school.isSchoolHash(location.hash)) {
+    root.innerHTML = '';
+    document.body.classList.add('p-full', 'p-school');
+    const r = await school.show(root, location.hash);
+    if (mine !== seq) return;
+    if (r) { cleanup = r.cleanup; return; }
+    history.replaceState(null, '', '#today');
+  }
+  school.leave();
+  document.body.classList.remove('p-school');
+  const tab = SCREENS[location.hash.slice(1)] ? location.hash.slice(1) : 'today';
   document.querySelectorAll('.p-tabs a').forEach((a) => { if (a.dataset.tab === (TAB_OF[tab] || tab)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.classList.toggle('p-full', tab === 'review'); // the review has its own BACK / NEXT, no tab bar
-  const root = document.getElementById('screen');
   root.style.animation = 'none'; void root.offsetWidth; root.style.animation = ''; // the screen slides in again
   root.innerHTML = '';
   const mod = await SCREENS[tab]();
@@ -69,6 +81,7 @@ async function start() {
   await ensureVaults();
   await reviewFirst();
   window.addEventListener('hashchange', show);
+  import('./school.js').then((m) => m.watchTaps(document.getElementById('screen'))); // 5 taps on a title band: the School code
   show();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
   import('../js/sync-run.js').then((m) => m.startAutoSync()).catch((e) => console.error('sync', e));

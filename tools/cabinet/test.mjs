@@ -808,6 +808,35 @@ scenario('review: opens on a new day; heads-up, lock in, goal-bar line, reopen, 
   noErrors('review');
 });
 
+scenario('phone: School behind the Lies code, all five papers, locks again on leaving', async () => {
+  await fresh();
+  await open(`${BASE}m/index.html#today`, { width: 390, height: 844 });
+  errors = [];
+  await waitFor(`!!document.querySelector('.ptc')`, 6000);
+  await evalJs(`(async()=>{ const l = await import('/js/cabinet/lies.js'); await l.setCode('made-up-test-code'); })()`);
+  await evalJs(`location.hash = '#/v/unf-grades'`);
+  check('shut, a School address falls back to Today', await waitFor(`location.hash === '#today' && document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'today'`, 4000), await evalJs('location.hash'));
+  await evalJs(`(() => { const t = document.querySelector('.ptc'); for (let i = 0; i < 5; i++) t.click(); })()`);
+  check('5 taps on the title band open the code prompt', await waitFor(`!!document.querySelector('.lies-prompt .lies-in')`, 3000));
+  await evalJs(`(() => { const i = document.querySelector('.lies-in'); i.value = 'made-up-test-code'; i.form.requestSubmit(); })()`);
+  check('the code opens the School doorway with all five papers, no tab bar', await waitFor(`location.hash === '#school' && [...document.querySelectorAll('.psc-row b')].map((b) => b.textContent).join('|') === 'CANVAS|GRADES|SCHEDULE|DEGREE EVALUATION|EDIT' && getComputedStyle(document.querySelector('.p-tabs')).display === 'none'`, 6000), await evalJs('location.hash'));
+  const pages = [['school', 'grades', '.gr'], ['unf-grades', 'unf', '.unf'], ['unf-schedule', 'unf', '.unf'], ['unf', 'unf', '.unf'], ['unf-edit', 'unf', '.unf .ue']];
+  for (const [id, theme, sel] of pages) {
+    await evalJs(`location.hash = '#school'`); await waitFor(`!!document.querySelector('.psc-row')`, 3000);
+    await evalJs(`document.querySelector('.psc-row[href="#/v/${id}"]').click()`);
+    check(`the ${id} paper opens as the laptop's page`, await waitFor(`location.hash === '#/v/${id}' && document.body.dataset.theme === '${theme}' && !!document.querySelector('${sel}')`, 6000), await evalJs('location.hash + " " + document.body.dataset.theme'));
+  }
+  await evalJs(`location.hash = '#/v/unf/edit:schedule'`);
+  check('the Edit page\'s own links work (edit:schedule)', await waitFor(`location.hash === '#/v/unf/edit:schedule' && !!document.querySelector('.unf .ue')`, 4000));
+  await evalJs(`document.querySelector('.unf-bar a[href="#/"]').click()`);
+  check('the page\'s back link returns to the doorway', await waitFor(`!!document.querySelector('.psc-row') && !document.body.dataset.theme`, 4000));
+  await evalJs(`document.querySelector('.psc-leave').click()`);
+  check('LEAVE QUIETLY goes to Today and locks School again', await waitFor(`location.hash === '#today' && sessionStorage.getItem('vaults-lies-open') !== '1' && getComputedStyle(document.querySelector('.p-tabs')).display !== 'none'`, 4000));
+  await evalJs(`location.hash = '#/v/unf'`);
+  check('after leaving, School is shut again', await waitFor(`location.hash === '#today'`, 4000));
+  noErrors('phone school');
+});
+
 scenario('the log (DL1): locked with Life, imported on the laptop, read on the phone, search, bookmark', async () => {
   await fresh('#/life/log');
   check('the laptop reader is locked until the private code is given', await waitFor(`!!document.querySelector('.lg [data-unlock]')`, 6000));
