@@ -200,6 +200,21 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   free slots, the posted shelf, the ideas tray with FILE INTO, NEW CABINET and PLAN A VIDEO (does it fit the week).
 - A stopwatch started on a video counts as that video's edit time.
 
+## Skills + stats (board R3, inside Life: `#/life/stats`)
+
+Linked from Life's skill hours page (401). Logic in `js/review/skills.js` (pure, tested); page in `js/views/skills.js`.
+
+- **Five skills, each with its own level** (same curve as the daily review's level): Scripting, Editing, Posting, Writing, Songwriting.
+  Time counts toward what you were doing: focus on a video counts by the video's stage at that moment (idea/script → Scripting,
+  film/edit → Editing, ready/scheduled → Posting), the Writing room → Writing, the Music room → Songwriting, stopwatch runs by their goal,
+  and hours logged in Life (by hand or the laptop helper) → Editing / Scripting. 1 XP a minute, plus: script done 80, ready 100,
+  out on time 150 (late 75), long edit day (past 5 H) 50 per extra 20 min, 10 words 1, project finished 300, song lyrics 40 / demo 80 / done 250.
+- **Overall** = the five levels added up ÷ 5, rounded. **Rank** from the five added up: D at 10, C 25, B 50, A 80, S 120. Never drops.
+- **The plate**: pick a ring to see what raises that skill (last 30 days, 10 dots each), what it is held by now, and the last gains
+  (tap one for the reason). **Last 30 days**: hours, videos out, words, songs finished, on-time sends, longest edit day.
+- **Blasphemy cards**: 9 milestones, one row per star. Earned when the value reaches the goal; the day is saved in the setting
+  `stats:cards`, so a card is never taken back. Locked cards are dashed and fill five seals as you get closer.
+
 ## Business room on the shared parts (S12 step 12.2; no Business board yet)
 
 - Same sections as before (the idea log, entry cards with the Money / Want / Time verdict, THIS WEEK, the map of links; one entry

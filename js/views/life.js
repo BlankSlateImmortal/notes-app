@@ -14,6 +14,7 @@ const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').
 const clock = () => new Date().toLocaleString('en-US', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).toUpperCase().replace(',', '');
 
 export async function render(root, { page }) {
+  if (page === 'stats') return (await import('./skills.js')).render(root); // board R3: skills + stats
   const L = await loadLife();
   const X = { vids: await videos() };
   let pg = PAGES[page] ? page : '000';

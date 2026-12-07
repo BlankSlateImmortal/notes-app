@@ -1060,6 +1060,31 @@ scenario('youtube Y3 + Y5: genre cabinets with a default channel, the cabinet pa
   noErrors('youtube Y3 + Y5');
 });
 
+scenario('skills + stats (R3): rings, the plate, the last 30 days, Blasphemy cards kept once earned', async () => {
+  await fresh('#/life/401');
+  check('Life\'s skill hours page links to SKILLS + STATS', await waitFor(`!!document.querySelector('a.lf-go[href="#/life/stats"]')`, 6000));
+  await evalJs(`(async () => {
+    const s = await import('/js/store.js'); const ev = await import('/js/event-store.js');
+    const at = (d, h) => new Date(d + 'T' + String(h).padStart(2, '0') + ':00:00').getTime();
+    const today = new Date(); const d0 = (k) => { const x = new Date(today); x.setDate(x.getDate() - k); return x.toISOString().slice(0, 10); };
+    const v = await s.createNote('youtube', { title: 'The door gag', meta: { stage: 'edit', log: [{ s: 'script', at: at(d0(6), 8) }, { s: 'edit', at: at(d0(4), 8) }] } });
+    await ev.addEvent({ kind: 'focus', room: 'youtube', ref: v.id, start: at(d0(5), 9), end: at(d0(5), 9) + 90 * 60000, at: at(d0(5), 11) });
+    await ev.addEvent({ kind: 'focus', room: 'youtube', ref: v.id, start: at(d0(3), 9), end: at(d0(3), 9) + 360 * 60000, at: at(d0(3), 16) });
+    await s.createNote('music', { title: 'Night bus', meta: { kind: 'song', stage: 'done' } });
+  })()`);
+  await evalJs(`location.hash = '#/life/stats'`);
+  check('the page shows OVERALL and five skill rings', await waitFor(`document.querySelectorAll('.sk3-a .gauge').length === 6 && document.querySelectorAll('.sk3 [data-skill]').length === 5`, 6000));
+  check('the header card says SKILLS + STATS with ◂ LIFE', await evalJs(`/SKILLS \\+ STATS/.test(document.querySelector('#ui-shell .ui-tc-t').textContent) && !!document.querySelector('#ui-shell a[href="#/life"]')`));
+  check('editing time on the video counts toward EDITING (and a 6 H day is a long edit day)', await evalJs(`(() => { const g = document.querySelector('[data-skill="editing"]').getAttribute('aria-label'); return /level [2-9]/.test(g) && /LONG EDIT DAY/.test(document.querySelector('.sk3-b').textContent); })()`), await evalJs(`document.querySelector('[data-skill="editing"]').getAttribute('aria-label')`));
+  await evalJs(`document.querySelector('[data-skill="scripting"]').click()`);
+  check('picking SCRIPTING shows its plate, held by the video', await waitFor(`/SCRIPTING/.test(document.querySelector('.sk3-name').textContent) && document.querySelector('[data-skill="scripting"]').getAttribute('aria-pressed') === 'true'`, 2000));
+  await evalJs(`document.querySelector('.sk3 .gain summary')?.click()`);
+  check('a gain opens to say why', await waitFor(`/WHY \\+/.test(document.querySelector('.sk3 .gain[open] p')?.textContent || '')`, 2000));
+  check('nine Blasphemy cards, FIRST SONG earned, the rest locked with their goals', await evalJs(`document.querySelectorAll('.sk3 .mk-card').length === 9 && /FIRST SONG, earned/.test([...document.querySelectorAll('.sk3 .mk-card:not(.lock)')].map((c) => c.getAttribute('aria-label')).join('|')) && document.querySelectorAll('.sk3 .mk-card.lock').length === 8`));
+  check('an earned card is kept: its day is saved', await waitFor(`import('/js/store.js').then(async (s) => !!(await s.getSetting('stats:cards', {}))['mu-first-song'])`, 3000));
+  noErrors('skills + stats');
+});
+
 // ---- run ----
 for (const [name, fn] of scenarios) {
   if (only && !name.includes(only)) continue;
