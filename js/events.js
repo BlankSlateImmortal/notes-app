@@ -12,8 +12,8 @@
 //   words      { ref, n }                               a writing note's word count now (board WR1: words written per day)
 
 export const KINDS = ['focus', 'stopwatch', 'task', 'note', 'stat', 'day', 'words'];
-export const GOALS = ['script', 'edit', 'blender', 'post', 'other'];
-export const GOAL_NAMES = { script: 'Script', edit: 'Edit', blender: 'Blender', post: 'Post', other: 'Other' };
+export const GOALS = ['script', 'edit', 'blender', 'post', 'other', 'side'];
+export const GOAL_NAMES = { script: 'Script', edit: 'Edit', blender: 'Blender', post: 'Post', other: 'Other', side: 'Side quest' };
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const isStr = (v, max = 400) => typeof v === 'string' && v.length <= max;
@@ -120,7 +120,7 @@ export function totalsOf(timed) {
 export function tasksFor(events, day) {
   const tasks = new Map();
   for (const e of events.filter((x) => x.kind === 'task').sort(order)) {
-    if (e.op === 'add') tasks.set(e.id, { id: e.id, title: e.title.trim(), date: e.date, side: !!e.side, minis: (e.minis || []).slice(0, 20).map((m) => ({ text: String(m).slice(0, 120), done: false })), done: false, dropped: false, doneAt: null });
+    if (e.op === 'add') tasks.set(e.id, { id: e.id, title: e.title.trim(), date: e.date, side: !!e.side, minis: (e.minis || []).slice(0, 20).map((m) => ({ text: String(m).slice(0, 120), done: false })), done: false, dropped: false, doneAt: null, ...(e.block === 1 ? { block: 1 } : {}), ...(Array.isArray(e.people) && e.people.length ? { people: e.people.slice(0, 8).map((p) => String(p).slice(0, 40)) } : {}), ...(e.hours ? { hours: e.hours } : {}) });
     else {
       const t = tasks.get(e.ref); if (!t) continue;
       if (e.op === 'drop') t.dropped = true;

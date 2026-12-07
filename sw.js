@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v85';
+const VERSION = 'v86';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -172,6 +172,7 @@ const SHELL = [
   './m/timer.js',
   './m/voice.js',
   './m/stats.js',
+  './m/templates.js',
   './css/phone.css',
   './css/timer.css',
   './js/events.js',

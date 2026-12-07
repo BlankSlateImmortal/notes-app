@@ -57,7 +57,15 @@ body.has-shell .life { min-height: calc(100dvh - var(--ui-tc-h)); }
   :root { --ui-tc-h: 64px; }
   .ui-tc-t { font-size: 20px; left: 30px; top: 12px; text-shadow: 2px 0 0 rgba(0,220,255,.55), -2px 0 0 rgba(255,40,90,.55); }
   .ui-tc-m { left: 31px; font-size: 9px; letter-spacing: .14em; }
-  .ui-tc-act { right: 30px; } .ui-tc .ui-br { width: 10px; height: 10px; }
+  .ui-tc .ui-br { width: 10px; height: 10px; }
+  /* on a phone the card stacks: title, the REC line, then its links in one row that scrolls sideways */
+  .ui-tc { height: auto !important; min-height: var(--ui-tc-h); padding: 12px 22px 12px 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; }
+  .ui-tc-t, .ui-tc-m { position: static; max-width: 100%; }
+  .ui-tc-m { overflow: hidden; text-overflow: ellipsis; }
+  .ui-tc-act { position: static; transform: none; margin-top: 4px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; scrollbar-width: none; }
+  .ui-tc-act::-webkit-scrollbar { display: none; }
+  .ui-tc-act > * { flex: none; }
+  body.has-shell #app { padding-right: 0; }
   .ui-tc-gl { display: none; } .ui-jp { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ui-tc-m b { animation: none; } }
@@ -87,5 +95,5 @@ button.ui-chip.dim { color: var(--ui-dim); }
 *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
 *::-webkit-scrollbar-button { display: none; }
 /* header links: one not opened yet is shown, greyed, so the set never changes shape */
-.ui-tc .ui-tc-act > .off { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px dashed var(--i); color: var(--i); opacity: .45; font: inherit; letter-spacing: inherit; cursor: default; }
+.ui-tc .ui-tc-act > .off { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px dashed var(--i); color: var(--i); opacity: .45; font: 600 11px/1 "JetBrains Mono", monospace; letter-spacing: .12em; cursor: default; box-sizing: border-box; }
 .ui-tc .ui-tc-act > [aria-current], .ui-tc .ui-tc-act > [aria-current]:hover { pointer-events: none; background: var(--i); color: var(--c); border-color: var(--i); }

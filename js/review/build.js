@@ -10,7 +10,7 @@ import { learning, dailyQuests } from './learn.js';
 import * as P from '../stars/planner.js';
 import { isStatsDay } from '../stars/stats.js';
 
-export const COLORS = { script: '#f2f2f2', edit: '#5ab4ff', blender: '#ffbe0b', post: '#e3102b', other: '#9a9a9a', writing: '#6f7dff', youtube: '#ff5a6e', music: '#18c8ff', business: '#ffbe0b', life: '#ffcf70' };
+export const COLORS = { side: '#b46cff', script: '#f2f2f2', edit: '#5ab4ff', blender: '#ffbe0b', post: '#e3102b', other: '#9a9a9a', writing: '#6f7dff', youtube: '#ff5a6e', music: '#18c8ff', business: '#ffbe0b', life: '#ffcf70' };
 const ROOM_NAMES = { writing: 'Writing', youtube: 'YouTube', music: 'Music', business: 'Business', life: 'Life', canvas: 'Canvas', watch: 'Watch list', school: 'School' };
 const up = (s) => String(s || '').toUpperCase();
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;

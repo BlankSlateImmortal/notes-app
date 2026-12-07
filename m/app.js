@@ -36,14 +36,16 @@ export function openSheet(html, onClose) {
   return { el: s.firstElementChild, close };
 }
 
-const SCREENS = { today: () => import('./today.js'), timer: () => import('./timer.js'), voice: () => import('./voice.js'), stats: () => import('./stats.js'), review: () => import('./review.js') };
+const SCREENS = { today: () => import('./today.js'), timer: () => import('./timer.js'), voice: () => import('./voice.js'), stats: () => import('./stats.js'), review: () => import('./review.js'), templates: () => import('./templates.js') };
+const TAB_OF = { templates: 'today', review: 'today' }; // screens off the tab bar light the tab they open from
 let cleanup = null, seq = 0;
 
 async function show() {
   const tab = SCREENS[location.hash.slice(1)] ? location.hash.slice(1) : 'today';
   const mine = ++seq;
   if (cleanup) { try { await cleanup(); } catch { /* ignore */ } cleanup = null; }
-  document.querySelectorAll('.p-tabs a').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.p-tabs a').forEach((a) => { if (a.dataset.tab === (TAB_OF[tab] || tab)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.body.classList.toggle('p-full', tab === 'review'); // the review has its own BACK / NEXT, no tab bar
   const root = document.getElementById('screen');
   root.style.animation = 'none'; void root.offsetWidth; root.style.animation = ''; // the screen slides in again
   root.innerHTML = '';

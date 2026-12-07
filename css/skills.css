@@ -81,3 +81,4 @@
 @media (prefers-reduced-motion: reduce) { .sk3 .mk-float, .sk3 .mk-shadow, .sk3 .mk-ring { animation: none; } }
 @media (max-width: 1300px) { .sk3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sk3-c { grid-column: 1 / -1; } }
 @media (max-width: 860px) { .sk3 { grid-template-columns: 1fr; padding: 20px 16px 48px; } .sk3-b { min-height: 0; } }
+@media (max-width: 860px) { .sk3 > * { min-width: 0; } .sk3 .mk-cards { flex-wrap: wrap; } .sk3 .gauges { gap: 12px 6px; } .sk3-name { font-size: 26px; } }

@@ -51,7 +51,7 @@ export function youtubeView({ notes, events = [], stored = null, customOrbits = 
   const wk = P.isRest(today) ? P.addDays(today, 1) : today; // on Sunday (the rest day) the board already shows the coming week
   const mon = P.mondayOf(wk), sat = P.addDays(mon, 5);
   const blocked = {};
-  for (let d = mon; d <= sat; d = P.addDays(d, 1)) if (tasksFor(events, d).some((t) => t.side && t.date === d)) blocked[d] = 0.5;
+  for (let d = mon; d <= sat; d = P.addDays(d, 1)) { const q = tasksFor(events, d).filter((t) => t.side && t.date === d); if (q.length) blocked[d] = q.some((t) => t.block === 1) ? 1 : 0.5; } // a side quest takes half the day, or all of it when it blocks the day
   // only the work still to do counts: a video already in the edit has no script left, a ready one no edit
   const left = (i) => i.plan && { ...i.plan, windows: i.plan.windows.filter((w) => !(w.stage === 'script' && ['edit', 'ready', 'scheduled'].includes(i.stage)) && !(w.stage === 'edit' && ['ready', 'scheduled'].includes(i.stage))) };
   const cap = P.capacity(open.map(left).filter(Boolean), mon, sat, blocked);

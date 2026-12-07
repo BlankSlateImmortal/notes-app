@@ -1,13 +1,15 @@
 // VOICE: a quick typed note, or a voice note with live speech-to-text where the browser has it. Both land in an untagged inbox;
 // the laptop files them into a star later. The recording is an ordinary attachment, so it syncs with the other audio.
 import { esc, titleCard, toast } from './app.js';
-import { bus, addBlob, blobURL } from '../js/store.js';
+import { bus, addBlob, blobURL, getBlob } from '../js/store.js';
 import { startRecording } from '../js/recorder.js';
 import { addEvent, allEvents } from '../js/event-store.js';
 import { inbox } from '../js/events.js';
 import { clock } from '../js/timing.js';
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const whenOf = (t) => { const d = new Date(t), y = new Date(); y.setDate(y.getDate() - 1); const tm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toUpperCase();
+  return d.toDateString() === new Date().toDateString() ? `TODAY ${tm}` : d.toDateString() === y.toDateString() ? 'YESTERDAY' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase(); };
 const titleOf = (text, via) => (text ? text.split(/\s+/).slice(0, 7).join(' ') : via === 'voice' ? 'Voice note' : 'Note');
 
 export async function render(root) {
@@ -20,7 +22,7 @@ export async function render(root) {
     for (const n of items) {
       const src = n.voice ? await blobURL(n.voice).catch(() => '') : '';
       if (src) urls.push(src);
-      rows.push(`<div class="p-q"><b>${esc(titleOf(n.text, n.via))}</b>${n.text ? `<small style="text-transform:none;letter-spacing:.02em;color:#c8c8c8">${esc(n.text.slice(0, 220))}</small>` : ''}${src ? `<audio controls preload="none" src="${esc(src)}"></audio>` : ''}<small>${new Date(n.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })} · ${n.via.toUpperCase()} · UNTAGGED</small></div>`);
+      rows.push(`<div class="p-q"><b>${esc(titleOf(n.text, n.via))}</b>${n.text ? `<small style="text-transform:none;letter-spacing:.02em;color:#c8c8c8">${esc(n.text.slice(0, 220))}</small>` : ''}${src ? `<audio controls preload="none" src="${esc(src)}"></audio>` : ''}<small>${n.voice ? `${clock(((await getBlob(n.voice).catch(() => null))?.duration || 0) * 1000)} · ` : ''}${whenOf(n.at)} · ${n.via === 'voice' ? 'VOICE' : 'TYPED'} · UNTAGGED</small></div>`);
     }
     root.innerHTML = `${titleCard('voice', 'VOICE', rec ? 'RECORDING' : draft ? 'REVIEW' : 'INBOX')}
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:6px 0">

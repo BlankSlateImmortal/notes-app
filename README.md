@@ -50,7 +50,12 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 - **Event log** (`js/events.js`): an append-only list of small facts (auto-timed visits, stopwatch sessions, tasks, notes). Nothing is edited or deleted, so two devices merge by union and never clash. It is kept in IndexedDB (database version 2, a new store only) and travels in one private file per month, `events-YYYY-MM.json`, in the data repo (`js/events-sync.js`, same engine as Life).
 - **Auto timing** (`js/timer-run.js`, `js/timing.js`): key presses, taps and scrolls inside a room count as working there. A gap over 5 minutes is idle and is not counted; visits under 20 seconds are dropped; the sky and cabinets are not timed.
 - **Stopwatch** (`js/stopwatch-bar.js`): the card above the goals bar. Pick Script / Edit / Blender / Post / Other, add a line, start. `+ TIME` adds minutes you forgot. A stopwatch session replaces the auto-timed minutes it overlaps in day totals.
-- **Phone app** (`m/`, install from `.../m/`): TODAY (tasks, side quests from editable templates with mini-goals), TIMER (the same stopwatch), VOICE (typed or recorded notes with live text where the browser has speech recognition, into an untagged inbox), STATS (time by kind of work and by room). It shares the on-device database and sync with the main app; connect the private repo once in the main app (School > Edit > Sync & files) and the phone uses it.
+- **Phone app** (`m/`, install from `.../m/`, boards P1 + PH_*): four tabs, TODAY · TIMER · VOICE · STATS. It shares the on-device database and sync with the main app; connect the private repo once in the main app (School > Edit > Sync & files) and the phone uses it.
+  - TODAY: "review done · tap to reread", today's goals, today's side quests (day, hours, BLOCKS THE DAY, people) and the ones coming up this week; + NEW SIDE QUEST picks a day and a template.
+  - TEMPLATES (`#templates`, from the quest sheet): edit mini-goals one by one, tag people from the People log, BLOCKS THE DAY (the planner then books nothing that day), save / delete; a quest typed twice is suggested as a template.
+  - TIMER: kinds SCRIPT · EDIT · BLENDER · POST · OTHER · SIDE QUEST; WORKING ON links the time to an open video, writing project or song, so it shows in that item's progress.
+  - VOICE: typed or recorded notes with live text where the browser has speech recognition; each shows its length, when, and UNTAGGED.
+  - STATS: the Saturday numbers, one channel at a time (tracked channels first, Scribbles NONE), last week's numbers in grey, videos under 30 days weekly and older ones monthly; time worked folded underneath.
 
 ## The daily review, the level and daily quests (Section 3)
 
@@ -72,7 +77,8 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
 - **Learning week + daily quests** (`js/review/learn.js`): the first 7 days with activity it only watches ("LEARNING · DAY 4 OF 7").
   Then up to three suggestions a day (the planner's most pressing work, a little more than your usual time, Saturday's numbers,
   filing the inbox). ACCEPT turns one into a task for today, flagged as a daily quest.
-- **Phone**: a REVIEW tab with the same review stacked for the phone; the first open of a new work day goes there.
+- **Phone**: the review in three screens with BACK / NEXT (what's at risk and pick one; what to do today with ADD YOUR OWN; how yesterday went with the level), no tab bar; the first open of a new work day goes there, and Today links back to it.
+- **Main site on a phone**: the header card stacks (title, REC line, its links in one row that scrolls sideways); star pages, rooms and Skills + stats fit a phone screen. The phone app is still the place for quick input.
 - `js/review/build.js` is pure (tests in `tests/review.test.mjs`); `js/review/data.js` gathers the data and saves the choices;
   `js/review/run.js` decides when it opens.
 

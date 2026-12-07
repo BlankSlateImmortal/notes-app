@@ -268,3 +268,8 @@ button.pg-blk { cursor: pointer; } button.pg-blk:hover { border-color: var(--sc)
 }
 @media (prefers-reduced-motion: reduce) { .pg-star, .pg-cab { transition: none; } }
 @media (max-width: 900px) { .pg-hint { bottom: auto !important; top: 6px; } }
+@media (max-width: 760px) { /* the header card stacks on a phone (css/ui.css): the tools sit under it */
+  .pg-top.ui-tc { height: 116px !important; margin-bottom: 60px; }
+  .is-page .sk-tools, .sk.is-page .sk-tools { top: 124px; } .is-page .sk-top { top: 124px; }
+}
+@media (max-width: 760px) { .pg .ys-hint { display: none; } }

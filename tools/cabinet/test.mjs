@@ -728,10 +728,26 @@ scenario('phone: tabs, a task, a side quest from a template, the timer, a note',
   check('a typed note lands in the inbox', await waitFor(`document.querySelector('.p-q b')?.textContent.startsWith('a line about the lighthouse')`, 4000));
   await evalJs(`location.hash = '#stats'`);
   check('the Stats tab shows today', await waitFor(`document.querySelector('.ptc-t')?.textContent === 'STATS' && document.body.textContent.includes('BLENDER')`, 4000));
-  check('the Stats tab has the weekly numbers form with the channels', await waitFor(`!!document.querySelector('[data-week]') && /Anovelty/.test(document.querySelector('[data-week]').textContent)`, 4000));
-  await evalJs(`(() => { const d = document.querySelector('.p-num'); d.open = true; d.querySelector('input').value = '2500'; document.querySelector('[data-save-nums]').click(); })()`); await wait(600);
+  check('Stats is the weekly numbers entry: channel tabs, tracked channels first, Scribbles marked NONE', await waitFor(`[...document.querySelectorAll('.ps-tabs button')].map((b) => b.textContent).join('|') === 'ANOVELTY|LITMA|SCRIBBLES · NONE' && !!document.querySelector('.ps-card')`, 4000));
+  check('the time worked is kept underneath, folded', await evalJs(`!!document.querySelector('details.ps-time') && /BLENDER/.test(document.querySelector('details.ps-time').textContent)`));
+  await evalJs(`(() => { document.querySelector('.ps-card input').value = '2500'; document.querySelector('[data-save-nums]').click(); })()`); await wait(600);
   check('saving the weekly numbers writes a stat event', await evalJs(`import('/js/event-store.js').then(async (m) => (await m.allEvents()).some((e) => e.kind === 'stat' && e.value === 2500))`));
-  noErrors('phone');
+  // templates on their own screen (board PH_QUEST)
+  await evalJs(`location.hash = '#templates'`);
+  check('TEMPLATES lists the side-quest templates, Today\'s tab lit', await waitFor(`document.querySelector('.ptc-t')?.textContent === 'TEMPLATES' && document.querySelectorAll('[data-open]').length >= 4 && document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'today'`, 4000));
+  await evalJs(`document.querySelector('[data-open="yard"]').click()`);
+  await evalJs(`(() => { const f = document.querySelector('[data-mini]'); f.querySelector('input').value = 'Rake the front'; f.requestSubmit(); })()`);
+  await evalJs(`document.querySelector('[data-block]').click()`);
+  await evalJs(`document.querySelector('[data-save]').click()`);
+  check('a mini-goal and BLOCKS THE DAY are saved on the template', await waitFor(`import('/js/store.js').then(async (m) => { const t = (await m.getSetting('quest:templates', [])).find((x) => x.id === 'yard'); return t && t.block === true && t.minis.includes('Rake the front'); })`, 3000));
+  // the timer: a SIDE QUEST kind, and time linked to a real video
+  await evalJs(`import('/js/store.js').then((m) => m.createNote('youtube', { title: 'The door gag', meta: { stage: 'edit' } }))`);
+  await evalJs(`location.hash = '#timer'`);
+  check('the timer has a SIDE QUEST kind and lists open videos to link', await waitFor(`!!document.querySelector('[data-g="side"]') && [...document.querySelectorAll('select[name="ref"] option')].some((o) => /THE DOOR GAG · EDIT/.test(o.textContent))`, 4000));
+  await evalJs(`(() => { const f = document.querySelector('[data-start]'); const sel = f.querySelector('select[name="ref"]'); sel.value = [...sel.options].find((o) => /DOOR GAG/.test(o.textContent)).value; f.requestSubmit(); })()`);
+  check('the running stopwatch shows it is linked to the folder', await waitFor(`/THE DOOR GAG · EDIT/.test(document.querySelector('.p-q b')?.textContent || '') && /LINKED TO THE FOLDER/.test(document.body.textContent)`, 4000));
+  await evalJs(`document.querySelector('[data-discard]').click()`);
+  noErrors('phone tabs');
 });
 
 // Section 3: made-up data for the review: a video behind its plan, yesterday's work, a side quest today, two goals yesterday.
@@ -789,13 +805,18 @@ scenario('review: the phone opens it first on a new day and moves the live date'
   await evalJs(SEED_REVIEW);
   await open(`${BASE}m/index.html#today`, { width: 390, height: 844 });
   errors = [];
-  check('the first open of the day goes to REVIEW', await waitFor(`document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'review' && document.querySelector('.ptc-t')?.textContent === 'DAILY REVIEW'`, 6000));
-  check('the heads-up and the level are there', await evalJs(`!!document.querySelector('.pr-warn') && /LV \\d/.test(document.querySelector('.pr-lvn').textContent)`));
+  check('the first open of the day goes to REVIEW, screen 1 of 3, no tab bar', await waitFor(`location.hash === '#review' && document.querySelector('.ptc-t')?.textContent === 'DAILY REVIEW' && /1 OF 3/.test(document.querySelector('.ptc-m').textContent) && document.body.classList.contains('p-full')`, 6000));
+  check('screen 1 is the heads-up with its choices', await evalJs(`!!document.querySelector('.pr-warn') && document.querySelectorAll('[data-choice]').length >= 2`));
   await evalJs(`document.querySelector('[data-choice="move"]').click()`);
   check('MOVE sets a new post date on the video', await waitFor(`import('/js/store.js').then(async (m) => { const n = await m.getNote('rv-v1'); const d = new Date(Date.now() + 2 * 864e5); return n.meta.postDate > d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })`, 4000));
-  await evalJs(`location.hash = '#today'`); await wait(500);
+  await evalJs(`document.querySelector('[data-step="1"]').click()`);
+  check('NEXT: screen 2 is what to do today, with the side quest and ADD YOUR OWN', await waitFor(`/2 OF 3/.test(document.querySelector('.ptc-m').textContent) && /WHAT TO DO TODAY/.test(document.body.textContent) && !!document.querySelector('.pr-side') && !!document.querySelector('[data-goal]')`, 3000));
+  await evalJs(`document.querySelector('[data-step="1"]').click()`);
+  check('NEXT: screen 3 is how yesterday went: the strip, the goals, the level', await waitFor(`/3 OF 3/.test(document.querySelector('.ptc-m').textContent) && document.querySelectorAll('.pr-strip i').length === 2 && document.querySelectorAll('.pr-gl').length === 2 && /LV \\d/.test(document.querySelector('.pr-lvn').textContent)`, 3000));
+  await evalJs(`document.querySelector('.pr-go').click()`); await wait(800);
+  check('BEGIN THE DAY goes to Today, which says the review is done', await waitFor(`location.hash === '#today' && /REVIEW DONE · /.test(document.querySelector('.p-review')?.textContent || '') && !document.body.classList.contains('p-full')`, 4000));
   await send('Page.reload'); await wait(1500);
-  check('it shows once a day on the phone too', await evalJs(`document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'today'`));
+  check('it shows once a day on the phone too', await evalJs(`location.hash !== '#review' && document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'today'`));
   noErrors('review phone');
 });
 
