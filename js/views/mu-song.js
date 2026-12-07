@@ -40,7 +40,7 @@ export async function render(root, { noteId }) {
   }
 
   const card = () => setCard({ star: 'music', title: note.title || 'Untitled', meta: `Music / ${cabName || 'loose'}`,
-    actions: cab ? `<a href="${cabinetHref(cab)}">◂ BACK TO THE CABINET</a>` : '<a class="dash" href="#/s/music">◂ STAR</a>' });
+    actions: `<a class="dash" href="#/s/music">◂ STAR</a>${cab ? `<a href="${cabinetHref(cab)}">◂ ${esc(String(cabName || cab).toUpperCase())}</a>` : ''}<a href="#/v/music">LIBRARY ▸</a>` });
 
   function drawRail() {
     $('.wp-rail').innerHTML = V.rail.map((s) => `<div class="wc-step ${s.state === 'later' ? '' : s.state}" role="listitem"${s.state === 'now' ? ' aria-current="step"' : ''}><b>${s.name}${s.state === 'now' && s.id !== 'done' ? ' · NOW' : ''}</b><span>${esc(s.sub)}</span></div>`).join('');

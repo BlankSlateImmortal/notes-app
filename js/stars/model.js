@@ -152,11 +152,23 @@ export function cabinetOf(star, moon) {
   return { star: s?.id || null, moon: moon?.id || null, name: moon?.name || '', parts };
 }
 
+/** An item's own page: a video (board Y3), a writing project (WR3), a song (MU3), anything else its note in its vault. */
+export function itemPage(starId, id) {
+  const e = encodeURIComponent(id);
+  if (starId === 'youtube') return `#/v/youtube/${e}/video`;
+  if (starId === 'writing') return `#/v/writing/${e}/project`;
+  if (starId === 'music') return `#/v/music/${e}/song`;
+  const s = starById(starId);
+  return s?.vault ? `#/v/${encodeURIComponent(s.vault)}/${e}` : `#/s/${encodeURIComponent(starId)}`; // a star with no vault of its own: its page
+}
+/** A cabinet's line-art drawer: its folders are the items in its four slots. */
+export const cabinetDrawer = (starId, cabId) => `#/m/${encodeURIComponent(starId)}/cab/${encodeURIComponent(cabId)}`;
+
 /** Where a moon opens: a room orbit's own page, or the item's note in its vault (the cabinet's route). */
 export function hrefOfMoon(star, moon) {
   if (moon.href) return moon.href;
   const s = typeof star === 'string' ? starById(star) : star;
-  return `#/m/${encodeURIComponent(s.id)}/${encodeURIComponent(moon.id)}`;
+  return itemPage(s.id, moon.id);
 }
 
 /** The star and orbit a NEW item should get when made from a given star (used by "+ item"). */
@@ -190,6 +202,5 @@ export const projectFields = (on) => ({ cabinet: on ? true : false });
 export function moonHref(star, orbit, moon) {
   if (moon?.href) return moon.href;
   if (orbit?.kind === KIND.ROOM && orbit.vault) return `#/v/${encodeURIComponent(orbit.vault)}/${encodeURIComponent(moon.id)}`;
-  if (star?.openInRoom && star.vault) return `#/v/${encodeURIComponent(star.vault)}/${encodeURIComponent(moon.id)}`; // a song opens in the studio
-  return `#/m/${encodeURIComponent(star.id)}/${encodeURIComponent(moon.id)}`;
+  return itemPage(star.id, moon.id); // an item opens its own page
 }

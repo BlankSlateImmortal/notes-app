@@ -7,7 +7,7 @@
 // cut, script time, edit time from the stopwatch, recordings and thumbnail versions, the by-hand meters), DEADLINES worked back
 // from the post date, MARK READY / MARK SCHEDULED / MARK LIVE, FOOTAGE SOURCE, and AFTER IT IS LIVE (the link and the Saturday
 // numbers). Everything the old one-page editor kept (title history, script time, beats, thumbnails with one live, every
-// recording, the canvas, files, move, scrap, delete) is here; the desk (#/v/youtube/desk) still lists every video.
+// recording, the canvas, files, move, scrap, delete) is here.
 import { listNotes, createNote, getNote, listVaults, moveNote, listBlobs, addBlob, nextName, blobURL, getBlob, holdsNotes, deleteNote, bus } from '../store.js';
 import { allEvents } from '../event-store.js';
 import { mountEditor } from '../editor.js';
@@ -203,7 +203,7 @@ export async function render(root, { vault, noteId, part }) {
     setCard({
       star: 'youtube', title: 'ONE VIDEO',
       meta: `YouTube / ${chName(channelOf(current, cab))} · ${cab ? up(cab.name) : 'IDEAS TRAY'} / ${up(current.title || 'Untitled')}`,
-      actions: `<a href="${backHref()}">◂ BACK TO THE CABINET</a>`,
+      actions: `<a class="dash" href="#/s/youtube">◂ STAR</a><a href="${backHref()}">◂ ${cab ? esc(up(cab.name)) : 'IDEAS TRAY'}</a><a href="#/v/youtube">ROOM ▸</a>`,
     });
   }
   function drawRail() {
@@ -262,7 +262,6 @@ export async function render(root, { vault, noteId, part }) {
         <button type="button" class="ui-btn" data-act="scrap">${m.stage === 'scrapped' ? 'BRING IT BACK' : 'SCRAP'}</button>
         <select class="yv-sel ui-btn" data-f="move" aria-label="Move to another vault"><option value="">MOVE TO…</option>${otherVaults.map((v) => `<option value="${esc(v.id)}">${esc(up(v.name))}</option>`).join('')}</select>
         <button type="button" class="ui-btn" data-act="del">DELETE</button>
-        <a class="ui-btn" href="#/v/youtube/desk">THE DESK ▸</a>
       </div>`;
   }
   async function drawWatch() {

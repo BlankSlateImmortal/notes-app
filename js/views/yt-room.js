@@ -1,6 +1,5 @@
 // The YouTube room (plan S12 step 12.2, board Y4): every posted video with its numbers, channel milestones, cabinets ranked.
-// Built from the shared parts (css/ui.css). The production desk (stage strip, loose ideas, one video's editor) stays at
-// #/v/youtube/desk and #/v/youtube/<video>; a row here opens the video's file (its four-part cabinet).
+// Built from the shared parts (css/ui.css). A row opens the video's own page (board Y3); NEXT UP opens the video to work on next.
 import { esc } from '../ui.js';
 import { listNotes, getSetting, bus } from '../store.js';
 import { allEvents } from '../event-store.js';
@@ -25,7 +24,9 @@ export async function load(now = Date.now()) {
   const today = dayNow(events, now);
   const [notes, stored, custom] = await Promise.all([listNotes('youtube').catch(() => []), getSetting('stars:cabinets', null), customOrbits().catch(() => ({}))]);
   const view = youtubeView({ notes, events, stored, customOrbits: custom.youtube || [], today, thumbsOf: (n) => (n.meta?.thumbs || []).length });
-  return { today, room: roomView(view, notes.filter((n) => !n.deleted), CHANNELS, today) };
+  const open = view.items.filter((i) => !['posted', 'scrapped'].includes(i.stage));
+  const nx = view.priority?.id ? open.find((i) => i.id === view.priority.id) : open.sort((a, b) => (b.postDate ? 1 : 0) - (a.postDate ? 1 : 0))[0];
+  return { today, room: roomView(view, notes.filter((n) => !n.deleted), CHANNELS, today), next: nx ? { id: nx.id, title: nx.title } : null };
 }
 
 function rowHtml(r) {
@@ -63,7 +64,7 @@ export async function render(root, { vault }) {
   const main = root.querySelector('.yr-main'), side = root.querySelector('.yr-side');
 
   const card = () => setCard({ star: 'youtube', title: 'The room', meta: `${vault.name} // posted videos`,
-    actions: `<a class="dash" href="#/s/youtube">◂ STAR</a><a class="dash" href="#/v/youtube/desk">THE DESK · ${data.room.production} IN PRODUCTION</a><button type="button" class="pri" data-act="stats">ENTER THIS WEEK'S STATS ▸ SAT</button>` });
+    actions: `<a class="dash" href="#/s/youtube">◂ STAR</a>${data.next ? `<a href="#/v/youtube/${encodeURIComponent(data.next.id)}/video" title="${data.room.production} in production: the one to work on next">NEXT UP · ${esc(up(data.next.title))} ▸</a>` : ''}<button type="button" class="pri" data-act="stats">ENTER THIS WEEK'S STATS ▸ SAT</button>` });
 
   function draw() {
     const R = data.room;

@@ -122,7 +122,7 @@
 .pg.is-board .pg-main { position: relative; grid-template-columns: minmax(0, 1fr) minmax(440px, 520px); grid-template-rows: minmax(0, 1fr); }
 .pg.is-board .pg-scene { grid-column: 1; grid-row: 1; background: radial-gradient(60% 70% at 50% 45%, #0b0b0b 0%, #050505 70%); }
 /* the plate floats over the scene's lower left as a small card with corner brackets (board Y2 "Selected cabinet") */
-.pg.is-board .pg-plate { position: absolute; left: 24px; bottom: 70px; z-index: 6; width: min(500px, calc(100% - 600px)); min-width: 420px; max-height: calc(100% - 150px); overflow-y: auto;
+.pg.is-board .pg-plate { position: absolute; left: 24px; bottom: 70px; z-index: 6; width: min(500px, calc(100% - 600px)); min-width: 420px; max-height: calc(100% - 150px); overflow-y: auto; overflow-x: hidden;
   padding: 14px 16px 16px; border: 1px solid #3a3a3a; background: rgba(5,5,5,.94); box-sizing: border-box; }
 .pg.is-board .pg-plate::before, .pg.is-board .pg-plate::after { content: ""; position: sticky; display: block; width: 10px; height: 10px; pointer-events: none; border: 0 solid var(--sc); }
 .pg.is-board .pg-plate::before { top: -14px; margin: -15px 0 5px -17px; border-left-width: 2px; border-top-width: 2px; }

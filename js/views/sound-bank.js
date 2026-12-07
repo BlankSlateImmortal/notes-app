@@ -25,7 +25,7 @@ export async function render(root) {
   let player = null, looping = false;
   root.innerHTML = '<div class="sb" style="--sc:#18c8ff"><section class="sb-left" aria-label="Sound bank vault"></section><section class="sb-right" aria-label="Selected sound"></section></div>';
   const left = root.querySelector('.sb-left'), right = root.querySelector('.sb-right');
-  setCard({ star: 'music', title: 'Sound bank', meta: 'Music // for videos', actions: '<a class="dash" href="#/s/music">◂ STAR</a><a href="#/v/music">STUDIO · LIBRARY ▸</a>' });
+  setCard({ star: 'music', title: 'Sound bank', meta: 'Music // for videos', actions: '<a class="dash" href="#/s/music">◂ STAR</a><a href="#/v/music">LIBRARY ▸</a>' });
 
   async function load() {
     const [m, y] = await Promise.all([listNotes('music').catch(() => []), listNotes('youtube').catch(() => [])]);

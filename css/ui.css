@@ -78,3 +78,11 @@ body.has-shell :is(.yt-back, .wo-back, .md-back, .b-nav > a[href="#/"], .m-head 
 .ui-chip.red { background: var(--sc, #e3102b); border-color: var(--sc, #e3102b); color: var(--sci, #fff); }
 button.ui-chip { background: transparent; color: var(--ui-ink); cursor: pointer; } button.ui-chip.on { background: var(--ui-ink); color: var(--ui-bg); }
 button.ui-chip.dim { color: var(--ui-dim); }
+
+/* scrollbars match the look: thin, dark track, grey thumb (no white system bars) */
+* { scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
+*::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+*::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 0; }
+*::-webkit-scrollbar-thumb:hover { background: #5c5c5c; }
+*::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-button { display: none; }

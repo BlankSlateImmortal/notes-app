@@ -8,6 +8,7 @@ import { SLOTS, STAGE_SETS, readyToPost, hasRoom } from './cabinets.js';
 import { short, VIDEO_METRICS, CHANNEL_METRICS, TRACK, MONETISE, channelKey, placeholders } from './stats.js';
 import * as A from './page-actions.js';
 import { askNewCab, chName } from '../views/yt-forms.js';
+import { itemPage, cabinetDrawer } from './model.js';
 
 const up = (s) => String(s || '').toUpperCase();
 const SHORT_NAME = { LostInThoughtMindAdrift: 'Mind Adrift' }; // long channel names, shortened so a label fits on one line
@@ -109,9 +110,8 @@ export function mountPage(host, ctx) {
   const isYT = star.id === 'youtube';
   const B = BOARD[star.id] || BOARD.business; // every cabinet star now has the board look
   const hasSide = !!B.side;
-  const itemBase = star.openInRoom ? `#/v/${encodeURIComponent(star.vault)}/` : `#/m/${encodeURIComponent(star.id)}/`; // songs open in the studio
   // Writing (boards WR2, WR3): a project opens its own page, a cabinet its own page
-  const itemHref = (id) => (star.id === 'youtube' ? `#/v/youtube/${encodeURIComponent(id)}/video` : star.id === 'writing' ? `#/v/writing/${encodeURIComponent(id)}/project` : star.id === 'music' ? `#/v/music/${encodeURIComponent(id)}/song` : `${itemBase}${encodeURIComponent(id)}`); // boards WR3, MU3
+  const itemHref = (id) => itemPage(star.id, id); // boards Y3, WR3, MU3: an item opens its own page
   const rankOf = Object.fromEntries(view.rank.map((r) => [r.cab, r]));
   // nearest the star first: ranked cabinets, then the rest by what you touched last
   const order = [...view.rings].sort((a, b) => ((rankOf[a.id]?.rank ?? 99) - (rankOf[b.id]?.rank ?? 99)) || b.last - a.last);
@@ -257,7 +257,7 @@ export function mountPage(host, ctx) {
             ${Array.from({ length: Math.max(0, free - 1) }, (_, i) => `<li class="pg-slot ys-slot"><button type="button" data-act="slotnew"><b>+ ${B.newLabel}</b><em>SLOT ${rows.length + i + 2}</em></button></li>`).join('')}</ul>
           ${room ? '' : `<p class="pg-full">FULL · ${SLOTS} IN PROGRESS. FINISH OR MOVE ONE TO ADD MORE.</p>`}
           ${msg ? `<p class="pg-msg">${esc(msg)}</p>` : ''}</div>
-        <div class="ys-acts"><button type="button" class="ys-btn" data-act="openfirst" ${shown || star.id === 'writing' || star.id === 'music' ? '' : 'disabled'}>OPEN CABINET</button>${isYT ? '<button type="button" class="ys-mini" data-act="cabpage">CABINET PAGE ▸</button>' : ''}<button type="button" class="ys-mini" data-act="rename">RENAME</button><button type="button" class="ys-mini" data-act="delete">DELETE</button></div>
+        <div class="ys-acts"><button type="button" class="ys-btn" data-act="openfirst">OPEN CABINET</button>${isYT ? '<button type="button" class="ys-mini" data-act="cabpage">CABINET PAGE ▸</button>' : ''}<button type="button" class="ys-mini" data-act="rename">RENAME</button><button type="button" class="ys-mini" data-act="delete">DELETE</button></div>
       </div>`;
       return;
     }
@@ -427,7 +427,7 @@ export function mountPage(host, ctx) {
     else if (a === 'stats') { mode = 'stats'; redraw(); }
     else if (a === 'openfirst' && (star.id === 'writing' || star.id === 'music')) { if (sel) handlers.open(`#/v/${star.id}/cabinet/${encodeURIComponent(sel)}`); }
     else if (a === 'sounds') handlers.open('#/v/music/sounds');
-    else if (a === 'openfirst') { const ring = view.rings.find((r) => r.id === sel); const s = ring && ([...ring.slots.filter(Boolean), ...ring.extra].find((x) => x.id === hover) || ring.slots.find(Boolean)); if (s) handlers.open(`${itemBase}${encodeURIComponent(s.id)}`); }
+    else if (a === 'openfirst') { if (sel && sel !== UNFILED) handlers.open(cabinetDrawer(star.id, sel)); } // the line-art drawer: this cabinet's items are its folders
     else if (a === 'newcab' && isYT) { const v = await askNewCab(); if (v) await act(async () => { const r = await A.makeCabinet(star.id, v.name, { channel: v.channel, rank: v.rank }); sel = r.id; mode = 'cabinet'; }); }
     else if (a === 'newcab') { const name = await handlers.ask('New cabinet name'); if (name) await act(async () => { const r = await A.makeCabinet(star.id, name); sel = r.id; mode = 'cabinet'; }); }
     else if (a === 'cabpage') handlers.open(sel === UNFILED ? '#/v/youtube/tray' : `#/v/youtube/cabinet/${encodeURIComponent(sel)}`);

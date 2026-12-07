@@ -40,7 +40,7 @@ export async function render(root, { vault, noteId, part }) {
   const bumpCrumb = (count, entry = null) => setCard({
     star: 'business', title: entry ? (entry.title || 'Untitled') : vault.name,
     meta: entry ? `Business / ${refOf(entry)}` : `Business // ${count} entr${count === 1 ? 'y' : 'ies'} · saved on device`,
-    actions: entry ? '<button type="button" data-act="home">◂ ALL ENTRIES</button>'
+    actions: entry ? '<a class="dash" href="#/s/business">◂ STAR</a><button type="button" data-act="home">◂ ALL ENTRIES</button>'
       : `<a class="dash" href="#/s/business">◂ STAR</a><button type="button" data-act="map" aria-pressed="${mode === 'map'}">${mode === 'map' ? 'CARDS VIEW' : 'MAP VIEW'}</button><button type="button" class="pri" data-act="new">+ NEW ENTRY</button>`,
   });
 

@@ -6,7 +6,7 @@ import {
 } from '../store.js';
 import { loadCabinet, use3D } from '../cabinet/model.js';
 import { loadSky, addCustomOrbit } from '../stars/data.js';
-import { starById, cabinetOf, tagsForNew, inboxFields, KIND, moonHref } from '../stars/model.js';
+import { starById, tagsForNew, inboxFields, KIND, moonHref, itemPage } from '../stars/model.js';
 import { esc, $, debounce } from '../ui.js';
 import { APP_NAME } from '../app.js';
 import { getSync } from '../unf-sync.js';
@@ -109,7 +109,7 @@ export async function render(root, ctx = {}) {
     if (s.id === 'youtube') meta.stage = 'idea'; else meta.cabinet = true; // a promoted project: it gets a moon and a cabinet
     const n = await createNote(vaultId, { title: $('#di-title', root).value.trim(), meta });
     closeSheets();
-    location.hash = `#/m/${s.id}/${encodeURIComponent(n.id)}`;
+    location.hash = itemPage(s.id, n.id);
   });
   $('#d-orbit', root).addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -159,20 +159,27 @@ export async function render(root, ctx = {}) {
       sky.update({ sky: data.sky, page: data.page, recent: shown.slice(0, 4).map((n) => ({ href: noteHref(n), vault: names[n.vaultId] || n.vaultId, title: n.title })) });
       return;
     }
-    if (space && ctx.moon) { // one moon's cabinet
+    if (space && ctx.moon) { // a cabinet's line-art drawer: its folders are the items in its four slots (#/m/<star>/cab/<cabinet>)
       if (lineart || mounting) return;
+      if (!ctx.moon.cab) { location.replace(itemPage(ctx.moon.star, ctx.moon.id)); return; } // an old one-item address: that item's own page
       mounting = true;
       const data = latest = await loadSky();
       const star = data.sky.find((s) => s.id === ctx.moon.star);
-      const note = await getNote(ctx.moon.id).catch(() => null);
-      if (!star || !note) { location.hash = star ? `#/s/${star.id}` : '#/'; return; }
-      const cab = cabinetOf(star, { id: note.id, name: note.title || 'Untitled' });
-      const folders = cab.parts.map((p, i) => ({ id: `${star.id}-${p.id}`, name: p.name, num: `${star.num}.${i + 1}`, href: `#/v/${encodeURIComponent(star.vault)}/${encodeURIComponent(note.id)}/${p.id}`, children: [], holdsNotes: true }));
-      markOpened(`orbit:${star.id}:${note.meta?.[star.tag] || ''}`).catch(() => {});
-      history.replaceState(history.state, '', `#/m/${star.id}/${encodeURIComponent(note.id)}`);
+      const { youtubeView, simpleView } = await import('../stars/yt-view.js');
+      const today = new Date(); const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const input = { notes: data.page.notes, events: data.page.events, stored: data.page.stored, customOrbits: data.page.custom[ctx.moon.star] || [], today: day, thumbsOf: (n) => (n.meta?.thumbs || []).length };
+      const view = star ? (star.id === 'youtube' ? youtubeView(input) : simpleView(star.id, input)) : null;
+      const ring = view?.rings.find((r) => r.id === ctx.moon.cab);
+      if (!star || !ring) { location.hash = star ? `#/s/${star.id}` : '#/'; return; }
+      const STAGE = { idea: 'IDEA', script: 'SCRIPT', film: 'FILM', edit: 'EDIT', ready: 'READY', scheduled: 'SCHEDULED', lyrics: 'LYRICS', demo: 'DEMO' };
+      const newOne = star.id === 'youtube' ? `#/v/youtube/cabinet/${encodeURIComponent(ring.id)}` : ['writing', 'music'].includes(star.id) ? `#/v/${star.id}/cabinet/${encodeURIComponent(ring.id)}` : `#/s/${star.id}`;
+      const folders = ring.slots.map((x, i) => (x
+        ? { id: `${star.id}-${x.id}`, name: x.title, num: `${star.num}.${i + 1}`, href: itemPage(star.id, x.id), meta: `${STAGE[x.stage] || 'IN PROGRESS'}${view.progress?.[x.id] ? ` · ${view.progress[x.id]}` : ''}`, last: x.last, children: [], holdsNotes: true }
+        : { id: `${star.id}-slot${i + 1}`, name: `+ NEW ${star.id === 'youtube' ? 'VIDEO' : star.id === 'music' ? 'SONG' : 'ITEM'}`, num: `${star.num}.${i + 1}`, href: newOne, meta: `SLOT ${i + 1} · EMPTY · OPENS THE CABINET PAGE`, status: 'EMPTY', last: 0, children: [], holdsNotes: true }));
+      markOpened(`orbit:${star.id}:${ring.id}`).catch(() => {});
       const { mountLineart } = await import('../cabinet/lineart.js');
       lineart = await mountLineart(drawer, {
-        cabinet: { id: `m/${star.id}/${note.id}`, name: note.title || 'Untitled', num: star.num, folders, last: note.updatedAt }, rank: 0,
+        cabinet: { id: `m/${star.id}/cab/${ring.id}`, name: ring.name, num: star.num, folders, last: ring.last }, rank: 0,
         onBack: () => { location.hash = `#/s/${star.id}`; },
       });
       if (lineart) document.body.classList.add('cab-ready'); else { history.replaceState(history.state, '', '#/'); location.reload(); }

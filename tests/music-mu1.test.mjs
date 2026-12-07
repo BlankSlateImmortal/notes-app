@@ -15,7 +15,7 @@ test('every song is a moon and opens in the studio; a playlist is not a moon', (
   const star = starById('music');
   assert.ok(isMoon({ meta: { kind: 'song' } }, star));
   assert.ok(!isMoon({ meta: { kind: 'playlist' } }, star));
-  assert.equal(moonHref(star, { kind: KIND.CABINET }, { id: 's1' }), '#/v/music/s1');
+  assert.equal(moonHref(star, { kind: KIND.CABINET }, { id: 's1' }), '#/v/music/s1/song');
 });
 
 test('a song at the demo stage shows two pips done and the third in progress', () => {

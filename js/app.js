@@ -102,7 +102,7 @@ async function route() {
   let ctx = {};
   if (parts[0] === 'c' && parts[1]) ctx = { cabinet: decodeURIComponent(parts[1]), openFolder: parts[2] ? decodeURIComponent(parts[2]) : null };
   if (parts[0] === 's' && parts[1]) ctx = { star: decodeURIComponent(parts[1]) }; // inside a star
-  if (parts[0] === 'm' && parts[1] && parts[2]) ctx = { moon: { star: decodeURIComponent(parts[1]), id: decodeURIComponent(parts[2]) } }; // one item's cabinet
+  if (parts[0] === 'm' && parts[1] && parts[2]) ctx = { moon: { star: decodeURIComponent(parts[1]), id: decodeURIComponent(parts[2]), cab: parts[2] === 'cab' && parts[3] ? decodeURIComponent(parts[3]) : null } }; // #/m/<star>/cab/<cabinet>: a cabinet's drawer (its items are the folders); #/m/<star>/<item>: that item's own page
   if (parts[0] === 'private') { theme = 'private'; ctx = { sub: parts[1] || null }; }
   if (parts[0] === 'life') { theme = 'life'; ctx = { page: parts[1] || null }; markOpened('life').catch(() => {}); }
   if (parts[0] === 'v' && parts[1]) {

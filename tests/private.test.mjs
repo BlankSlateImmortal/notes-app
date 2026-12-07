@@ -85,6 +85,6 @@ test('4.3: a room item opens in its room; a cabinet item as its cabinet; a link 
   const { moonHref, KIND } = await import('../js/stars/model.js');
   const star = { id: 'hobbies' };
   assert.equal(moonHref(star, { kind: KIND.ROOM, vault: 'tv' }, { id: 'n1' }), '#/v/tv/n1');
-  assert.equal(moonHref(star, { kind: KIND.CABINET }, { id: 'n2' }), '#/m/hobbies/n2');
+  assert.equal(moonHref(star, { kind: KIND.CABINET }, { id: 'n2' }), '#/s/hobbies'); // no vault of its own: the star's page
   assert.equal(moonHref(star, { kind: KIND.ROOM }, { id: 'n3', href: '#/life/201' }), '#/life/201');
 });

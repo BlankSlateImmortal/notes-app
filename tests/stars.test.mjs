@@ -95,7 +95,7 @@ test('a cabinet is the star\'s four parts in order', () => {
 });
 
 test('moon links and new-item tags', () => {
-  assert.equal(hrefOfMoon('youtube', { id: 'v 1' }), '#/m/youtube/v%201');
+  assert.equal(hrefOfMoon('youtube', { id: 'v 1' }), '#/v/youtube/v%201/video'); // an item opens its own page (board Y3)
   assert.equal(hrefOfMoon('hobbies', { id: 'tv', href: '#/v/tv' }), '#/v/tv');
   assert.deepEqual(tagsForNew('youtube', 'Anovelty'), { channel: 'Anovelty' });
   assert.deepEqual(tagsForNew('writing'), { orbit: 'Stories' });

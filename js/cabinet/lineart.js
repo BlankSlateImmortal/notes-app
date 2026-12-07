@@ -70,7 +70,7 @@ export async function mountLineart(el, opts = {}) {
     <aside class="la-panel">
       <button class="la-back" type="button" data-act="orbit">◀ ORBIT</button>
       <div class="sp-k">CABINET Nº${esc(cab.num)} · ${esc(up(cab.name))} · ORBIT ${(opts.rank ?? 0) + 1}</div>
-      <div class="la-rows">${folders.map((f, k) => ({ f, k })).reverse().map(({ f, k }) => `<button class="la-row" type="button" data-k="${k}"><span>${esc(f.num || '')}</span><b>${esc(up(f.name))}</b><i>${f.external ? 'LINK ↗' : agoLabel(f.last)}</i></button>`).join('')}</div>
+      <div class="la-rows">${folders.map((f, k) => ({ f, k })).reverse().map(({ f, k }) => `<button class="la-row" type="button" data-k="${k}"><span>${esc(f.num || '')}</span><b>${esc(up(f.name))}</b><i>${f.external ? 'LINK ↗' : f.status || agoLabel(f.last)}</i></button>`).join('')}</div>
       <div class="la-snip">
         <div class="sp-k la-sk">POINT AT A FOLDER</div>
         <div class="la-st"></div>
@@ -164,7 +164,7 @@ export async function mountLineart(el, opts = {}) {
   /* ---------- the panel ---------- */
   function setSnip(k, held) {
     const f = k == null ? null : folders[k];
-    E.sk.textContent = !f ? 'POINT AT A FOLDER' : `${held ? 'IN HAND' : 'FOLDER'} · Nº${f.num || ''} · ${f.external ? 'LINK ↗' : agoLabel(f.last)}`;
+    E.sk.textContent = !f ? 'POINT AT A FOLDER' : `${held ? 'IN HAND' : 'FOLDER'} · Nº${f.num || ''} · ${f.external ? 'LINK ↗' : f.status || agoLabel(f.last)}`;
     if (f) g.to(E.st, { overwrite: true, duration: 0.5, scrambleText: { text: up(f.name), ...SCRAMBLE } }); else { g.killTweensOf(E.st); E.st.textContent = ''; }
     E.sub.textContent = !f ? `${N} FOLDER${N === 1 ? '' : 'S'} · 4 MAX` : f.external ? 'OPENS ITS OWN SITE ↗' : hasPapers(f) ? `A FILE · ${papersOf(f).length} PAPERS` : up(f.meta);
     const list = !f ? [] : f.external ? [] : hasPapers(f) ? papersOf(f).map((p) => [p.num || '', p.name])

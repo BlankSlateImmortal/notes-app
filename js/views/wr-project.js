@@ -42,7 +42,7 @@ export async function render(root, { noteId }) {
   const $ = (s) => root.querySelector(s);
 
   const card = () => setCard({ star: 'writing', title: note.title || 'Untitled', meta: `Writing / ${side.cabName || cab || 'unfiled'}`,
-    actions: cab ? `<a href="${cabinetHref(cab)}">◂ BACK TO THE CABINET</a>` : '<a class="dash" href="#/s/writing">◂ STAR</a>' });
+    actions: `<a class="dash" href="#/s/writing">◂ STAR</a>${cab ? `<a href="${cabinetHref(cab)}">◂ ${esc(String(side.cabName || cab).toUpperCase())}</a>` : ''}<a href="#/v/writing">ROOM ▸</a>` });
 
   function drawRail() {
     $('.wp-rail').innerHTML = P.rail.map((s) => `<div class="wc-step ${s.state === 'later' ? '' : s.state}" role="listitem"${s.state === 'now' ? ' aria-current="step"' : ''}><b>${s.name}${s.state === 'now' && s.id !== 'done' ? ' · NOW' : ''}</b><span>${esc(s.sub)}</span></div>`).join('');
