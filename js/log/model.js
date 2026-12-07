@@ -104,12 +104,17 @@ export const readMinutes = (text) => Math.max(1, Math.round(String(text).split(/
 export const canvasLink = (entries) => entries.map((e) => e.text.match(/https:\/\/claude\.ai\/(?:artifact|public\/artifacts)\/[\w-]+/)?.[0]).find(Boolean) || null;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const inline = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
-/** A small Markdown subset to HTML: headings, bullets, bold, code, paragraphs. Everything is escaped first. */
+const inline = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
+/** A small Markdown subset to HTML: headings, bullets, quotes, scene breaks (* * *), bold, italics, code, paragraphs. Everything is escaped first. */
 export function mdHtml(md) {
-  const out = []; let list = null, para = [];
-  const flush = () => { if (para.length) { out.push(`<p>${para.map(inline).join(' ')}</p>`); para = []; } if (list) { out.push(`<ul>${list.join('')}</ul>`); list = null; } };
+  const out = []; let list = null, para = [], quote = null;
+  const endQuote = () => { if (quote) { out.push(`<blockquote>${quote.filter((q, i, a) => q || (i && a[i - 1])).map((q) => (q ? `<p>${inline(q)}</p>` : '')).join('')}</blockquote>`); quote = null; } };
+  const flush = () => { if (para.length) { out.push(`<p>${para.map(inline).join(' ')}</p>`); para = []; } if (list) { out.push(`<ul>${list.join('')}</ul>`); list = null; } endQuote(); };
   for (const line of String(md).split('\n')) {
+    const q = line.match(/^>\s?(.*)$/);
+    if (q) { if (para.length || list) { const keep = quote; quote = null; flush(); quote = keep; } (quote = quote || []).push(q[1].trim()); continue; }
+    if (quote) endQuote();
+    if (/^\s*(\*\s*){3,}$/.test(line)) { flush(); out.push('<hr>'); continue; }
     const h = line.match(/^(#{1,4})\s+(.*)$/);
     const li = line.match(/^\s*[-*]\s+(.*)$/);
     if (h) { flush(); out.push(`<h${Math.min(4, h[1].length + 1)}>${inline(h[2])}</h${Math.min(4, h[1].length + 1)}>`); }

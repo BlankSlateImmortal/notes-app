@@ -45,3 +45,8 @@ test('a story\'s Sources section is not a chapter', () => {
   assert.deepEqual(chaptersOf(E).map((e) => e.title), ['Chapter 1: Side Door']);
   assert.equal(E.find((e) => e.part === 'sources').id, 'story:sources');
 });
+
+test('a chapter\'s epigraph, italics and scene breaks are shown, still escaped', () => {
+  assert.equal(mdHtml('> *Q: a*\n>\n> The Log\n\nHe *did* <go>.\n\n* * *\n\n- *Book* x'),
+    '<blockquote><p><i>Q: a</i></p><p>The Log</p></blockquote><p>He <i>did</i> &lt;go&gt;.</p><hr><ul><li><i>Book</i> x</li></ul>');
+});

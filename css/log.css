@@ -46,3 +46,10 @@
 .lg-imp { display: block; } .lg-imp .lg-btn { width: 100%; justify-content: center; }
 .lg-flash { border: 1px solid var(--lg-sys); color: var(--lg-sys); padding: 10px 12px; font: 600 10px/1.5 'JetBrains Mono', monospace; letter-spacing: .12em; }
 .p-review.p-log { border-style: dashed; color: #9a9a9a; }
+.lg-text blockquote { margin: 0 0 1.2em; padding: 2px 0 2px 14px; border-left: 2px solid var(--lg-sys); color: #cfcfcf; }
+.lg-text blockquote p { margin: 0 0 .3em; }
+.lg-text blockquote p:last-child { margin-top: .5em; font-size: .8em; letter-spacing: .12em; text-transform: uppercase; color: var(--lg-dim); }
+.lg-text hr { border: 0; text-align: center; margin: 1.6em 0; color: var(--lg-dim); }
+.lg-text hr::after { content: '✦  ✦  ✦'; letter-spacing: .4em; font-size: .8em; }
+.lg-text i { font-style: italic; color: #f2f2f2; }
+.lg-read .lg-text { font-family: 'Archivo', 'JetBrains Mono', sans-serif; line-height: 1.75; }
