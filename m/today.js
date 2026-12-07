@@ -25,6 +25,7 @@ export async function render(root) {
     const when = seenAt ? new Date(seenAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toUpperCase() : '';
     root.innerHTML = `${titleCard('today', 'TODAY', `${new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()} // ${level ? `LV ${level}` : `${open} OPEN`}`)}
       <a class="p-review${seenAt ? '' : ' todo'}" href="#review">${seenAt ? `REVIEW DONE · ${when} · TAP TO REREAD` : 'TODAY\'S REVIEW · NOT READ YET · OPEN IT ▸'}</a>
+      <a class="p-review p-log" href="#log">THE LOG · NOTES + STORY ▸</a>
       <section class="p-sec"><div class="p-k">TODAY'S GOALS</div>
         ${tasks.map((t) => `<div class="p-row"><button class="p-chip${t.done ? ' done' : ''}" type="button" data-tick="${esc(t.id)}" aria-pressed="${t.done}"><i>${t.done ? '■' : '□'}</i><span>${esc(t.title)}${t.date < day ? ` <small class="p-k">· FROM ${esc(t.date.slice(5))}</small>` : ''}</span></button><button class="p-x" type="button" data-drop="${esc(t.id)}" aria-label="Remove ${esc(t.title)}">×</button></div>`).join('') || '<div class="p-empty">Nothing yet. Add the one thing that has to happen today.</div>'}
         <form class="p-form" data-add><input class="p-in" name="t" maxlength="120" placeholder="Add a task" autocomplete="off" aria-label="New task"><button class="p-btn" type="submit">ADD</button></form>

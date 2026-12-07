@@ -78,6 +78,7 @@ GPA numbers follow UNF's scale (A- = 3.7, B+ = 3.3). Format references: `docs/pl
   Then up to three suggestions a day (the planner's most pressing work, a little more than your usual time, Saturday's numbers,
   filing the inbox). ACCEPT turns one into a task for today, flagged as a daily quest.
 - **Phone**: the review in three screens with BACK / NEXT (what's at risk and pick one; what to do today with ADD YOUR OWN; how yesterday went with the level), no tab bar; the first open of a new work day goes there, and Today links back to it.
+- **The Log** (board DL1; `#/life/log` on the laptop, `#log` on the phone, linked from Life page 401 and Today): the design notes, Q&A rounds, plan and story written after each round, read-only on the phone. Locked with Life (the private-space code). On the laptop, IMPORT THE LOG takes the .md files of the private devlog folder; they become Life entries (`log/…`) and reach the phone through the private sync repo, never this public repo. Search across all of it, WAITING FOR YOU (the newest round's open questions), the changelog (every DONE line), A−/A+ text size, MARK and resume, offline from the device's copy.
 - **Main site on a phone**: the header card stacks (title, REC line, its links in one row that scrolls sideways); star pages, rooms and Skills + stats fit a phone screen. The phone app is still the place for quick input.
 - `js/review/build.js` is pure (tests in `tests/review.test.mjs`); `js/review/data.js` gathers the data and saves the choices;
   `js/review/run.js` decides when it opens.

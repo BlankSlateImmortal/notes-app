@@ -7,7 +7,7 @@ import { setDeviceKind } from '../js/event-store.js';
 
 setDeviceKind('ph');
 
-export const COLOURS = { today: '#f2f2f2', timer: '#e3102b', voice: '#18c8ff', stats: '#2437ff', review: '#5ab4ff' };
+export const COLOURS = { today: '#f2f2f2', timer: '#e3102b', voice: '#18c8ff', stats: '#2437ff', review: '#5ab4ff', log: '#5ab4ff' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The title-card band at the top of every screen. */
@@ -36,8 +36,8 @@ export function openSheet(html, onClose) {
   return { el: s.firstElementChild, close };
 }
 
-const SCREENS = { today: () => import('./today.js'), timer: () => import('./timer.js'), voice: () => import('./voice.js'), stats: () => import('./stats.js'), review: () => import('./review.js'), templates: () => import('./templates.js') };
-const TAB_OF = { templates: 'today', review: 'today' }; // screens off the tab bar light the tab they open from
+const SCREENS = { today: () => import('./today.js'), timer: () => import('./timer.js'), voice: () => import('./voice.js'), stats: () => import('./stats.js'), review: () => import('./review.js'), templates: () => import('./templates.js'), log: () => import('./log.js') };
+const TAB_OF = { templates: 'today', review: 'today', log: 'today' }; // screens off the tab bar light the tab they open from
 let cleanup = null, seq = 0;
 
 async function show() {

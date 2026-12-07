@@ -6,7 +6,7 @@ import { TARGETS, PLAN_DEFAULTS, dayStr, addDays, cindyTrue, cindySets, PROGRAMS
 import { hours as trackedHours } from './tracked.js';
 
 const KEYS = {
-  meals: [], weights: [], workouts: [], cindy: [], skills: [], housing: [], tracked: [], tasks: [], people: [],
+  meals: [], weights: [], workouts: [], cindy: [], skills: [], housing: [], tracked: [], tasks: [], people: [], log: [],
   targets: TARGETS, plan: PLAN_DEFAULTS, tax: { transactions: [], defaultRate: 27.5, budgets: {}, taxStart: 1 },
   prefs: { program: 'vtaper', phosphor: 'white' },
 };

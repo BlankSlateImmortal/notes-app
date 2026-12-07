@@ -800,6 +800,36 @@ scenario('review: opens on a new day; heads-up, lock in, goal-bar line, reopen, 
   noErrors('review');
 });
 
+scenario('the log (DL1): locked with Life, imported on the laptop, read on the phone, search, bookmark', async () => {
+  await fresh('#/life/log');
+  check('the laptop reader is locked until the private code is given', await waitFor(`!!document.querySelector('.lg [data-unlock]')`, 6000));
+  await evalJs(`import('/js/cabinet/lies.js').then((m) => { m.open(); location.hash = '#/life'; setTimeout(() => { location.hash = '#/life/log'; }, 200); })`);
+  check('open, it shows the six parts and the import button', await waitFor(`document.querySelectorAll('.lg-doc').length === 6 && !!document.querySelector('[data-import]')`, 6000));
+  check('the header card has the Life links with THE LOG lit', await evalJs(`!!document.querySelector('.ui-tc a[href="#/life/log"][aria-current]')`));
+  await evalJs(`(() => { const dt = new DataTransfer();
+    dt.items.add(new File(['# Q\\n\\n## Round 1 · 2026-12-04 · First\\nUser: one\\n\\n## Round 2 · 2026-12-05 · Second\\nUser: lighthouse question\\nBuilt (h1): rings\\nOpen: ranking rule'], 'qa-log.md'));
+    dt.items.add(new File(['Intro.\\n\\n## Side door\\n' + 'A long line of the chapter. '.repeat(300)], 'story.md'));
+    const i = document.querySelector('[data-import]'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  check('importing the .md files fills the log and says what changed', await waitFor(`/IMPORTED · 4 NEW OR CHANGED/.test(document.querySelector('.lg-flash')?.textContent || '')`, 4000));
+  check('the log is saved in Life\'s data, so it syncs privately', await evalJs(`import('/js/life/data.js').then(async (m) => (await m.loadLife()).log.length === 4)`));
+  await open(`${BASE}m/index.html#log`, { width: 390, height: 844 });
+  errors = [];
+  await evalJs(`import('/js/cabinet/lies.js').then((m) => { m.open(); location.hash = '#today'; setTimeout(() => { location.hash = '#log'; }, 200); })`);
+  check('the phone reads the same log: one open question waits for you, Today\'s tab lit', await waitFor(`/1 OPEN QUESTION/.test(document.querySelector('.lg-wait')?.textContent || '') && document.querySelector('.p-tabs a[aria-current="page"]')?.dataset.tab === 'today' && !document.querySelector('[data-import]')`, 6000));
+  await evalJs(`document.querySelector('.lg-wait').click()`);
+  check('it opens the newest round with its labelled parts', await waitFor(`/ROUND 2 — SECOND/.test(document.querySelector('.lg-h')?.textContent || '') && document.querySelector('.lg-blk.open') && /◂ 1/.test(document.querySelector('.lg-nav').textContent)`, 3000));
+  await evalJs(`document.querySelector('[data-size="1"]').click()`);
+  check('A+ makes the text bigger and keeps it', await waitFor(`import('/js/store.js').then(async (m) => (await m.getSetting('log:size')) === 17)`, 3000));
+  await evalJs(`(() => { const f = document.querySelector('[data-back="search"]'); f.click(); })()`);
+  await evalJs(`(() => { const f = document.querySelector('[data-find]'); f.querySelector('input').value = 'lighthouse'; f.requestSubmit(); })()`);
+  check('search finds the line across the log', await waitFor(`document.querySelectorAll('.lg-item').length === 1 && /lighthouse question/.test(document.querySelector('.lg-hit').textContent)`, 3000));
+  await evalJs(`(() => { document.querySelector('[data-back="home"]').click(); setTimeout(() => document.querySelector('[data-doc="story"]').click(), 100); setTimeout(() => document.querySelector('[data-open="story:1-side-door"]').click(), 300); })()`);
+  await wait(900);
+  await evalJs(`(() => { const ps = document.querySelectorAll('.lg-read p'); ps[ps.length - 1].scrollIntoView(); document.querySelector('[data-mark]').click(); })()`);
+  check('MARK keeps the place in the chapter', await waitFor(`import('/js/store.js').then(async (m) => { const k = await m.getSetting('log:marks'); return k && k.last === 'story:1-side-door'; })`, 3000));
+  noErrors('log');
+});
+
 scenario('review: the phone opens it first on a new day and moves the live date', async () => {
   await fresh();
   await evalJs(SEED_REVIEW);

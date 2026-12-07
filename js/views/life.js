@@ -15,6 +15,7 @@ const clock = () => new Date().toLocaleString('en-US', { weekday: 'short', day: 
 
 export async function render(root, { page }) {
   if (page === 'stats') return (await import('./skills.js')).render(root); // board R3: skills + stats
+  if (page === 'log') return (await import('./log.js')).render(root); // board DL1: the design log, locked with Life
   const L = await loadLife();
   const X = { vids: await videos() };
   let pg = PAGES[page] ? page : '000';
