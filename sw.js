@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v87';
+const VERSION = 'v88';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -102,6 +102,7 @@ const SHELL = [
   './js/life/defs.js',
   './js/life/data.js',
   './js/life/pages.js',
+  './js/life/links.js',
   './js/life/entries.js',
   './js/life/tracked.js',
   './js/life/import.js',

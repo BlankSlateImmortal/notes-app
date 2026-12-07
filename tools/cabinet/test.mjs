@@ -115,10 +115,16 @@ scenario('direct links: no animation, nothing waits', async () => {
   noErrors('direct links');
 });
 
-scenario('life: the core opens the Glass computer, every page draws, entries save', async () => {
+scenario('life: the core opens in the shared look (LF2), every page draws, entries save', async () => {
   await fresh('#/life', { lies: true }); // food, workout and money are in the private space (Section 4): open the lock first
   check('Life opens at once', await waitFor(`location.hash === '#/life' && document.body.dataset.theme === 'life' && !!document.querySelector('.lf')`, 6000), await evalJs('location.hash'));
-  await wait(1900);
+  await wait(600);
+  check('the header card carries the Life links, TODAY lit, ▣ on the private sections', await evalJs(`[...document.querySelectorAll('.ui-tc-act a')].map((a) => a.textContent).join('|') === '◂ SKY|TODAY|FOOD ▣|WORKOUT ▣|MONEY ▣|SKILLS|SKILLS + STATS|THE LOG' && document.querySelector('.ui-tc-act [aria-current]')?.textContent === 'TODAY'`));
+  check('the typed line is hidden behind ⌕ until asked for', await evalJs(`document.querySelector('.s-pr').hidden && document.querySelector('[data-find]').getAttribute('aria-expanded') === 'false'`));
+  await evalJs(`document.querySelector('[data-find]').click()`);
+  check('⌕ opens it', await evalJs(`!document.querySelector('.s-pr').hidden && document.activeElement === document.querySelector('.s-input')`));
+  await evalJs(`document.querySelector('.ui-tc-act a[href="#/life/301"]').click()`); await wait(400);
+  check('a header link opens its section: MONEY lit, its six pages as tabs', await evalJs(`location.hash === '#/life/301' && document.querySelector('.ui-tc-act [aria-current]')?.textContent === 'MONEY ▣' && document.querySelectorAll('.lf-pages .lf-row').length === 6 && document.querySelector('.lf-pages .on span').textContent === '301'`));
   const lf = `document.querySelector('.lf').__lf`;
   const pages = ['000', '101', '102', '103', '104', '201', '202', '203', '204', '301', '302', '303', '304', '305', '306', '401', '402', '403', '404', '405', '406'];
   const bad = [];
@@ -157,7 +163,7 @@ scenario('life: the core opens the Glass computer, every page draws, entries sav
   check('IMPORT adds the new entries', await evalJs(`(async()=>{ const s = await import('/js/store.js'); const m = await s.getSetting('life:meals', []); const k = await s.getSetting('life:skills', []); return m.some(x=>x.id==='imp1') && k.some(x=>x.id==='impk') && !m.some(x=>x.id==='imp2'); })()`));
   await pick(exp); await wait(500);
   check('running it again finds nothing new', await evalJs(`/NOTHING NEW TO ADD/.test(document.querySelector('.s-body').textContent)`));
-  await evalJs(`document.querySelector('.lf-back').click()`);
+  await evalJs(`document.querySelector('.ui-tc-act a[href="#/"]').click()`);
   check('◀ goes back to the sky', await settle() && await evalJs(`location.hash === '#/' || location.hash === ''`));
   noErrors('life');
 });
@@ -759,7 +765,7 @@ const SEED_REVIEW = `(async () => {
   for (const e of [
     ev({ at: Y + 10 * H, kind: 'stopwatch', goal: 'script', start: Y + 9 * H, end: Y + 9.5 * H }),
     ev({ at: Y + 13 * H, kind: 'focus', room: 'youtube', ref: 'rv-v1', start: Y + 11 * H, end: Y + 13 * H }),
-    ev({ at: now - 2 * H, kind: 'task', op: 'add', title: 'Game night', date: day(now), side: true, minis: ['3 ideas'] }),
+    ev({ at: Math.max(Y + 24 * H + 6e4, now - 2 * H), kind: 'task', op: 'add', title: 'Game night', date: day(now), side: true, minis: ['3 ideas'] }),
   ]) await db.put('events', e);
   await db.put('notes', { id: 'rv-v1', vaultId: 'youtube', title: 'The Wrong Room', text: 'w', html: '', createdAt: Y - 9 * D, updatedAt: Y, meta: { channel: 'Anovelty', cab: 'Anovelty', postDate: day(now + 2 * D), stage: 'idea', log: [{ s: 'idea', at: Y - 9 * D }] } });
   await store.setSetting('goals:history', [{ day: day(Y), items: [{ id: 'g1', text: 'Write 500 words', done: true, doneAt: Y + 16 * H }, { id: 'g2', text: 'Edit 6 h', done: false, doneAt: null }] }]);
@@ -1125,7 +1131,7 @@ scenario('skills + stats (R3): rings, the plate, the last 30 days, Blasphemy car
   })()`);
   await evalJs(`location.hash = '#/life/stats'`);
   check('the page shows OVERALL and five skill rings', await waitFor(`document.querySelectorAll('.sk3-a .gauge').length === 6 && document.querySelectorAll('.sk3 [data-skill]').length === 5`, 6000));
-  check('the header card says SKILLS + STATS with ◂ LIFE', await evalJs(`/SKILLS \\+ STATS/.test(document.querySelector('#ui-shell .ui-tc-t').textContent) && !!document.querySelector('#ui-shell a[href="#/life"]')`));
+  check('the header card says SKILLS + STATS, with the Life links and SKILLS + STATS lit', await evalJs(`/SKILLS \\+ STATS/.test(document.querySelector('#ui-shell .ui-tc-t').textContent) && document.querySelector('#ui-shell [aria-current]')?.getAttribute('href') === '#/life/stats' && !!document.querySelector('#ui-shell a[href="#/life/000"]')`));
   check('editing time on the video counts toward EDITING (and a 6 H day is a long edit day)', await evalJs(`(() => { const g = document.querySelector('[data-skill="editing"]').getAttribute('aria-label'); return /level [2-9]/.test(g) && /LONG EDIT DAY/.test(document.querySelector('.sk3-b').textContent); })()`), await evalJs(`document.querySelector('[data-skill="editing"]').getAttribute('aria-label')`));
   await evalJs(`document.querySelector('[data-skill="scripting"]').click()`);
   check('picking SCRIPTING shows its plate, held by the video', await waitFor(`/SCRIPTING/.test(document.querySelector('.sk3-name').textContent) && document.querySelector('[data-skill="scripting"]').getAttribute('aria-pressed') === 'true'`, 2000));

@@ -1,17 +1,16 @@
-// Life (board 9.2 "H3c", docs/plans/life-vault.md): the core orbit, opened as a Glass CRT. Channels are the tracker's tabs
-// (Today, Food, Workout, Money, Action); each has teletext pages (#/life/<page>). Type a page number, a channel, or an entry
-// at the prompt. One channel is off the dial: School's Edit page, which answers only to your Lies code typed here.
+// Life (board LF2, replacing 9.2 "H3c" Glass; docs/plans/life-vault.md): the core orbit in the shared look. The header card carries
+// the same links on every Life page (TODAY · FOOD · WORKOUT · MONEY · SKILLS · SKILLS + STATS · THE LOG); each section's pages are
+// the tabs under it (#/life/<page>). The typed line is still here, behind ⌕ (or start typing): a page number, a section, or an entry.
+// One channel is off the dial: School's Edit page, which answers only to your Lies code typed there.
 import { esc } from '../ui.js';
 import { blobURL, bus } from '../store.js';
 import { parseExport, normalize, previewImport } from '../life/import.js';
-import { loadLife, save, videos, setSet, todayDay, program } from '../life/data.js';
+import { loadLife, videos, setSet, todayDay, program } from '../life/data.js';
 import { PAGES, CHANNELS, channelOf, parseCommand, isPrivatePage } from '../life/pages.js';
+import { SECTIONS, sectionOf, tabName, lifeLinks } from '../life/links.js';
 import { countdown, dayStr } from '../life/defs.js';
+import { setCard } from '../shell.js';
 import * as lies from '../cabinet/lies.js';
-
-const PH = ['white', 'amber', 'green'];
-const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const clock = () => new Date().toLocaleString('en-US', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).toUpperCase().replace(',', '');
 
 export async function render(root, { page }) {
   if (page === 'stats') return (await import('./skills.js')).render(root); // board R3: skills + stats
@@ -19,62 +18,25 @@ export async function render(root, { page }) {
   const L = await loadLife();
   const X = { vids: await videos() };
   let pg = PAGES[page] ? page : '000';
-  let g = null; // GSAP, when it loads (the screen works without it)
   let alive = true;
   let pending = null; // a typed entry waiting for a yes
 
   root.innerHTML = `
-  <div class="lf" data-ph="${PH.includes(L.prefs.phosphor) ? L.prefs.phosphor : 'white'}">
-    <a class="lf-back" href="#/">◀ ORBITS</a>
-    <div class="lf-k lf-brand">LIFE · CORE · ORBIT 0 · ALWAYS NEAREST THE STAR</div>
-    <div class="lf-stage">
-      <div class="lf-glass"><span class="c1"></span><span class="c2"></span><span class="c3"></span><span class="c4"></span>
-        <div class="scr">
-          <div class="scr-in" tabindex="-1"><div class="s-top"><span class="s-pg"></span><span class="s-name"></span><span class="s-clock"></span></div><div class="s-body"></div></div>
-          <div class="s-out" role="status" aria-live="polite"></div>
-          <form class="s-pr"><label class="pg" for="lf-in">P000</label><span aria-hidden="true">&gt;</span><input id="lf-in" class="s-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" aria-label="Command line: a page number, a channel, or an entry like meal, weight, spent"></form>
-          <canvas class="scr-static" width="190" height="135" aria-hidden="true"></canvas>
-          <div class="scr-lines" aria-hidden="true"></div>
-          <div class="scr-off" aria-hidden="true"><div class="scr-beam"></div></div>
-          <div class="scr-gl" aria-hidden="true"></div>
-        </div>
-      </div>
-      <nav class="lf-rail" aria-label="Channels">
-        <button type="button" class="lf-pgb" data-step="-1" aria-label="Previous page">◀ PAGE</button>
-        ${CHANNELS.map((c, i) => `<button type="button" class="lf-tick" data-ch="${i}"><i></i>${c.no} ${c.name}</button>`).join('')}
-        <button type="button" class="lf-pgb" data-step="1" aria-label="Next page">PAGE ▶</button>
-      </nav>
-    </div>
-    <aside class="lf-panel">
-      <div class="lf-k">LIFE · ORBIT 0</div>
-      <h1 class="lf-title">LIFE</h1>
-      <div class="lf-k lf-h">PAGES</div>
-      <div class="lf-pages"></div>
-      <div class="lf-k lf-h">FED BY</div>
-      <div class="lf-fed"></div>
-      <div class="lf-k lf-h">PHOSPHOR</div>
-      <div class="lf-phs">${PH.map((p) => `<button type="button" class="lf-btn" data-ph="${p}">${p.toUpperCase()}</button>`).join('')}</div>
-      <p class="lf-k lf-note">SAVED ON THIS DEVICE · SYNCS TO YOUR PRIVATE REPO WITH THE REST (SYNC TAG ON THE ORBITS HOME) · TYPE HELP FOR COMMANDS AND WHAT IS TRACKED · IMPORT TO BRING THE OLD TRACKER IN</p>
-    </aside>
+  <div class="lf">
+    <div class="lf-head"><nav class="lf-pages" aria-label="Pages of this section"></nav>
+      <button type="button" class="lf-find" data-find aria-expanded="false" aria-controls="lf-in" aria-label="Type a page or a command">⌕</button></div>
+    <form class="s-pr" hidden><label class="pg" for="lf-in">P000</label><span aria-hidden="true">▸</span><input id="lf-in" class="s-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="A PAGE (304), A SECTION (FOOD) OR AN ENTRY (MEAL OATS 520 30 · WEIGHT 182.4) · HELP" aria-label="Command line: a page number, a section, or an entry like meal, weight, spent"></form>
+    <div class="s-out" role="status" aria-live="polite"></div>
+    <section class="lf-page"><div class="s-top"><span class="s-pg"></span><span class="s-name"></span><span class="s-clock"></span></div><div class="s-body"></div></section>
+    <div class="lf-fed"></div>
   </div>`;
 
   const $ = (s) => root.querySelector(s);
-  const E = {
-    lf: $('.lf'), scr: $('.scr'), inn: $('.scr-in'), body: $('.s-body'), pgLabel: $('.s-pg'), name: $('.s-name'), clk: $('.s-clock'),
-    out: $('.s-out'), form: $('.s-pr'), input: $('.s-input'), pl: $('.s-pr .pg'), cv: $('.scr-static'), off: $('.scr-off'), beam: $('.scr-beam'),
-    title: $('.lf-title'), pages: $('.lf-pages'), fed: $('.lf-fed'),
-  };
-  const cx = E.cv.getContext('2d');
-  let noise = false;
-  let raf = 0;
-  const staticFrame = () => {
-    if (!noise || !alive) return;
-    const img = cx.createImageData(E.cv.width, E.cv.height), d = img.data;
-    for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
-    cx.putImageData(img, 0, 0);
-    raf = requestAnimationFrame(staticFrame);
-  };
-  const say = (t) => { E.out.textContent = t || ''; };
+  const E = { lf: $('.lf'), body: $('.s-body'), pgLabel: $('.s-pg'), name: $('.s-name'), clk: $('.s-clock'), out: $('.s-out'), form: $('.s-pr'), input: $('.s-input'), pl: $('.s-pr .pg'), find: $('[data-find]'), pages: $('.lf-pages'), fed: $('.lf-fed') };
+  const say = (t) => { E.out.textContent = t || ''; if (t) openBar(false); };
+  const openBar = (focus = true) => { E.form.hidden = false; E.find.setAttribute('aria-expanded', 'true'); if (focus) E.input.focus(); };
+  const closeBar = () => { E.form.hidden = true; E.find.setAttribute('aria-expanded', 'false'); };
+  const clock = () => new Date().toLocaleString('en-US', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).toUpperCase().replace(',', '');
 
   const api = {
     L, X,
@@ -88,30 +50,24 @@ export async function render(root, { page }) {
     },
   };
 
+  /** The header card and the tabs: the section's pages, the current one lit; ▣ on pages behind the code. */
   function side() {
-    const ci = channelOf(pg);
-    const c = CHANNELS[ci];
-    root.querySelectorAll('.lf-tick').forEach((b, i) => { b.classList.toggle('on', i === ci); b.setAttribute('aria-current', i === ci ? 'true' : 'false'); });
-    E.pages.innerHTML = c ? c.pages.map((p) => `<a class="lf-row${p === pg ? ' on' : ''}" href="#/life/${p}"${p === pg ? ' aria-current="page"' : ''}><span>${p}</span><b>${esc(PAGES[p].title)}</b></a>`).join('') : '<p class="lf-k">OFF THE DIAL</p>';
-    E.fed.innerHTML = c ? c.fed.map(([a, b]) => `<div><i>${esc(a)}</i><span>${esc(b)}</span></div>`).join('') : '';
-    const name = `LIFE · ${c ? c.name : pg === '900' ? 'DATA' : pg === '990' ? 'HELP' : 'EDIT'}`;
-    if (E.title.dataset.t !== name) {
-      E.title.dataset.t = name;
-      if (g && window.ScrambleTextPlugin && !reduced()) g.to(E.title, { overwrite: true, duration: 0.5, scrambleText: { text: name, chars: '✦·+*.', speed: 0.7 } });
-      else E.title.textContent = name;
-    }
+    const s = SECTIONS[sectionOf(pg)];
+    setCard({ star: 'life', title: 'Life', meta: `Life // P${pg} · ${PAGES[pg].title.toLowerCase()}`, actions: lifeLinks(s.id) });
+    E.pages.innerHTML = s.pages.map((p) => `<a class="lf-row${p === pg ? ' on' : ''}" href="#/life/${p}"${p === pg ? ' aria-current="page"' : ''}><span>${p}</span><b>${esc(tabName(p))}${isPrivatePage(p) ? ' ▣' : ''}</b></a>`).join('');
+    const c = CHANNELS[channelOf(pg)];
+    E.fed.innerHTML = c ? `<span class="lf-k">FED BY</span>${c.fed.map(([a, b]) => `<span><i>${esc(a)}</i> ${esc(b)}</span>`).join('')}` : '';
   }
 
   function draw() {
     const P = PAGES[pg];
-    E.pgLabel.textContent = `LIFE OS · P${pg}`;
-    const cn = CHANNELS[channelOf(pg)]?.name || '';
-    E.name.textContent = !cn || P.title.startsWith(cn) ? P.title : `${cn} · ${P.title}`;
+    E.pgLabel.textContent = `P${pg}`;
+    E.name.textContent = P.title;
     E.clk.textContent = clock();
     E.pl.textContent = `P${pg}`;
     X.locked = !lies.isOpen();
     if (X.locked && isPrivatePage(pg)) { // plan 9.1: food, workout and money open only with the code
-      E.body.innerHTML = `<div class="s-h">▣ PRIVATE · P${pg}</div><p class="s-sub">THIS PAGE IS IN THE PRIVATE SPACE. TYPE YOUR CODE AT THE PROMPT BELOW, OR PRESS UNLOCK.</p><button type="button" class="lf-unlock" data-unlock>UNLOCK ▸</button>`;
+      E.body.innerHTML = `<div class="lf-lock"><div class="s-h">▣ PRIVATE · P${pg}</div><p class="s-sub">THIS PAGE IS IN THE PRIVATE SPACE. IT OPENS WITH YOUR CODE: PRESS UNLOCK, OR TYPE IT AFTER ⌕.</p><button type="button" class="lf-unlock" data-unlock>UNLOCK ▸</button></div>`;
       tickClock(); return;
     }
     try { E.body.innerHTML = P.html(L, X); } catch (err) { console.error(err); E.body.innerHTML = '<p class="s-sub">THIS PAGE COULD NOT BE DRAWN.</p>'; }
@@ -129,26 +85,14 @@ export async function render(root, { page }) {
     if (cd) cd.textContent = countdown().clock;
   }
 
-  /** Show a page. Changing channel: a burst of static; turning a page inside one: a quick roll. */
-  function show(p, { quiet = false, push = true } = {}) {
+  /** Show a page: header, tabs and body redraw in place; the page scrolls back to the top. */
+  function show(p, { push = true } = {}) {
     if (!PAGES[p]) return false;
-    const big = channelOf(p) !== channelOf(pg);
     pg = p;
     if (push && location.hash !== `#/life/${p}`) history.replaceState(history.state, '', `#/life/${p}`);
     side();
-    if (quiet || !g || reduced()) { draw(); E.inn.scrollTop = 0; return true; }
-    if (big) {
-      noise = true; staticFrame();
-      g.timeline()
-        .set(E.cv, { opacity: 0.9 }).to(E.inn, { opacity: 0, duration: 0.05 }, 0)
-        .add(() => { draw(); E.inn.scrollTop = 0; }, 0.16)
-        .to(E.cv, { opacity: 0, duration: 0.18 }, 0.2)
-        .fromTo(E.inn, { opacity: 1, y: -16, skewX: 5 }, { y: 0, skewX: 0, duration: 0.32, ease: 'power3.out' }, 0.2)
-        .add(() => { noise = false; cancelAnimationFrame(raf); }, 0.4);
-    } else {
-      g.timeline().to(E.inn, { opacity: 0, y: 8, duration: 0.09 }).add(() => { draw(); E.inn.scrollTop = 0; })
-        .fromTo(E.inn, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.2, ease: 'power2.out' });
-    }
+    draw();
+    document.querySelector('#ui-shell')?.scrollIntoView?.({ block: 'start' });
     return true;
   }
   const refresh = async () => { X.vids = await videos(); draw(); };
@@ -232,49 +176,30 @@ export async function render(root, { page }) {
       lies.open();
       say('');
       if (isPrivatePage(pg)) { draw(); return; } // on a locked Life page: it opens right here
-      if (g && !reduced()) { noise = true; staticFrame(); await new Promise((r) => setTimeout(r, 380)); }
       location.hash = '#/v/unf/edit';
       return;
     }
     say(`?${raw.trim().toUpperCase().slice(0, 30)}: NOT A PAGE OR COMMAND · TYPE HELP`);
   });
 
-  root.querySelector('.lf-rail').addEventListener('click', (e) => {
-    const t = e.target.closest('.lf-tick');
-    if (t) { show(CHANNELS[+t.dataset.ch].pages[0]); return; }
-    const s = e.target.closest('[data-step]');
-    if (s) {
-      const c = CHANNELS[channelOf(pg)] || CHANNELS[0];
-      const k = c.pages.indexOf(pg);
-      show(c.pages[(k + +s.dataset.step + c.pages.length) % c.pages.length]);
-    }
-  });
-  root.querySelector('.lf-phs').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-ph]');
-    if (!b) return;
-    E.lf.dataset.ph = b.dataset.ph;
-    root.querySelectorAll('.lf-phs [data-ph]').forEach((x) => x.classList.toggle('on', x === b));
-    L.prefs.phosphor = b.dataset.ph;
-    await save(L, 'prefs');
-  });
-  root.querySelectorAll('.lf-phs [data-ph]').forEach((x) => x.classList.toggle('on', x.dataset.ph === E.lf.dataset.ph));
+  E.find.addEventListener('click', () => { if (E.form.hidden) openBar(); else { closeBar(); E.find.focus(); } });
+  E.input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !E.input.value) { e.stopPropagation(); closeBar(); E.find.focus(); } });
 
-  // Page links in the side panel and the address bar stay in this view (no full re-render)
+  // Tab and header links stay in this view (no full re-render)
   const onHash = (e) => {
     const m = location.hash.match(/^#\/life\/(\d{3})$/);
     if (m && PAGES[m[1]]) { e.stopImmediatePropagation(); if (m[1] !== pg) show(m[1], { push: false }); }
   };
   window.addEventListener('hashchange', onHash, true);
-  // Keys: arrows turn pages and change channel when the prompt is empty; any letter or digit goes to the prompt.
+  // Keys: arrows turn pages and change section when the typed line is empty; any letter or digit opens the typed line.
   const onKey = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const inField = e.target.closest?.('input, textarea, select');
     if (inField && !(e.target === E.input && E.input.value === '')) return;
-    const c = CHANNELS[channelOf(pg)] || CHANNELS[0];
-    const ci = channelOf(pg);
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const k = c.pages.indexOf(pg), d = e.key === 'ArrowRight' ? 1 : -1; show(c.pages[(k + d + c.pages.length) % c.pages.length]); return; }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const d = e.key === 'ArrowDown' ? 1 : -1; show(CHANNELS[(Math.max(0, ci) + d + CHANNELS.length) % CHANNELS.length].pages[0]); return; }
-    if (!inField && e.key.length === 1 && /[\w\d?+\-]/.test(e.key)) E.input.focus();
+    const si = sectionOf(pg), s = SECTIONS[si];
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const k = s.pages.indexOf(pg), d = e.key === 'ArrowRight' ? 1 : -1; show(s.pages[(k + d + s.pages.length) % s.pages.length]); return; }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const d = e.key === 'ArrowDown' ? 1 : -1; show(SECTIONS[(si + d + SECTIONS.length) % SECTIONS.length].pages[0]); return; }
+    if (!inField && e.key.length === 1 && /[\w\d?+\-]/.test(e.key)) openBar();
   };
   document.addEventListener('keydown', onKey);
   const clockT = setInterval(() => { E.clk.textContent = clock(); tickClock(); }, 1000);
@@ -284,35 +209,16 @@ export async function render(root, { page }) {
   const onVis = () => { if (!document.hidden) refresh(); };
   document.addEventListener('visibilitychange', onVis);
 
-  // Power on: a dot, a line, the picture opens out of it, the boot line types itself.
   side();
   draw();
-  try {
-    const { loadGsap } = await import('../cabinet/gsap.js');
-    g = await loadGsap();
-  } catch { g = null; }
-  if (alive && g && !reduced()) {
-    const body = E.body.innerHTML;
-    E.body.innerHTML = '<div class="s-boot"></div>';
-    g.set(E.off, { autoAlpha: 1 }); g.set(E.beam, { scaleX: 0, scaleY: 1, opacity: 1 });
-    g.timeline()
-      .to(E.beam, { scaleX: 1, duration: 0.25, ease: 'power2.out' }, 0.15)
-      .to(E.beam, { scaleY: 300, opacity: 0, duration: 0.35, ease: 'power3.in' }, 0.45)
-      .to(E.off, { autoAlpha: 0, duration: 0.2 }, 0.6)
-      .fromTo(E.inn, { filter: 'brightness(3)' }, { filter: 'brightness(1)', duration: 0.6 }, 0.6)
-      .to(E.body.querySelector('.s-boot'), { duration: 0.8, scrambleText: { text: 'LIFE OS · CORE ONLINE', chars: '█▓▒░', speed: 0.5 } }, 0.65)
-      .add(() => { if (alive) { E.body.innerHTML = body; paintThumbs(); side(); } }, 1.6);
-  } else E.off.style.display = 'none';
-  root.querySelector('.lf').__lf = { show, get pg() { return pg; }, L, X }; // headless checks
+  E.lf.__lf = { show, get pg() { return pg; }, L, X }; // headless checks
 
   return () => {
     alive = false;
-    cancelAnimationFrame(raf);
     clearInterval(clockT);
     window.removeEventListener('hashchange', onHash, true);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('visibilitychange', onVis);
     bus.removeEventListener('life', onLife);
-    if (g) g.killTweensOf([E.inn, E.cv, E.title, E.beam, E.off]);
   };
 }

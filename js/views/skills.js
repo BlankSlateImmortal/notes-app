@@ -9,6 +9,7 @@ import { visible as trackedSessions } from '../life/tracked.js';
 import { cabOf } from '../stars/cabinets.js';
 import { skillsView } from '../review/skills.js';
 import { setCard } from '../shell.js';
+import { lifeLinks } from '../life/links.js';
 
 const U = (s) => esc(String(s ?? '').toUpperCase());
 const n0 = (n) => Math.round(n || 0).toLocaleString('en-US');
@@ -44,7 +45,7 @@ function cardHtml(c, i, n) {
 }
 
 export async function render(root) {
-  setCard({ star: 'life', title: 'Skills + stats', meta: 'Life // the stats hub', actions: '<a class="dash" href="#/life">◂ LIFE</a><a href="#/life/401">SKILL HOURS</a><a href="#/life/stats" aria-current="page">SKILLS + STATS</a><a href="#/life/log">THE LOG</a>' });
+  setCard({ star: 'life', title: 'Skills + stats', meta: 'Life // the stats hub', actions: lifeLinks('stats') });
   root.innerHTML = '<div class="sk3"><p class="k">READING YOUR TIME…</p></div>';
   const [events, youtube, writing, music, L, kept] = await Promise.all([
     allEvents().catch(() => []), listNotes('youtube').catch(() => []), listNotes('writing').catch(() => []), listNotes('music').catch(() => []),
