@@ -1,6 +1,7 @@
 // One Music cabinet (plan S12 step 12.2, board MU2): its four song folders with their stage, the tracklist of done songs in the
 // order you set, the stages of a song, this cabinet's studio numbers, BOUNCE THE EP and the new-song form.
 // At #/v/music/cabinet/<cabinet>; a folder opens the song's page. Built from the Writing cabinet's parts (css/writing.css .wc-*).
+import { trailHtml, remember } from '../trail.js';
 import { esc, toast } from '../ui.js';
 import { listNotes, listBlobs, getSetting, bus } from '../store.js';
 import { allEvents } from '../event-store.js';
@@ -36,7 +37,7 @@ export async function render(root, { cabId }) {
 
   function draw() {
     if (!V) { main.innerHTML = '<p class="wc-empty">There is no cabinet by that name. Go back to the star and pick one.</p>'; side.innerHTML = ''; return; }
-    setCard({ star: 'music', title: V.name, meta: 'Music // cabinet', actions: '<a class="dash" href="#/s/music">◂ STAR</a><a href="#/v/music/sounds">SOUND BANK</a><a href="#/v/music">LIBRARY ▸</a>' });
+    setCard({ star: 'music', title: V.name, meta: 'Music // cabinet', actions: (remember('music', { cab: { id: cabId, name: V.name } }), trailHtml('music', 'cabinet')) });
     const S = V.stats;
     main.innerHTML = `<div class="wc-h"><div class="wc-name">${esc(up(V.name))}</div><span class="ui-k">${V.used} OF 4 SLOTS USED</span></div>
       <div class="wc-drawer">

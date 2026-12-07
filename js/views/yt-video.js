@@ -8,6 +8,7 @@
 // from the post date, MARK READY / MARK SCHEDULED / MARK LIVE, FOOTAGE SOURCE, and AFTER IT IS LIVE (the link and the Saturday
 // numbers). Everything the old one-page editor kept (title history, script time, beats, thumbnails with one live, every
 // recording, the canvas, files, move, scrap, delete) is here.
+import { trailHtml, remember, forget } from '../trail.js';
 import { listNotes, createNote, getNote, listVaults, moveNote, listBlobs, addBlob, nextName, blobURL, getBlob, holdsNotes, deleteNote, bus } from '../store.js';
 import { allEvents } from '../event-store.js';
 import { mountEditor } from '../editor.js';
@@ -43,7 +44,7 @@ export async function render(root, { vault, noteId, part }) {
   const n0 = await getNote(noteId);
   if (!n0 || n0.deleted || n0.vaultId !== vault.id) {
     root.innerHTML = '<div class="yv yv-gone"><p class="ui-k">THAT VIDEO IS GONE.</p><a class="ui-btn" href="#/s/youtube">◂ STAR</a></div>';
-    setCard({ star: 'youtube', title: 'ONE VIDEO', meta: 'YouTube / gone', actions: '<a class="dash" href="#/s/youtube">◂ STAR</a>' });
+    setCard({ star: 'youtube', title: 'ONE VIDEO', meta: 'YouTube / gone', actions: (forget('youtube', noteId), trailHtml('youtube', 'item')) });
     return () => {};
   }
   const current = n0; current.meta = current.meta || {};
@@ -203,7 +204,7 @@ export async function render(root, { vault, noteId, part }) {
     setCard({
       star: 'youtube', title: 'ONE VIDEO',
       meta: `YouTube / ${chName(channelOf(current, cab))} · ${cab ? up(cab.name) : 'IDEAS TRAY'} / ${up(current.title || 'Untitled')}`,
-      actions: `<a class="dash" href="#/s/youtube">◂ STAR</a><a href="${backHref()}">◂ ${cab ? esc(up(cab.name)) : 'IDEAS TRAY'}</a><a href="#/v/youtube">ROOM ▸</a>`,
+      actions: (remember('youtube', { cab: cab ? { id: cab.id, name: cab.name } : null, item: { id: current.id, name: current.title } }), trailHtml('youtube', 'item')),
     });
   }
   function drawRail() {
@@ -355,7 +356,7 @@ export async function render(root, { vault, noteId, part }) {
       case 'scrap': return setStage(current.meta.stage === 'scrapped' ? (current.meta.log || []).filter((l) => l.s !== 'scrapped').slice(-1)[0]?.s || 'idea' : 'scrapped');
       case 'del':
         if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'DELETE · SURE?'; return; }
-        { const back = backHref(); await ed.flush(); await deleteNote(current.id); toast('Deleted.'); location.hash = back; }
+        { const back = backHref(); await ed.flush(); await deleteNote(current.id); forget('youtube', current.id); toast('Deleted.'); location.hash = back; }
         return;
       default:
     }

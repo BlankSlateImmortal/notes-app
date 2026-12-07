@@ -1,5 +1,6 @@
 // The YouTube room (plan S12 step 12.2, board Y4): every posted video with its numbers, channel milestones, cabinets ranked.
 // Built from the shared parts (css/ui.css). A row opens the video's own page (board Y3); NEXT UP opens the video to work on next.
+import { trailHtml, remember } from '../trail.js';
 import { esc } from '../ui.js';
 import { listNotes, getSetting, bus } from '../store.js';
 import { allEvents } from '../event-store.js';
@@ -64,7 +65,7 @@ export async function render(root, { vault }) {
   const main = root.querySelector('.yr-main'), side = root.querySelector('.yr-side');
 
   const card = () => setCard({ star: 'youtube', title: 'The room', meta: `${vault.name} // posted videos`,
-    actions: `<a class="dash" href="#/s/youtube">◂ STAR</a>${data.next ? `<a href="#/v/youtube/${encodeURIComponent(data.next.id)}/video" title="${data.room.production} in production: the one to work on next">NEXT UP · ${esc(up(data.next.title))} ▸</a>` : ''}<button type="button" class="pri" data-act="stats">ENTER THIS WEEK'S STATS ▸ SAT</button>` });
+    actions: trailHtml('youtube', 'room', { fallback: { item: data.next ? { id: data.next.id, name: data.next.title } : null }, extra: '<button type="button" class="pri" data-act="stats">ENTER THIS WEEK\'S STATS ▸ SAT</button>' }) });
 
   function draw() {
     const R = data.room;

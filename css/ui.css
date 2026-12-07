@@ -86,3 +86,6 @@ button.ui-chip.dim { color: var(--ui-dim); }
 *::-webkit-scrollbar-thumb:hover { background: #5c5c5c; }
 *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
 *::-webkit-scrollbar-button { display: none; }
+/* header links: one not opened yet is shown, greyed, so the set never changes shape */
+.ui-tc .ui-tc-act > .off { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px dashed var(--i); color: var(--i); opacity: .45; font: inherit; letter-spacing: inherit; cursor: default; }
+.ui-tc .ui-tc-act > [aria-current], .ui-tc .ui-tc-act > [aria-current]:hover { pointer-events: none; background: var(--i); color: var(--c); border-color: var(--i); }

@@ -3,6 +3,7 @@
 // right. Each star also gets its Japanese name as a vertical label on the right edge. School is exempt (its pages are unchanged);
 // the private space already has its own card (board V1); the sky is the map, so it has none.
 import { esc } from './ui.js';
+import { trailHtml } from './trail.js';
 import { starOfVault } from './stars/model.js';
 
 /** Per star: card colour, ink on the card, the vertical label, and the text colour on black where the card colour is too dark. */
@@ -56,7 +57,8 @@ export function setShell(theme, ctx) {
   document.querySelectorAll('.ui-jp.is-shell').forEach((x) => x.remove());
   if (!h) { el?.remove(); document.body.classList.remove('has-shell'); return null; }
   if (!el) { el = document.createElement('div'); el.id = 'ui-shell'; document.getElementById('app').before(el); }
-  el.innerHTML = cardHtml({ star: h.star, title: h.title, meta: h.meta, actions: `<a class="ui-btn dash" href="${esc(h.back.href)}">${esc(h.back.label)}</a>` });
+  const room = ['writing', 'music', 'youtube'].includes(h.star) && theme !== 'life' && !ctx?.noteId;
+  el.innerHTML = cardHtml({ star: h.star, title: h.title, meta: h.meta, actions: room ? trailHtml(h.star, 'room') : `<a class="ui-btn dash" href="${esc(h.back.href)}">${esc(h.back.label)}</a>` });
   const jp = document.createElement('div');
   jp.innerHTML = jpHtml(h.star); jp.firstChild.classList.add('is-shell');
   document.body.appendChild(jp.firstChild);

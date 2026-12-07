@@ -2,6 +2,7 @@
 // DEMOS (takes; you pick the best), NOTES, the demo recorder, progress, details, SEND TO and moving it on by hand.
 // At #/v/music/<id>/song, inside the Music room, so the room timing counts studio time on it. The lyrics are the studio's own
 // (labelled parts in the note's HTML), so the studio shows the same words.
+import { trailHtml, remember } from '../trail.js';
 import { esc, toast, audioPeaks } from '../ui.js';
 import { getNote, saveNote, listBlobs, addBlob, nextName, blobURL, getSetting } from '../store.js';
 import { allEvents } from '../event-store.js';
@@ -40,7 +41,7 @@ export async function render(root, { noteId }) {
   }
 
   const card = () => setCard({ star: 'music', title: note.title || 'Untitled', meta: `Music / ${cabName || 'loose'}`,
-    actions: `<a class="dash" href="#/s/music">◂ STAR</a>${cab ? `<a href="${cabinetHref(cab)}">◂ ${esc(String(cabName || cab).toUpperCase())}</a>` : ''}<a href="#/v/music">LIBRARY ▸</a>` });
+    actions: (remember('music', { ...(cab ? { cab: { id: cab, name: cabName || cab } } : {}), item: { id: note.id, name: note.title } }), trailHtml('music', 'item')) });
 
   function drawRail() {
     $('.wp-rail').innerHTML = V.rail.map((s) => `<div class="wc-step ${s.state === 'later' ? '' : s.state}" role="listitem"${s.state === 'now' ? ' aria-current="step"' : ''}><b>${s.name}${s.state === 'now' && s.id !== 'done' ? ' · NOW' : ''}</b><span>${esc(s.sub)}</span></div>`).join('');

@@ -892,7 +892,7 @@ scenario('youtube room (Y4): posted videos with numbers, channel filter, a row o
     await s.createNote('youtube', { title: 'Next one', meta: { stage: 'script', cab: 'Anovelty' } }); })()`);
   await evalJs(`location.hash = '#/v/youtube'; location.reload()`); await wait(1500);
   check('the room is the posted videos, newest first, with views', await waitFor(`document.querySelectorAll('.yr-row').length === 2 && /THE DOOR GAG/.test(document.querySelector('.yr-row').textContent) && /1,840/.test(document.querySelector('.yr-row').textContent)`, 6000), await evalJs(`document.querySelector('.yr')?.innerText.slice(0, 200)`));
-  check('the card is THE ROOM with NEXT UP (a video page, not the desk) and the stats button', await evalJs(`/THE ROOM/.test(document.querySelector('#ui-shell .ui-tc-t').textContent) && /NEXT UP · /.test(document.querySelector('#ui-shell').textContent) && /\\/video$/.test(document.querySelector('#ui-shell a[href^="#/v/youtube/"]').getAttribute('href')) && !document.querySelector('#ui-shell a[href="#/v/youtube/desk"]')`));
+  check('the card is THE ROOM with STAR · CABINET · VIDEO (a video page, not the desk) · ROOM lit, and the stats button', await evalJs(`/THE ROOM/.test(document.querySelector('#ui-shell .ui-tc-t').textContent) && /VIDEO · /.test(document.querySelector('#ui-shell').textContent) && [...document.querySelectorAll('#ui-shell a')].some((a) => /\\/video$/.test(a.getAttribute('href'))) && document.querySelector('#ui-shell [aria-current]')?.textContent === 'ROOM' && !document.querySelector('#ui-shell a[href="#/v/youtube/desk"]') && !!document.querySelector('#ui-shell [data-act="stats"]')`));
   check('the channel cards: Anovelty to monetise first, Scribbles has no metrics', await evalJs(`/MONETISE FIRST/.test(document.querySelector('.yr-side').textContent) && /1 POSTED · NO METRICS TRACKED/.test(document.querySelector('.yr-side').textContent)`));
   await evalJs(`document.querySelector('[data-chan="Scribbles"]').click()`);
   check('a channel chip filters the table', await waitFor(`document.querySelectorAll('.yr-row').length === 1 && /DOODLE WEEK/.test(document.querySelector('.yr-row').textContent)`, 2000));
@@ -916,7 +916,7 @@ scenario('writing cabinet and project pages (WR2, WR3): open, make, move by hand
   await evalJs(`document.querySelector('.pg-cab[data-cab="Short fiction"]').click()`); await wait(400);
   await evalJs(`document.querySelector('[data-act="openfirst"]').click()`);
   check('OPEN CABINET on an empty Writing cabinet opens its own page', await waitFor(`location.hash === '#/v/writing/cabinet/Short%20fiction' && /0 OF 4 SLOTS USED/.test(document.querySelector('.wc')?.textContent || '')`, 6000), await evalJs('location.hash'));
-  check('the cabinet card says the cabinet, with ◂ STAR and ROOM · ALL NOTES', await evalJs(`/SHORT FICTION/.test(document.querySelector('#ui-shell .ui-tc-t').textContent) && /ROOM · ALL NOTES/.test(document.querySelector('#ui-shell').textContent)`));
+  check('the cabinet card says the cabinet, with STAR · CABINET (lit) · PROJECT · ROOM', await evalJs(`/SHORT FICTION/.test(document.querySelector('#ui-shell .ui-tc-t').textContent) && /CABINET · SHORT FICTION/.test(document.querySelector('#ui-shell [aria-current]')?.textContent || '') && /PROJECT · /.test(document.querySelector('#ui-shell').textContent) && /ROOM/.test(document.querySelector('#ui-shell').textContent)`));
   await evalJs(`(()=>{ const f = document.querySelector('.wc-form'); f.t.value = 'The lighthouse keeper'; f.g.value = '2000'; f.c.value = '1'; f.requestSubmit(); })()`);
   check('MAKE PROJECT makes it and opens its page at IDEA', await waitFor(`location.hash.endsWith('/project') && document.querySelector('.wc-step[aria-current]')?.textContent.startsWith('IDEA')`, 6000), await evalJs(`[...document.querySelectorAll('.wp-rail .wc-step')].map((x) => x.className + ':' + x.textContent).join(' | ')`));
   check('the project has its own canvas linked', await waitFor(`/THE LIGHTHOUSE KEEPER · CANVAS/.test(document.querySelector('.wp-side').textContent)`, 3000));
@@ -1046,6 +1046,17 @@ scenario('youtube Y3 + Y5: genre cabinets with a default channel, the cabinet pa
   await evalJs(`document.querySelector('.pg-cab[data-cab="Horror shorts"]').click()`); await wait(300);
   await evalJs(`document.querySelector('[data-act="openfirst"]').click()`);
   check('OPEN CABINET opens the cabinet\'s line-art drawer, its folders the cabinet\'s videos', await waitFor(`location.hash === '#/m/youtube/cab/Horror%20shorts' && document.querySelectorAll('.la-fold').length === 4 && [...document.querySelectorAll('.la-fold')].some((b) => /Funny line from a show/i.test(b.getAttribute('aria-label')))`, 6000), await evalJs('location.hash'));
+  // the header links stay the same on every page, and the last video is always one click away
+  await evalJs(`location.hash = '#/v/youtube/${idea}/video'`);
+  await waitFor(`!!document.querySelector('.yv-rail')`, 6000);
+  const links = `[...document.querySelectorAll('#ui-shell .ui-tc-act > *')].map((a) => a.textContent.split(' · ')[0]).join('|')`;
+  check('ONE VIDEO links STAR · CABINET · VIDEO (lit) · ROOM', await waitFor(`${links} === '◂ STAR|CABINET|VIDEO|ROOM' && /^VIDEO/.test(document.querySelector('#ui-shell [aria-current]')?.textContent || '')`, 3000), await evalJs(links));
+  await evalJs(`[...document.querySelectorAll('#ui-shell a')].find((a) => /^CABINET/.test(a.textContent)).click()`);
+  check('the cabinet page has the same links, the cabinet lit, the video still there', await waitFor(`location.hash === '#/v/youtube/cabinet/Horror%20shorts' && ${links} === '◂ STAR|CABINET|VIDEO|ROOM' && /^CABINET/.test(document.querySelector('#ui-shell [aria-current]')?.textContent || '')`, 5000), await evalJs(links));
+  await evalJs(`[...document.querySelectorAll('#ui-shell a')].find((a) => a.textContent === 'ROOM').click()`);
+  check('the room too, and VIDEO goes straight back to it', await waitFor(`location.hash === '#/v/youtube' && ${links}.startsWith('◂ STAR|CABINET|VIDEO|ROOM')`, 5000), await evalJs(links));
+  await evalJs(`[...document.querySelectorAll('#ui-shell a')].find((a) => /^VIDEO/.test(a.textContent)).click()`);
+  check('back on the same video', await waitFor(`location.hash === '#/v/youtube/${idea}/video'`, 5000), await evalJs('location.hash'));
   noErrors('youtube Y3 + Y5');
 });
 

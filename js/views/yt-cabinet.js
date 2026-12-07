@@ -5,6 +5,7 @@
 // posted shelf ("they left the drawer, nothing is lost"). Middle: the ideas tray (phone voice notes, typed ideas with a hook and a
 // trend, lines from a show), each with FILE INTO ▾ (full cabinets refused, + NEW CABINET…). Right: NEW CABINET (name, default
 // channel, keep in the ranking) and PLAN A VIDEO (a week / a month / custom, goes live, does it fit the week).
+import { trailHtml, remember } from '../trail.js';
 import { listNotes, createNote, getNote, saveNote, getSetting, bus } from '../store.js';
 import { allEvents } from '../event-store.js';
 import { esc, $, toast } from '../ui.js';
@@ -57,7 +58,7 @@ export async function render(root, { vault, noteId, part }) {
     setCard({
       star: 'youtube', title: 'CABINET + TRAY',
       meta: `YouTube // ${cab ? up(cab.name) : 'NO CABINETS YET'}${cab ? ` · DEFAULT CHANNEL ${chName(cabChannel(cab))}` : ''}`,
-      actions: `<a class="dash" href="#/s/youtube">◂ STAR</a><a href="#/v/youtube">ROOM · ${view.posted.length} POSTED</a>`,
+      actions: (cab && remember('youtube', { cab: { id: cab.id, name: cab.name } }), trailHtml('youtube', 'cabinet')),
     });
 
     const folder = (r, i) => {

@@ -1,6 +1,7 @@
 // One Writing project (plan S12 step 12.2, board WR3): the stage rail, the page (a real editor), the canvas / memos / files of the
 // project, its word goal, outline, links, SEND TO, and moving it on by hand. At #/v/writing/<id>/project, inside the Writing room,
 // so the room timing counts the writing time on it. Canvas, memos and files open in the desk, where their tools live.
+import { trailHtml, remember } from '../trail.js';
 import { esc, toast } from '../ui.js';
 import { getNote, listNotes, listBlobs, bus } from '../store.js';
 import { allEvents } from '../event-store.js';
@@ -9,7 +10,6 @@ import { projectView, STEPS, hm } from '../stars/wr-model.js';
 import { cabOf } from '../stars/cabinets.js';
 import * as A from '../stars/page-actions.js';
 import { setCard } from '../shell.js';
-import { cabinetHref } from './wr-cabinet.js';
 
 const up = (s) => String(s ?? '').toUpperCase();
 const n0 = (v) => Math.round(v || 0).toLocaleString('en-US');
@@ -42,7 +42,7 @@ export async function render(root, { noteId }) {
   const $ = (s) => root.querySelector(s);
 
   const card = () => setCard({ star: 'writing', title: note.title || 'Untitled', meta: `Writing / ${side.cabName || cab || 'unfiled'}`,
-    actions: `<a class="dash" href="#/s/writing">◂ STAR</a>${cab ? `<a href="${cabinetHref(cab)}">◂ ${esc(String(side.cabName || cab).toUpperCase())}</a>` : ''}<a href="#/v/writing">ROOM ▸</a>` });
+    actions: (remember('writing', { ...(cab ? { cab: { id: cab, name: side.cabName || cab } } : {}), item: { id: note.id, name: note.title } }), trailHtml('writing', 'item')) });
 
   function drawRail() {
     $('.wp-rail').innerHTML = P.rail.map((s) => `<div class="wc-step ${s.state === 'later' ? '' : s.state}" role="listitem"${s.state === 'now' ? ' aria-current="step"' : ''}><b>${s.name}${s.state === 'now' && s.id !== 'done' ? ' · NOW' : ''}</b><span>${esc(s.sub)}</span></div>`).join('');

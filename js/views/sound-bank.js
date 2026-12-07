@@ -1,6 +1,7 @@
 // The sound bank (plan S12 step 12.2, board MU4): sounds for videos, kept in the Music vault. A vault of cards (or a list) by
 // category; the screen on the right follows the one you pick: its rights, where it is used, where it came from, the
 // found ▸ checked ▸ cleared track, PLAY, LOOP and ATTACH to a video in production. At #/v/music/sounds.
+import { trailHtml, remember } from '../trail.js';
 import { esc, toast } from '../ui.js';
 import { listNotes, getNote, saveNote, createNote, addBlob, listBlobs, blobURL } from '../store.js';
 import { bankView, newSound, bars, badge, warns, prose, metaLine, dur, catOf, rightsOf, stepOf, CATS, RIGHTS, CHECK, FROM } from '../stars/sb-model.js';
@@ -25,7 +26,7 @@ export async function render(root) {
   let player = null, looping = false;
   root.innerHTML = '<div class="sb" style="--sc:#18c8ff"><section class="sb-left" aria-label="Sound bank vault"></section><section class="sb-right" aria-label="Selected sound"></section></div>';
   const left = root.querySelector('.sb-left'), right = root.querySelector('.sb-right');
-  setCard({ star: 'music', title: 'Sound bank', meta: 'Music // for videos', actions: '<a class="dash" href="#/s/music">◂ STAR</a><a href="#/v/music">LIBRARY ▸</a>' });
+  setCard({ star: 'music', title: 'Sound bank', meta: 'Music // for videos', actions: trailHtml('music', 'sounds') });
 
   async function load() {
     const [m, y] = await Promise.all([listNotes('music').catch(() => []), listNotes('youtube').catch(() => [])]);

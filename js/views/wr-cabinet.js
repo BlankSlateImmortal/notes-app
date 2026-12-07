@@ -1,5 +1,6 @@
 // One Writing cabinet (plan S12 step 12.2, board WR2): its four project folders with their stage, the finished shelf, the stages
 // of a project, this cabinet's numbers and the new-project form. At #/v/writing/cabinet/<cabinet>; a folder opens its project page.
+import { trailHtml, remember } from '../trail.js';
 import { esc, toast } from '../ui.js';
 import { listNotes, getSetting, bus } from '../store.js';
 import { allEvents } from '../event-store.js';
@@ -29,7 +30,7 @@ export async function render(root, { cabId }) {
 
   function draw() {
     if (!V) { main.innerHTML = '<p class="wc-empty">There is no cabinet by that name. Go back to the star and pick one.</p>'; side.innerHTML = ''; return; }
-    setCard({ star: 'writing', title: V.name, meta: 'Writing // cabinet', actions: '<a class="dash" href="#/s/writing">◂ STAR</a><a href="#/v/writing">ROOM · ALL NOTES</a>' });
+    setCard({ star: 'writing', title: V.name, meta: 'Writing // cabinet', actions: (remember('writing', { cab: { id: cabId, name: V.name } }), trailHtml('writing', 'cabinet')) });
     const S = V.stats;
     main.innerHTML = `<div class="wc-h"><div class="wc-name">${esc(up(V.name))}</div><span class="ui-k">${V.used} OF 4 SLOTS USED</span></div>
       <div class="wc-drawer">
