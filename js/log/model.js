@@ -108,7 +108,19 @@ const inline = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(
 /** A small Markdown subset to HTML: headings, bullets, quotes, scene breaks (* * *), bold, italics, code, paragraphs. Everything is escaped first. */
 export function mdHtml(md) {
   const out = []; let list = null, para = [], quote = null;
-  const endQuote = () => { if (quote) { out.push(`<blockquote>${quote.filter((q, i, a) => q || (i && a[i - 1])).map((q) => (q ? `<p>${inline(q)}</p>` : '')).join('')}</blockquote>`); quote = null; } };
+  // A quote is an epigraph (its last plain line is the attribution) or a system panel (every line italic, with [values]): blank
+  // lines inside a quote become small gaps, so a panel's groups (one lie, one Review section) stay apart.
+  const endQuote = () => {
+    if (!quote) return;
+    const lines = quote, full = lines.filter(Boolean), sys = full.length > 1 && full.every((q) => q.startsWith('*')) && full.some((q) => q.includes('['));
+    const lastAt = lines.map(Boolean).lastIndexOf(true), att = !sys && full.length > 1 && !lines[lastAt].startsWith('*') ? lastAt : -1;
+    const html = lines.map((q, i) => {
+      if (q) return `<p${i === att ? ' class="att"' : ''}>${inline(q)}</p>`;
+      const prev = lines.slice(0, i).some(Boolean), next = lines.slice(i + 1).findIndex(Boolean) + i + 1;
+      return prev && next > i && next !== att && lines[i - 1] ? '<p class="gap"></p>' : '';
+    }).join('');
+    out.push(`<blockquote${sys ? ' class="sys"' : ''}>${html}</blockquote>`); quote = null;
+  };
   const flush = () => { if (para.length) { out.push(`<p>${para.map(inline).join(' ')}</p>`); para = []; } if (list) { out.push(`<ul>${list.join('')}</ul>`); list = null; } endQuote(); };
   for (const line of String(md).split('\n')) {
     const q = line.match(/^>\s?(.*)$/);

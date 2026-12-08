@@ -48,5 +48,10 @@ test('a story\'s Sources section is not a chapter', () => {
 
 test('a chapter\'s epigraph, italics and scene breaks are shown, still escaped', () => {
   assert.equal(mdHtml('> *Q: a*\n>\n> The Log\n\nHe *did* <go>.\n\n* * *\n\n- *Book* x'),
-    '<blockquote><p><i>Q: a</i></p><p>The Log</p></blockquote><p>He <i>did</i> &lt;go&gt;.</p><hr><ul><li><i>Book</i> x</li></ul>');
+    '<blockquote><p><i>Q: a</i></p><p class="att">The Log</p></blockquote><p>He <i>did</i> &lt;go&gt;.</p><hr><ul><li><i>Book</i> x</li></ul>');
+});
+
+test('a system panel keeps its groups apart and is not given an attribution line', () => {
+  assert.equal(mdHtml('> *Violet Star.*\n>\n> *Lie: **[a]***\n> *Hold: [Bright].*\n>\n> *Lie: **[b]***'),
+    '<blockquote class="sys"><p><i>Violet Star.</i></p><p class="gap"></p><p><i>Lie: <b>[a]</b></i></p><p><i>Hold: [Bright].</i></p><p class="gap"></p><p><i>Lie: <b>[b]</b></i></p></blockquote>');
 });

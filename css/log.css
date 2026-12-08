@@ -48,7 +48,10 @@
 .p-review.p-log { border-style: dashed; color: #9a9a9a; }
 .lg-text blockquote { margin: 0 0 1.2em; padding: 2px 0 2px 14px; border-left: 2px solid var(--lg-sys); color: #cfcfcf; }
 .lg-text blockquote p { margin: 0 0 .3em; }
-.lg-text blockquote p:last-child { margin-top: .5em; font-size: .8em; letter-spacing: .12em; text-transform: uppercase; color: var(--lg-dim); }
+.lg-text blockquote p.att { margin-top: .5em; font-size: .8em; letter-spacing: .12em; text-transform: uppercase; color: var(--lg-dim); }
+.lg-text blockquote p.gap { height: .9em; margin: 0; }
+.lg-text blockquote.sys { padding: 12px 16px; border: 1px solid #262626; border-left: 2px solid var(--lg-sys); background: #0b0b0b; }
+.lg-text blockquote.sys p { margin: 0 0 .15em; } .lg-text blockquote.sys b { font-weight: 600; color: #fff; }
 .lg-text hr { border: 0; text-align: center; margin: 1.6em 0; color: var(--lg-dim); }
 .lg-text hr::after { content: '✦  ✦  ✦'; letter-spacing: .4em; font-size: .8em; }
 .lg-text i { font-style: italic; color: #f2f2f2; }
