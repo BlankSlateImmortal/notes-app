@@ -83,10 +83,16 @@ export async function mount(root, { phone = false, head }) {
     }
     const pct = marks[e.id] ? Math.round(marks[e.id] * 100) : 0;
     const chN = chaptersOf(list()).indexOf(e) + 1;
+    // story order: intro, chapters, sources; ◂ / ▸ move one step, at the top and again at the end of the page
+    const all = byDoc('story'), seq = e.doc === 'story' ? [all.find((x) => x.n === 0), ...chaptersOf(list()), all.find((x) => x.part === 'sources')].filter(Boolean) : [];
+    const at = seq.indexOf(e), prev = seq[at - 1], next = seq[at + 1];
+    const name = (x) => (x.part === 'sources' ? 'SOURCES' : chaptersOf(list()).indexOf(x) >= 0 ? `CHAPTER ${chaptersOf(list()).indexOf(x) + 1}` : 'INTRO');
+    const step = (x, dir) => (x ? `<button class="lg-btn" type="button" data-open="${esc(x.id)}">${dir < 0 ? `◂ ${name(x)}` : `${name(x)} ▸`}</button>` : '');
+    const end = at >= 0 ? `<div class="lg-nav lg-end">${step(prev, -1)}${next ? step(next, 1) : back('story', 'CHAPTERS')}</div>` : '';
     const sub = e.doc === 'story' ? `${e.part === 'sources' ? 'SOURCES' : chN ? `CHAPTER ${chN}` : 'INTRO'} · ${readMinutes(e.text)} MIN READ${pct ? ` · ${pct}% · RESUMES WHERE YOU STOPPED` : ''}` : `${readMinutes(e.text)} MIN READ`;
     return `${head(DOCS[e.doc].name, `SYSTEM // ${e.doc === 'story' ? esc(up(e.title)) : 'THE CURRENT TRUTH'}`)}
-      <div class="lg-nav">${back(e.doc === 'story' ? 'story' : 'home', e.doc === 'story' ? 'CHAPTERS' : 'THE LOG')}</div>
-      <div class="lg-k">${sub}</div><article class="lg-read" style="--lg-size:${size}px">${e.doc === 'story' ? `<h2 class="lg-h">${esc(up(e.title))}</h2>` : ''}<div class="lg-text">${mdHtml(e.text)}</div></article>${tools}`;
+      <div class="lg-nav">${back(e.doc === 'story' ? 'story' : 'home', e.doc === 'story' ? 'CHAPTERS' : 'THE LOG')}${step(prev, -1)}${step(next, 1)}</div>
+      <div class="lg-k">${sub}</div><article class="lg-read" style="--lg-size:${size}px">${e.doc === 'story' ? `<h2 class="lg-h">${esc(up(e.title))}</h2>` : ''}<div class="lg-text">${mdHtml(e.text)}</div></article>${end}${tools}`;
   }
 
   function results() {
