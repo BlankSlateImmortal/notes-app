@@ -146,7 +146,10 @@ a.st-tab:hover { background: #f1f4f7; }
 .mb-ov { margin-left: 262px; background: #f6f6f6; min-height: 1038px; position: relative; padding-bottom: 20px; }
 .mb-top { height: 137px; padding: 38px 0 0 40px; font: 400 44px/1.2 'Noto Serif', Georgia, serif; color: #222; }
 .mb-band { height: 140px; background: #212121; position: relative; }
-.mb-opic { position: absolute; left: 40px; top: 40px; width: 128px; height: 128px; border-radius: 50%; background: #212121; border: 4px solid #fff; z-index: 1; }
+.mb-opic { position: absolute; left: 40px; top: 40px; width: 128px; height: 128px; border-radius: 50%; background: #212121; border: 4px solid #fff; z-index: 1; overflow: hidden; }
+.mb-opic svg { display: block; width: 100%; height: 100%; }
+.mb-bell { position: absolute; right: 60px; top: 52px; width: 30px; height: 34px; }
+.mb-bell svg { width: 30px; height: 34px; fill: none; stroke: #fff; stroke-width: 1.5; }
 .mb-org { position: absolute; left: 200px; top: 74px; color: #fff; }
 .mb-sum { background: #fff; padding: 60px 40px 40px; border-bottom: 4px solid #eaeaea; }
 .mb-sum h2 { font-size: 24px; font-weight: 600; padding-bottom: 14px; border-bottom: 1px solid #e3e3e3; }
@@ -159,10 +162,11 @@ a.st-tab:hover { background: #f1f4f7; }
 .mb-card h3 { margin: 26px 0 10px; font-size: 24px; font-weight: 600; line-height: 32px; }
 .mb-card p { margin: 0 0 18px; font-size: 18.5px; line-height: 25.5px; }
 .mb-card button { width: 313px; height: 54px; border-radius: 27px; border: 1px solid #ccc; background: #fff; font: 19px 'Open Sans', sans-serif; color: #1d1d1d; }
-.mb-note { position: absolute; right: 42px; top: 17px; width: 431px; height: 416px; background: #fff; border-left: 4px solid #042b70; box-shadow: 0 2px 8px rgba(0,0,0,.18); padding: 0 28px 0 24px; z-index: 2; }
+.mb-note { position: absolute; right: 42px; top: 17px; transform: scale(.9); transform-origin: top right; width: 431px; height: 416px; background: #fff; border-left: 4px solid #042b70; box-shadow: 0 2px 8px rgba(0,0,0,.18); padding: 0 28px 0 24px; z-index: 2; }
 .mb-nh { display: flex; align-items: center; gap: 14px; height: 91px; border-bottom: 1px solid #ddd; font-weight: 700; padding-top: 22px; }
 .mb-nh svg { width: 30px; height: 34px; fill: none; stroke: #222; stroke-width: 1.5; }
-.mb-x { position: absolute; right: 20px; top: 34px; width: 26px; height: 26px; stroke: #555; stroke-width: 1.6; }
+.mb-x { position: absolute; right: 20px; top: 34px; width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+.mb-x svg { display: block; width: 26px; height: 26px; stroke: #555; stroke-width: 1.6; }
 .mb-nb { display: flex; gap: 22px; padding-top: 20px; line-height: 31.5px; }
 .mb-nb svg { width: 22px; height: 22px; flex: none; margin-top: 5px; fill: none; stroke: #333; stroke-width: 1.4; }
 .mb-nb .mb-link { color: #2a6bb0; text-decoration: none; display: block; }

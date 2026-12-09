@@ -14,7 +14,9 @@ const I = {
   out: '<svg viewBox="0 0 34 34"><path d="M24.5 9.5A13 13 0 1 0 24.5 24.5"/><path d="M13 17h19M27 12l5 5-5 5"/></svg>',
   bell: '<svg viewBox="0 0 30 34"><path d="M15 4c-5 0-8.5 3.8-8.5 8.8v7L3 25.5h24l-3.5-5.7v-7C23.5 7.8 20 4 15 4z"/><path d="M15 1.5V4M11.5 28.5a3.5 3.5 0 0 0 7 0"/></svg>',
   bang: '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="10"/><path d="M11 5.5v7.5"/><circle cx="11" cy="16.2" r=".7" fill="#333"/></svg>',
-  x: '<svg class="mb-x" viewBox="0 0 26 26"><path d="M2 2l22 22M24 2L2 24"/></svg>',
+  x: '<button type="button" class="mb-x" id="mb-x" aria-label="Close notifications"><svg viewBox="0 0 26 26"><path d="M2 2l22 22M24 2L2 24"/></svg></button>',
+  // default profile picture: plain head + shoulders, no face
+  person: '<svg viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" fill="#c7ccd1"/><circle cx="64" cy="50" r="24" fill="#f4f5f6"/><ellipse cx="64" cy="122" rx="44" ry="40" fill="#f4f5f6"/></svg>',
   pen: '<svg class="mb-pen" viewBox="0 0 26 26"><path d="M4 18L17.5 4.5a2.5 2.5 0 0 1 3.5 0l.5.5a2.5 2.5 0 0 1 0 3.5L8 22l-5.5 1.5z"/><path d="M15.5 6.5l4 4M4 18l4 4"/></svg>',
   plus: '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="10"/><path d="M11 6v10M6 11h10"/></svg>',
   bags: '<img class="mb-bags" src="./assets/moneybags.webp" alt="" width="110" height="110">',
@@ -44,7 +46,7 @@ export function renderBill(root, { d, page }) {
 
   const overview = `<div class="mb-ov">
     <div class="mb-top">Overview</div>
-    <div class="mb-band"><div class="mb-opic"></div><div class="mb-org">University of North Florida</div></div>
+    <div class="mb-band"><div class="mb-opic">${I.person}</div><span class="mb-bell" aria-label="Notifications">${I.bell}</span><div class="mb-org">University of North Florida</div></div>
     <section class="mb-sum"><h2>Summary</h2>
       <div class="mb-sumrow">${total ? `Current account balance: <b>${esc(total)}</b>` : 'Your account does not currently have any outstanding charges.'}</div></section>
     <section class="mb-low"><hr><div class="mb-panel"><div class="mb-card">${I.bags}
@@ -90,6 +92,8 @@ export function renderBill(root, { d, page }) {
     side.style.height = `${Math.ceil((window.innerHeight || 1038) / s)}px`;
     if (ask) { ask.style.transform = `scale(${s})`; ask.style.bottom = `${END + 56}px`; } // above the app's stopwatch button
   };
+  // X closes the notifications panel (until the page is opened again); the bell on the black bar stays
+  root.querySelector('#mb-x')?.addEventListener('click', () => { root.querySelector('.mb-note')?.remove(); fit(); });
   fit();
   return fit;
 }
