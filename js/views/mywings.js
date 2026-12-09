@@ -148,8 +148,10 @@ export async function render(root, { noteId, part } = {}) {
       <div class="mw-a" style="left:8px;top:52px;width:236px;height:98px;background:#24394f"></div>
       ${im('adv_photo', 'left:33px;top:54px;width:68px;height:68px;border-radius:50%')}
       <div class="mw-a" style="left:52px;top:125px;font-size:11.5px;font-weight:500">${esc(a.ext || '')}</div>
-      <div class="mw-a" style="left:131px;top:56px;font-size:13px;font-weight:700">${esc(a.name || '')}</div>
-      <div class="mw-a" style="left:131px;top:76px;font-size:12.5px;font-weight:600">${esc(a.title || '')}</div>
+      <div class="mw-a" style="left:110px;top:55px;width:134px;line-height:14px;overflow-wrap:break-word">
+        <div style="font-size:13px;font-weight:700">${esc(a.name || '')}</div>
+        <div style="margin-top:3px;font-size:12.5px;font-weight:600">${esc(a.title || '')}</div>
+      </div>
       ${im('adv_mail', 'left:127px;top:118px;width:32px;height:28px')}${im('adv_cal', 'left:167px;top:116px;width:32px;height:32px')}
       <div class="mw-nest" style="left:247px;top:52px"></div>${im('nest_small', 'left:248px;top:55px;width:76px;height:48px')}
       <a class="mw-nest" href="#/v/unf" style="left:247px;top:104px" aria-label="Degree Works">${im('dw_apple', 'left:1px;top:3px;width:76px;height:46px')}</a>
