@@ -155,7 +155,7 @@ a.st-tab:hover { background: #f1f4f7; }
 .mb-low hr { border: 0; border-top: 1px solid #cbcbcb; margin: 0 0 40px; }
 .mb-panel { background: #fff; border: 1px solid #ddd; padding: 20px 0 0; display: flex; justify-content: center; min-height: 460px; }
 .mb-card { width: 341px; height: 424px; border: 1px solid #ddd; box-shadow: 0 1px 3px rgba(0,0,0,.08); text-align: center; padding: 26px 14px 0; }
-.mb-card svg { width: 110px; height: 110px; }
+.mb-card svg, .mb-card .mb-bags { width: 110px; height: 110px; }
 .mb-card h3 { margin: 26px 0 10px; font-size: 24px; font-weight: 600; line-height: 32px; }
 .mb-card p { margin: 0 0 18px; font-size: 18.5px; line-height: 25.5px; }
 .mb-card button { width: 313px; height: 54px; border-radius: 27px; border: 1px solid #ccc; background: #fff; font: 19px 'Open Sans', sans-serif; color: #1d1d1d; }

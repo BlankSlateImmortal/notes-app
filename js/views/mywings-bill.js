@@ -17,7 +17,7 @@ const I = {
   x: '<svg class="mb-x" viewBox="0 0 26 26"><path d="M2 2l22 22M24 2L2 24"/></svg>',
   pen: '<svg class="mb-pen" viewBox="0 0 26 26"><path d="M4 18L17.5 4.5a2.5 2.5 0 0 1 3.5 0l.5.5a2.5 2.5 0 0 1 0 3.5L8 22l-5.5 1.5z"/><path d="M15.5 6.5l4 4M4 18l4 4"/></svg>',
   plus: '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="10"/><path d="M11 6v10M6 11h10"/></svg>',
-  bags: '<svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="54" fill="#ebebe8"/><g stroke="#b9a57c" stroke-width="1.4"><path d="M14 60c0-10 8-18 14-20l-3-6h12l-3 6c6 2 14 10 14 20 0 12-8 17-17 17s-17-5-17-17z" fill="#eee2c6"/><path d="M62 60c0-10 8-18 14-20l-3-6h12l-3 6c6 2 14 10 14 20 0 12-8 17-17 17s-17-5-17-17z" fill="#eee2c6"/><path d="M34 62c0-13 10-23 18-26l-4-8h14l-4 8c8 3 18 13 18 26 0 15-10 22-21 22s-21-7-21-22z" fill="#f6ecd5"/></g><path d="M42 27l5-12 7 9 6-10 5 12z" fill="#3fa45f"/><path d="M47 15l3 6M60 14l-2 7" stroke="#2c7d45" stroke-width="1.2"/><path d="M45 32h20" stroke="#e07b2a" stroke-width="3"/><text x="55" y="70" font-size="22" font-family="Georgia,serif" fill="#7a6a4a" text-anchor="middle">$</text><text x="30" y="64" font-size="12" font-family="Georgia,serif" fill="#7a6a4a" text-anchor="middle">$</text><text x="80" y="64" font-size="12" font-family="Georgia,serif" fill="#7a6a4a" text-anchor="middle">$</text></svg>',
+  bags: '<img class="mb-bags" src="./assets/moneybags.webp" alt="" width="110" height="110">',
 };
 
 // UNF's own notice text, as in the reference; the private file can replace it (account.notice)
