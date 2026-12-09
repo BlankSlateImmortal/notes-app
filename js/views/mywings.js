@@ -53,7 +53,13 @@ export async function render(root) {
     ${im('email', 'left:475px;top:17px;width:157px;height:156px', 'Email').replace('mw-a', 'mw-a mw-pic')}
     ${im('car1', 'left:649px;top:15px;width:335px;height:160px', 'Prepare for authentication changes').replace('mw-a', 'mw-a mw-pic')}
     ${im('car2', 'left:999px;top:15px;width:335px;height:160px', 'Commencement').replace('mw-a', 'mw-a mw-pic')}
-    ${im('office', 'left:1349px;top:15px;width:159px;height:160px', 'Office365, OneDrive, My Bill, Alerts').replace('mw-a', 'mw-a mw-pic')}
+    <div class="mw-t mw-off" style="left:1349px;top:15px;width:159px;height:160px">
+      <i class="mw-a" style="left:78px;top:0;width:1px;height:158px;background:#c9d3de"></i><i class="mw-a" style="left:0;top:79px;width:157px;height:1px;background:#c9d3de"></i>
+      ${im('o365', 'left:14px;top:4px;width:48px;height:52px', 'Office365')}<b class="mw-a" style="left:0;top:61px;width:78px">Office365</b>
+      ${im('onedrive_logo', 'left:84px;top:8px;width:70px;height:44px', 'OneDrive')}<b class="mw-a" style="left:79px;top:61px;width:78px">OneDrive</b>
+      <span class="mw-a mw-svg" style="left:18px;top:84px;width:42px;height:54px">${TILE.bill_big}</span><b class="mw-a" style="left:0;top:142px;width:78px">My Bill</b>
+      <span class="mw-a mw-svg" style="left:92px;top:86px;width:52px;height:50px">${TILE.alert}</span><b class="mw-a" style="left:79px;top:142px;width:78px">Alerts</b>
+    </div>
     <div class="mw-t" style="left:1523px;top:15px;width:160px;height:160px">
       ${im('clip', 'left:31px;top:4px;width:100px;height:108px')}
       <div class="mw-a mw-lab" style="left:0;top:115px;width:158px;font-size:15px;line-height:21px">${d?.actions ?? 0} Actions<br>${d?.holds ?? 0} Holds</div>
@@ -61,7 +67,7 @@ export async function render(root) {
 
     <div class="mw-t" style="left:473px;top:190px;width:335px;height:510px">
       <div class="mw-qlh">Quicklinks</div>
-      ${QL.map(([k, label, it, href], i) => `<${tag(href)} class="mw-ql" style="top:${35 + i * 51}px${i === 4 ? ';border-bottom:2px solid #7f96a1;height:52px' : ''}"${href ? ` href="${href}"` : ''}>${im(k, `left:10px;top:${it}px;width:44px;height:${i === 1 ? 50 : 42}px`)}<span style="top:${i === 1 ? 6 : 16}px">${label}</span>${CHEV}</${tag(href)}>`).join('')}
+      ${QL.map(([k, label, it, href], i) => `<${tag(href)} class="mw-ql" style="top:${35 + i * 51}px${i === 4 ? ';border-bottom:2px solid #7f96a1;height:52px' : ''}"${href ? ` href="${href}"` : ''}>${i === 4 ? im(k, 'left:14px;top:6px;width:36px;height:36px') : im(k, `left:10px;top:${it}px;width:44px;height:${i === 1 ? 50 : 42}px`)}<span style="top:${i === 1 ? 6 : 16}px">${label}</span>${CHEV}</${tag(href)}>`).join('')}
       <div class="mw-qlf">Set Favorites &amp; See More</div>
     </div>
 
@@ -99,9 +105,10 @@ export async function render(root) {
     </div>
 
     <div class="mw-t" style="left:998px;top:365px;width:335px;height:335px">
-      ${im('ms_logo', 'left:7px;top:10px;width:30px;height:28px')}
+      ${im('ms_logo', 'left:10px;top:12px;width:24px;height:24px')}
       <div class="mw-a" style="left:42px;top:16px;font-size:15px;font-weight:500">Microsoft 365</div>
-      ${im('outlook', 'left:13px;top:44px;width:60px;height:60px')}${im('onedrive', 'left:11px;top:114px;width:66px;height:62px')}
+      <div class="mw-box" style="left:10px;top:44px;width:69px;height:66px">${im('outlook_logo', 'left:12px;top:5px;width:44px;height:38px', 'Outlook')}${d?.unread ? `<b class="mw-a mw-badge">${d.unread}</b>` : ''}<b class="mw-a mw-boxl" style="top:47px">Email</b></div>
+      <div class="mw-box" style="left:10px;top:115px;width:69px;height:67px">${im('onedrive_logo', 'left:6px;top:6px;width:56px;height:35px', 'OneDrive')}<b class="mw-a mw-boxl" style="top:48px">OneDrive</b></div>
       ${(d?.mail || []).map(([f, s], i) => `<div class="mw-mail" style="top:${44 + i * 45}px"><b>&gt; ${esc(f)}</b><i>${esc(s)}</i></div>`).join('')}
       <div class="mw-a" style="left:9px;top:193px;font-size:13.5px;font-weight:500">My Recent Documents</div>
       ${(d?.docs || []).map((n, i) => `<div class="mw-doc" style="top:${217 + i * 37.5}px">${im(`doc${i + 1}`, 'left:4px;top:3px;width:26px;height:26px')}<span>${esc(n)}</span></div>`).join('')}
@@ -109,8 +116,8 @@ export async function render(root) {
 
     <div class="mw-t" style="left:1348px;top:365px;width:335px;height:160px">
       <div class="mw-a" style="left:9px;top:31px;font-size:15px;font-weight:500">My Advisor</div>
-      ${im('nest_logo', 'left:112px;top:6px;width:110px;height:40px', 'myNest')}
-      <div class="mw-a" style="left:8px;top:52px;width:236px;height:98px;background:#1c3149"></div>
+      ${im('nest_logo', 'left:116px;top:8px;width:100px;height:37px', 'myNest')}
+      <div class="mw-a" style="left:8px;top:52px;width:236px;height:98px;background:#24394f"></div>
       ${im('adv_photo', 'left:33px;top:54px;width:68px;height:68px;border-radius:50%')}
       <div class="mw-a" style="left:52px;top:125px;font-size:11.5px;font-weight:500">${esc(a.ext || '')}</div>
       <div class="mw-a" style="left:131px;top:56px;font-size:13px;font-weight:700">${esc(a.name || '')}</div>

@@ -15,13 +15,14 @@ const pair = (x) => (Array.isArray(x) ? [str(x[0]), str(x[1])] : ['', '']);
 export function normalizeMyWings(d) {
   if (!d || typeof d !== 'object') return null;
   const img = {};
-  for (const [k, v] of Object.entries(d.img || {})) if (typeof v === 'string' && /^data:image\/(png|webp|jpeg|gif);base64,/.test(v)) img[k] = v;
+  for (const [k, v] of Object.entries(d.img || {})) if (typeof v === 'string' && /^data:image\/(png|webp|jpeg|gif|svg\+xml);base64,/.test(v)) img[k] = v;
   const bill = d.bill || {};
   return {
     v: 1,
     updatedAt: str(d.updatedAt),
     actions: Number(d.actions) || 0,
     holds: Number(d.holds) || 0,
+    unread: Number(d.unread) || 0,
     bill: { rows: (Array.isArray(bill.rows) ? bill.rows : []).slice(0, 4).map(pair), total: str(bill.total), note: str(bill.note) },
     calendar: { when: str(d.calendar?.when), title: str(d.calendar?.title), at: str(d.calendar?.at) },
     mail: (Array.isArray(d.mail) ? d.mail : []).slice(0, 3).map(pair),
