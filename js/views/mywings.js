@@ -3,6 +3,7 @@
 // the calendar tile (Schedule) and Student in the side menu (View Grades).
 import { esc, toast } from '../ui.js';
 import { loadMyWings, pullMyWings, keepMyWings } from '../mywings.js';
+import { SIDE, TILE } from '../mywings-icons.js';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Montserrat:ital,wght@0,500;0,600;0,700;1,700&display=swap';
 const CHEV = '<svg class="mw-chev" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="#fff" stroke-width="2"/></svg>';
@@ -18,17 +19,19 @@ const QL = [['q_cal', 'Academic Calendar', 3, null], ['q_award', 'Academic Works
   ['q_meal', 'Meal Memberships', 3, null], ['q_canvas', 'Canvas', 3, '#/v/school']];
 
 export async function render(root) {
-  if (!document.querySelector('link[data-mw-fonts]')) {
+  // Hind + Montserrat come with the app's main font link (index.html, m/index.html); add them here only if a page lacks them
+  if (![...document.querySelectorAll('link[rel=stylesheet]')].some((x) => x.href.includes('family=Hind'))) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = FONTS; l.dataset.mwFonts = '';
+    l.rel = 'stylesheet'; l.href = FONTS;
     document.head.appendChild(l);
   }
   let d = await loadMyWings();
 
-  const im = (k, style, alt = '') => (d?.img?.[k] ? `<img class="mw-a" style="${style}" src="${d.img[k]}" alt="${esc(alt)}">` : `<i class="mw-a mw-ph" style="${style}"></i>`);
+  // drawn icons first (sharp at any size), then the private file's pictures (logos, banners, photo), else an empty box
+  const im = (k, style, alt = '') => (TILE[k] ? `<span class="mw-a mw-svg" style="${style}">${TILE[k]}</span>` : d?.img?.[k] ? `<img class="mw-a" style="${style}" src="${d.img[k]}" alt="${esc(alt)}">` : `<i class="mw-a mw-ph" style="${style}"></i>`);
   const tag = (href) => (href ? 'a' : 'div');
   const sideRow = ([k, label, left, grey, href], top) =>
-    `<${tag(href)} class="mw-si${grey ? ' g' : ''}" style="top:${top}px"${href ? ` href="${href}"` : ''}>${im(`s_${k}`, 'left:12px;top:2px;width:30px;height:26px')}<span style="left:${left}px">${label}</span></${tag(href)}>`;
+    `<${tag(href)} class="mw-si${grey ? ' g' : ''}" style="top:${top}px"${href ? ` href="${href}"` : ''}><span class="mw-a mw-sic">${SIDE[`s_${k}`] || ''}</span><span style="left:${left}px">${label}</span></${tag(href)}>`;
 
   function html() {
     const b = d?.bill || { rows: [], total: '', note: '' };
