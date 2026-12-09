@@ -127,3 +127,67 @@ a.st-tab:hover { background: #f1f4f7; }
 .mws-other { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
 .mws-o { min-height: 110px; padding-top: 19px; }
 .mws-o span { margin-top: 25px; }
+
+/* My Bill (js/views/mywings-bill.js): UNF's billing site, measured from the user's 1920px screenshots */
+.mb { background: #ececec; font-family: 'Open Sans', Arial, sans-serif; color: #1d1d1d; }
+.mb-stage { position: absolute; left: 0; top: 0; width: 1920px; transform-origin: 0 0; font-size: 19px; }
+.mb-side { position: fixed; left: 0; top: 0; width: 262px; background: #222; transform-origin: 0 0; z-index: 5; }
+.mb-logo { display: block; height: 137px; background: #13457d; padding: 22px 0 0 20px; }
+.mb-logo img { width: 222px; display: block; }
+.mb-logotx { display: block; color: #fff; font: 700 22px/1.2 'Open Sans', sans-serif; padding: 10px 20px 0 0; }
+.mb-nav { margin-top: 1px; }
+.mb-nav a, .mb-nav span { display: flex; align-items: center; height: 67px; padding-left: 25px; color: #fff; text-decoration: none; font-size: 19px; border-left: 4px solid transparent; }
+.mb-nav span { cursor: default; }
+.mb-nav a.on { background: #000; border-left-color: #fefefe; font-weight: 700; }
+.mb-nav svg { width: 34px; height: 34px; margin: 0 17px 0 -4px; flex: none; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; color: #fff; }
+.mb-link { color: #1f5c99; text-decoration: underline; cursor: default; }
+.mb h2 { margin: 0; }
+
+.mb-ov { margin-left: 262px; background: #f6f6f6; min-height: 1038px; position: relative; padding-bottom: 20px; }
+.mb-top { height: 137px; padding: 38px 0 0 40px; font: 400 44px/1.2 'Noto Serif', Georgia, serif; color: #222; }
+.mb-band { height: 140px; background: #212121; position: relative; }
+.mb-opic { position: absolute; left: 40px; top: 40px; width: 128px; height: 128px; border-radius: 50%; background: #212121; border: 4px solid #fff; z-index: 1; }
+.mb-org { position: absolute; left: 200px; top: 74px; color: #fff; }
+.mb-sum { background: #fff; padding: 60px 40px 40px; border-bottom: 4px solid #eaeaea; }
+.mb-sum h2 { font-size: 24px; font-weight: 600; padding-bottom: 14px; border-bottom: 1px solid #e3e3e3; }
+.mb-sumrow { padding: 22px 19px; border-bottom: 1px solid #e3e3e3; }
+.mb-low { padding: 38px 40px 0; }
+.mb-low hr { border: 0; border-top: 1px solid #cbcbcb; margin: 0 0 40px; }
+.mb-panel { background: #fff; border: 1px solid #ddd; padding: 20px 0 0; display: flex; justify-content: center; min-height: 460px; }
+.mb-card { width: 341px; height: 424px; border: 1px solid #ddd; box-shadow: 0 1px 3px rgba(0,0,0,.08); text-align: center; padding: 26px 14px 0; }
+.mb-card svg { width: 110px; height: 110px; }
+.mb-card h3 { margin: 26px 0 10px; font-size: 24px; font-weight: 600; line-height: 32px; }
+.mb-card p { margin: 0 0 18px; font-size: 18.5px; line-height: 25.5px; }
+.mb-card button { width: 313px; height: 54px; border-radius: 27px; border: 1px solid #ccc; background: #fff; font: 19px 'Open Sans', sans-serif; color: #1d1d1d; }
+.mb-note { position: absolute; right: 42px; top: 17px; width: 431px; height: 416px; background: #fff; border-left: 4px solid #042b70; box-shadow: 0 2px 8px rgba(0,0,0,.18); padding: 0 28px 0 24px; z-index: 2; }
+.mb-nh { display: flex; align-items: center; gap: 14px; height: 91px; border-bottom: 1px solid #ddd; font-weight: 700; padding-top: 22px; }
+.mb-nh svg { width: 30px; height: 34px; fill: none; stroke: #222; stroke-width: 1.5; }
+.mb-x { position: absolute; right: 20px; top: 34px; width: 26px; height: 26px; stroke: #555; stroke-width: 1.6; }
+.mb-nb { display: flex; gap: 22px; padding-top: 20px; line-height: 31.5px; }
+.mb-nb svg { width: 22px; height: 22px; flex: none; margin-top: 5px; fill: none; stroke: #333; stroke-width: 1.4; }
+.mb-nb .mb-link { color: #2a6bb0; text-decoration: none; display: block; }
+.mb-nb b { display: block; color: #131313; }
+
+.mb-ac { margin-left: 262px; }
+.mb-band2 { height: 137px; background: #222; }
+.mb-col { width: 803px; margin: 0 auto; padding-bottom: 104px; }
+.mb-apic { width: 183px; height: 183px; margin: -91px auto 0; border-radius: 50%; background: #222; border: 4px solid #fefefe; display: grid; place-items: center; color: #fff; font: 700 82px/1 'Open Sans', sans-serif; letter-spacing: -2px; }
+.mb-name { text-align: center; font-size: 31px; margin-top: 25px; line-height: 40px; min-height: 40px; }
+.mb-aorg { text-align: center; color: #3e3e3e; margin-top: 2px; }
+.mb-col h2 { font-size: 25px; font-weight: 600; line-height: 34px; margin-top: 37px; }
+.mb-col h2.first { margin-top: 40px; }
+.mb-col p { margin: 1px 0 0; line-height: 31px; }
+.mb-box { background: #fefefe; border: 1px solid #e4e4e4; margin-top: 18px; }
+.mb-row { display: flex; align-items: center; min-height: 69px; padding: 0 19px; border-top: 1px solid #e4e4e4; }
+.mb-row:first-child { border-top: 0; }
+.mb-row .k { font-weight: 700; width: 263px; }
+.mb-row .v { color: #575757; }
+.mb-row .grow { flex: 1; }
+.mb-row.tall { min-height: 121px; align-items: flex-start; padding-top: 24px; flex-direction: column; position: relative; }
+.mb-row.tall .v { margin-top: 8px; }
+.mb-pen { width: 26px; height: 26px; fill: none; stroke: #8f8f8f; stroke-width: 1.4; stroke-linejoin: round; }
+.mb-row.tall .mb-pen { position: absolute; right: 22px; top: 26px; }
+.mb-add { display: flex; align-items: center; gap: 13px; }
+.mb-add svg { width: 22px; height: 22px; fill: none; stroke: #444; stroke-width: 1.3; }
+.mb-ask { position: fixed; right: 52px; width: 34px; height: 34px; transform-origin: 100% 100%; color: #9a9a9a; z-index: 5; }
+.mb-ask svg { width: 34px; height: 34px; fill: none; stroke: #9a9a9a; stroke-width: 1.4; }

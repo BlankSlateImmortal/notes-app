@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v101';
+const VERSION = 'v102';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
 
@@ -146,6 +146,7 @@ const SHELL = [
   './js/views/unf.js',
   './js/views/mywings.js',
   './js/views/mywings-schedule.js',
+  './js/views/mywings-bill.js',
   './js/mywings.js',
   './js/mywings-icons.js',
   './js/views/unf-edit.js',

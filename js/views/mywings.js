@@ -2,12 +2,14 @@
 //   #/v/mywings          the home page (1920×941, fits the window)
 //   #/v/mywings/student           Student in the side menu: Student Resources, Student Advising tab (scrolls, like the real page)
 //   #/v/mywings/student/schedule  the same page with the Schedule tab: the week, in the real tab's look (js/views/mywings-schedule.js)
+//   #/v/mywings/bill, /bill/account  the My Bill tile's pages: UNF's billing site, Overview and My Account (js/views/mywings-bill.js)
 // Text and pictures come from js/mywings.js (private file). Tiles that have a page here open it: Canvas, Degree Works,
 // the calendar tile (Schedule); on Student, Final Grades, Schedule and My Degree Evaluation.
 import { esc, toast } from '../ui.js';
 import { loadMyWings, pullMyWings, keepMyWings } from '../mywings.js';
 import { SIDE, TILE, ST } from '../mywings-icons.js';
 import { renderMyWingsSchedule } from './mywings-schedule.js';
+import { renderBill } from './mywings-bill.js';
 import { loadUnf } from '../unf.js';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Montserrat:ital,wght@0,500;0,600;0,700;1,700&display=swap';
@@ -37,6 +39,7 @@ const ST_OFFICES = ['First-Year Advising Office', 'Brooks College of Health Advi
 
 export async function render(root, { noteId, part } = {}) {
   const student = noteId === 'student';
+  const bill = noteId === 'bill'; // the My Bill tile's pages, drawn by js/views/mywings-bill.js
   const tab = student && part === 'schedule' ? 'schedule' : 'advising';
   const unf = tab === 'schedule' ? await loadUnf() : null;
   // Hind + Montserrat come with the app's main font link (index.html, m/index.html); add them here only if a page lacks them
@@ -115,14 +118,14 @@ export async function render(root, { noteId, part } = {}) {
       <div class="mw-a" style="left:15px;top:80px;font-size:11px;font-weight:600">${esc(c.at || '')}</div>
     </a>
 
-    <div class="mw-t" style="left:823px;top:365px;width:160px;height:160px">
+    <a class="mw-t mw-billt" href="#/v/mywings/bill" style="left:823px;top:365px;width:160px;height:160px">
       ${im('bill_ic', 'left:8px;top:8px;width:22px;height:28px')}
       <div class="mw-a" style="left:37px;top:9px;font-size:19px;font-weight:500">My Bill</div>
       <table class="mw-a mw-bill" style="left:9px;top:36px;width:142px">${b.rows.map(([l, v]) => `<tr><td>${esc(l)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
       <div class="mw-a" style="left:0;top:104px;width:158px;height:1px;background:#c9d3de"></div>
       <table class="mw-a mw-bill" style="left:9px;top:108px;width:142px"><tr><td>Total:</td><td>${esc(b.total)}</td></tr></table>
       <div class="mw-a" style="left:0;top:134px;width:158px;text-align:center;font-size:12.5px;font-weight:500">${esc(b.note)}</div>
-    </div>
+    </a>
 
     <div class="mw-t" style="left:823px;top:540px;width:160px;height:160px">
       ${im('polls', 'left:24px;top:5px;width:130px;height:96px')}
@@ -184,6 +187,7 @@ export async function render(root, { noteId, part } = {}) {
   }
 
   const draw = () => {
+    if (bill) return renderBill(root, { d, page: part === 'account' ? 'account' : 'overview' });
     root.innerHTML = `<div class="mw${student ? ' is-scroll' : ''}" id="mw">${html()}${student ? '<div class="mw-sizer" id="mw-sizer"></div>' : ''}</div>`;
     const stage = root.querySelector('#mw-stage');
     const sizer = root.querySelector('#mw-sizer');

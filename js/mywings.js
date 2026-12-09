@@ -29,6 +29,7 @@ export function normalizeMyWings(d) {
     docs: (Array.isArray(d.docs) ? d.docs : []).slice(0, 3).map((x) => str(x)),
     advisor: { name: str(d.advisor?.name), title: str(d.advisor?.title), ext: str(d.advisor?.ext), office: str(d.advisor?.office), phone: str(d.advisor?.phone), email: str(d.advisor?.email) },
     sessions: str(d.sessions),
+    account: { name: str(d.account?.name), notice: str(d.account?.notice) }, // My Bill pages: the name shown, UNF's notice (optional)
     img,
   };
 }
