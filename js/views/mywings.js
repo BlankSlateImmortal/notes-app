@@ -203,6 +203,11 @@ export async function render(root, { noteId, part } = {}) {
       const w = (root.querySelector('#mw')?.clientWidth || window.innerWidth || 1920) / 1920;
       const s = student ? w : Math.min((window.innerWidth || 1920) / 1920, (window.innerHeight || 941) / 941);
       stage.style.transform = `scale(${s})`;
+      // home: a window taller or wider than 1920×941 (fullscreen 1080p) gets more page, not a flat strip
+      if (!student) {
+        stage.style.width = `${Math.max(1920, Math.ceil((window.innerWidth || 1920) / s))}px`;
+        stage.style.height = `${Math.max(941, Math.ceil((window.innerHeight || 941) / s))}px`;
+      }
       if (body && sizer) {
         const h = Math.max(ST_MIN, body.offsetTop + body.offsetHeight + ST_END);
         stage.style.height = `${h}px`;
