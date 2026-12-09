@@ -1,16 +1,18 @@
-// myWings home, a School paper (#/v/mywings): a copy of UNF's myWings landing page at 1920×941, scaled to fit the window.
+// myWings, a School paper: copies of UNF's myWings pages at 1920 px wide, scaled to the window.
+//   #/v/mywings          the home page (1920×941, fits the window)
+//   #/v/mywings/student  Student in the side menu: Student Resources (scrolls, like the real page)
 // Text and pictures come from js/mywings.js (private file). Tiles that have a page here open it: Canvas, Degree Works,
-// the calendar tile (Schedule) and Student in the side menu (View Grades).
+// the calendar tile (Schedule); on Student, Final Grades, Schedule and My Degree Evaluation.
 import { esc, toast } from '../ui.js';
 import { loadMyWings, pullMyWings, keepMyWings } from '../mywings.js';
-import { SIDE, TILE } from '../mywings-icons.js';
+import { SIDE, TILE, ST } from '../mywings-icons.js';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Montserrat:ital,wght@0,500;0,600;0,700;1,700&display=swap';
 const CHEV = '<svg class="mw-chev" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="#fff" stroke-width="2"/></svg>';
 
 // side menu: [icon, label, text left, grey row, link]
 const SIDE_TOP = [['home', 'Home', 42, false, '#/v/mywings'], ['search', 'Search', 42, true], ['quick', 'Quicklinks', 42, false]];
-const SIDE_RES = [['employee', 'Employee', 46, false], ['student', 'Student', 46, true, '#/v/unf-grades']];
+const SIDE_RES = [['employee', 'Employee', 46, false], ['student', 'Student', 46, true, '#/v/mywings/student']];
 const SIDE_CON = [['alerts', 'Alerts', true], ['career', 'Career Services', false], ['dining', 'Dining', true], ['emergency', 'Emergency Info', false],
   ['directory', 'Employee Directory', true], ['events', 'Events', false], ['its', 'ITS Help', true], ['library', 'Library', false], ['map', 'Map', true],
   ['news', 'News', false], ['osprey', 'Osprey 1Card', true], ['studentlife', 'Student Life', false]];
@@ -18,7 +20,18 @@ const SIDE_CON_TOP = [318, 350, 382, 413, 445, 477, 510, 541, 574, 606, 638, 670
 const QL = [['q_cal', 'Academic Calendar', 3, null], ['q_award', 'Academic Works<br>(Scholarships)', 2, null], ['q_fa', 'Financial Aid', 7, null],
   ['q_meal', 'Meal Memberships', 3, null], ['q_canvas', 'Canvas', 3, '#/v/school']];
 
-export async function render(root) {
+// Student page
+const ST_H = 1190; // its height at 1920 wide (with room at the end for the app's bottom bar)
+const ST_SUB = [['house', 'Student Resources', true], ['box-archive', 'Records'], ['wrench', 'Academic Support'], ['file-lines', 'Forms'], ['display', 'Training &amp; Development']];
+const ST_TILES = [['user', 'Banner Self<br>Service'], ['car', 'Parking'], ['file-lines', 'Order<br>Transcripts'], ['chart-line', 'My Trends'],
+  ['user-doctor', 'SHS Patient<br>Portal'], ['money-check-dollar', 'Financial Aid'], ['hourglass-half', 'OneStop Q-<br>UNF'], ['house-user', 'myHousing']];
+const ST_TABS = [['graduation-cap', 'Student Advising', null, true], ['chart-simple', 'Final Grades', '#/v/unf-grades'], ['rectangle-list', 'Registration'],
+  ['calendar-days', 'Schedule', '#/v/unf-schedule'], ['file-invoice-dollar', 'My Bill']];
+// the offices the Student Advising tab lists (UNF's own list; only the first four were in the reference)
+const ST_OFFICES = ['First-Year Advising Office', 'Brooks College of Health Advising', 'Coggin College of Business Advising', 'College of Arts and Sciences Advising'];
+
+export async function render(root, { noteId } = {}) {
+  const student = noteId === 'student';
   // Hind + Montserrat come with the app's main font link (index.html, m/index.html); add them here only if a page lacks them
   if (![...document.querySelectorAll('link[rel=stylesheet]')].some((x) => x.href.includes('family=Hind'))) {
     const l = document.createElement('link');
@@ -37,7 +50,7 @@ export async function render(root) {
     const b = d?.bill || { rows: [], total: '', note: '' };
     const c = d?.calendar || {};
     const a = d?.advisor || {};
-    return `<div class="mw-stage" id="mw-stage">
+    return `<div class="mw-stage${student ? ' is-st' : ''}" id="mw-stage"${student ? ` style="height:${ST_H}px"` : ''}>
     <nav class="mw-side" aria-label="myWings menu">
       ${im('logo', 'left:40px;top:8px;width:175px;height:62px', 'myWings')}
       <div class="mw-rule" style="top:72px"></div>
@@ -49,7 +62,12 @@ export async function render(root) {
       <div class="mw-rule" style="top:853px"></div>
       ${d ? '' : `<div class="mw-need">Your details and pictures load from <b>mywings.json</b> in your private data repo (School → Edit → Sync &amp; files).<label>Or open the file here<input type="file" accept=".json,application/json" data-mw-file hidden></label></div>`}
     </nav>
+    ${student ? studentHtml() : homeHtml(b, c, a)}
+  </div>`;
+  }
 
+  function homeHtml(b, c, a) {
+    return `
     ${im('email', 'left:475px;top:17px;width:157px;height:156px', 'Email').replace('mw-a', 'mw-a mw-pic')}
     ${im('car1', 'left:649px;top:15px;width:335px;height:160px', 'Prepare for authentication changes').replace('mw-a', 'mw-a mw-pic')}
     ${im('car2', 'left:999px;top:15px;width:335px;height:160px', 'Commencement').replace('mw-a', 'mw-a mw-pic')}
@@ -130,14 +148,45 @@ export async function render(root) {
     <div class="mw-t" style="left:1348px;top:540px;width:335px;height:160px">
       ${im('sess_cal', 'left:31px;top:33px;width:80px;height:90px')}
       <div class="mw-a" style="left:144px;top:63px;font-size:15px;font-weight:500;line-height:17px;white-space:pre-line">${esc(d?.sessions || '')}</div>
-    </div>
-  </div>`;
+    </div>`;
+  }
+
+  function studentHtml() {
+    const a = d?.advisor || {};
+    const tag2 = (href) => (href ? `a href="${href}"` : 'span');
+    const row = (icon, v, what) => `<div>${ST[icon]}${v ? esc(v) : `<span class="tbd">${what} (not set yet)</span>`}</div>`;
+    return `
+    <div class="st">
+      <div class="st-crumb"><a href="#/v/mywings">Home</a><i>/</i>Student</div>
+      <div class="st-row">
+        <nav class="st-sub" aria-label="Student">${ST_SUB.map(([k, t, on]) => `<span class="st-si${on ? ' on' : ''}">${ST[k]}${t}</span>`).join('')}</nav>
+        <main class="st-main">
+          <div class="st-head">Student Resources</div>
+          <div class="st-tiles">${ST_TILES.map(([k, t]) => `<span class="st-tile">${ST[k]}<b${t.includes('<br>') ? '' : ' class="one"'}>${t}</b></span>`).join('')}</div>
+          <nav class="st-tabs">${ST_TABS.map(([k, t, href, on]) => `<${tag2(href)} class="st-tab${on ? ' on' : ''}">${ST[k]}${t}</${href ? 'a' : 'span'}>`).join('')}</nav>
+          <section class="st-body">
+            <div class="st-adv">${d?.img?.adv_photo ? `<img src="${d.img.adv_photo}" alt="">` : '<i class="ph"></i>'}<div>${esc(a.name || '')}<br>${esc(a.title || '')}</div></div>
+            <div class="st-box">${row('location-dot', a.office, 'Office')}${row('phone', a.phone, 'Phone')}${row('envelope', a.email, 'Email')}</div>
+            <div class="st-btns"><span class="c">Schedule Advising Appointment</span><span class="c">My Upcoming Appointments</span><a class="g" href="#/v/unf">My Degree Evaluation</a></div>
+            <div class="st-h">Advising</div>
+            <div class="st-list">${ST_OFFICES.map((o) => `<div>${o}</div>`).join('')}</div>
+          </section>
+        </main>
+      </div>
+    </div>`;
   }
 
   const draw = () => {
-    root.innerHTML = `<div class="mw" id="mw">${html()}</div>`;
+    root.innerHTML = `<div class="mw${student ? ' is-scroll' : ''}" id="mw">${html()}${student ? '<div class="mw-sizer" id="mw-sizer"></div>' : ''}</div>`;
     const stage = root.querySelector('#mw-stage');
-    const fit = () => { const s = Math.min((window.innerWidth || 1920) / 1920, (window.innerHeight || 941) / 941); stage.style.transform = `scale(${s})`; };
+    const sizer = root.querySelector('#mw-sizer');
+    // home: the whole page fits the window; Student: fit the width and scroll down, like the real page
+    const fit = () => {
+      const w = (root.querySelector('#mw')?.clientWidth || window.innerWidth || 1920) / 1920;
+      const s = student ? w : Math.min((window.innerWidth || 1920) / 1920, (window.innerHeight || 941) / 941);
+      stage.style.transform = `scale(${s})`;
+      if (sizer) sizer.style.height = `${Math.ceil(ST_H * s)}px`;
+    };
     fit();
     root.querySelector('[data-mw-file]')?.addEventListener('change', async (e) => {
       const f = e.target.files?.[0];

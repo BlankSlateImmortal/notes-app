@@ -522,7 +522,14 @@ scenario('school: myWings home page, details from the private file, tiles open t
   check('the details show, the note is gone', await waitFor(`!!document.querySelector('#mw-stage') && document.querySelector('#mw-stage').textContent.includes('Test Advisor') && document.querySelector('#mw-stage').textContent.includes('$1.00') && !document.querySelector('.mw-need')`, 6000));
   check('only data: pictures are kept', await evalJs(`document.querySelectorAll('#mw-stage img').length === 1 && document.querySelector('#mw-stage img').src.startsWith('data:')`));
   check('the page is scaled to the window', await evalJs(`/scale\\(/.test(document.querySelector('#mw-stage').style.transform)`));
-  check('tiles link to the School pages', await evalJs(`['#/v/school', '#/v/unf', '#/v/unf-schedule', '#/v/unf-grades'].every((h) => document.querySelector('#mw-stage a[href="' + h + '"]'))`));
+  check('tiles link to the School pages', await evalJs(`['#/v/school', '#/v/unf', '#/v/unf-schedule', '#/v/mywings/student'].every((h) => document.querySelector('#mw-stage a[href="' + h + '"]'))`));
+  await evalJs(`document.querySelector('#mw-stage a[href="#/v/mywings/student"]').click()`);
+  check('Student in the side menu opens Student Resources, same side menu, no second header', await waitFor(`location.hash === '#/v/mywings/student' && !!document.querySelector('.st .st-head') && !!document.querySelector('#mw-stage .mw-side') && document.querySelectorAll('.st-tile').length === 8 && document.querySelectorAll('.st-tab').length === 5`, 6000), await evalJs('location.hash'));
+  check('it shows the advisor from the private file, unset contact rows say so', await evalJs(`document.querySelector('.st-adv').textContent.includes('Test Advisor') && document.querySelectorAll('.st-box .tbd').length === 3`));
+  check('the page fills the width and scrolls instead of shrinking', await evalJs(`(() => { const mw = document.querySelector('#mw'), r = document.querySelector('#mw-stage').getBoundingClientRect(); return Math.abs(r.width - mw.clientWidth) < 2 && mw.scrollHeight >= r.height - 1; })()`));
+  check('Final Grades, Schedule and My Degree Evaluation open the School pages', await evalJs(`['#/v/unf-grades', '#/v/unf-schedule', '#/v/unf'].every((h) => document.querySelector('.st a[href="' + h + '"]'))`));
+  await evalJs(`document.querySelector('.st-crumb a').click()`);
+  check('Home in the breadcrumb goes back to the myWings home', await waitFor(`location.hash === '#/v/mywings' && !!document.querySelector('.mw-qlh')`, 6000), await evalJs('location.hash'));
   await evalJs(`document.querySelector('#mw-stage a[href="#/v/unf"]').click()`);
   check('Degree Works opens from the advisor tile, lock still open', await waitFor(`location.hash === '#/v/unf' && document.body.dataset.theme === 'unf'`, 6000), await evalJs('location.hash'));
   noErrors('mywings');

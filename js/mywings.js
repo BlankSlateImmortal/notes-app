@@ -27,7 +27,7 @@ export function normalizeMyWings(d) {
     calendar: { when: str(d.calendar?.when), title: str(d.calendar?.title), at: str(d.calendar?.at) },
     mail: (Array.isArray(d.mail) ? d.mail : []).slice(0, 3).map(pair),
     docs: (Array.isArray(d.docs) ? d.docs : []).slice(0, 3).map((x) => str(x)),
-    advisor: { name: str(d.advisor?.name), title: str(d.advisor?.title), ext: str(d.advisor?.ext) },
+    advisor: { name: str(d.advisor?.name), title: str(d.advisor?.title), ext: str(d.advisor?.ext), office: str(d.advisor?.office), phone: str(d.advisor?.phone), email: str(d.advisor?.email) },
     sessions: str(d.sessions),
     img,
   };

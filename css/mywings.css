@@ -56,3 +56,52 @@ img.mw-a { object-fit: contain; }
 .mw-box { position: absolute; background: #24394f; }
 .mw-boxl { left: 0; width: 69px; text-align: center; font-size: 11px; font-weight: 600; }
 .mw-badge { left: 47px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #1c2a3a; font-size: 9px; font-weight: 600; text-align: center; line-height: 21px; }
+
+/* Student page (#/v/mywings/student): to the right of the same side menu; the page scrolls */
+.mw.is-scroll { overflow-x: hidden; overflow-y: auto; }
+.mw-sizer { width: 1px; }
+.mw-stage.is-st .mw-side { height: 100%; }
+.st { position: absolute; left: 251px; top: 0; width: 1669px; height: 100%; background: #fff; color: #333; font-family: 'Helvetica Neue', Roboto, Arial, sans-serif; }
+.st a { color: inherit; }
+.st-crumb { height: 39px; padding: 9px 0 0 22px; font-size: 15px; color: #222; }
+.st-crumb a { color: #1a8dd1; }
+.st-crumb a:hover { text-decoration: underline; }
+.st-crumb i { font-style: normal; margin: 0 7px; color: #555; }
+.st-row { display: flex; align-items: stretch; height: calc(100% - 39px); }
+.st-sub { width: 411px; flex: none; background: #e3e3e3; }
+.st-si { display: flex; align-items: center; height: 65px; background: #fff; border-bottom: 1px solid #e3e3e3; padding-left: 18px; font-size: 15px; color: #222; }
+.st-si.on { background: #f4f4f4; color: #29a9e0; }
+.st-si svg { width: 30px; height: 26px; margin-right: 21px; color: #1b1f24; }
+.st-si.on svg { color: #29a9e0; }
+.st-main { flex: 1; min-width: 0; }
+.st-head { height: 95px; background: #0c1f34; color: #fff; font-size: 31px; font-weight: 300; letter-spacing: -.3px; padding-left: 35px; line-height: 96px; }
+.st-tiles { display: flex; flex-wrap: wrap; justify-content: center; max-width: 1008px; margin: 17px auto 0; }
+.st-tile { position: relative; display: block; width: 122px; height: 110px; margin: 0 11px 24px; background: #0eb5d8; color: #fff; border-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.st-tile svg { position: absolute; left: 0; right: 0; margin: auto; top: 15px; height: 39px; }
+.st-tile b { position: absolute; left: 0; right: 0; top: 68px; text-align: center; font-size: 15px; font-weight: 700; line-height: 15px; letter-spacing: -.2px; }
+.st-tile b.one { top: 76px; }
+.st-tabs { display: flex; margin: 0 15px; border: 2px solid #0c1f34; border-radius: 3px; height: 46px; }
+.st-tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; color: #555; border-left: 1px solid #ddd; }
+.st-tab:first-child { border-left: 0; }
+.st-tab svg { height: 15px; color: #333; }
+.st-tab.on { background: #0c1f34; color: #fff; font-weight: 700; }
+.st-tab.on svg { color: #fff; }
+a.st-tab:hover { background: #f1f4f7; }
+.st-body { padding: 22px 15px 40px; }
+.st-adv { display: flex; gap: 18px; }
+.st-adv img, .st-adv .ph { display: block; width: 106px; height: 106px; object-fit: cover; background: #ccd3dc; }
+.st-adv div { font-size: 20px; line-height: 29px; color: #333; padding-top: 1px; }
+.st-box { border: 1px solid #e3e3e3; border-radius: 4px; margin-top: 15px; }
+.st-box > div { display: flex; align-items: center; height: 55px; border-bottom: 1px solid #e3e3e3; padding-left: 21px; font-size: 14.5px; }
+.st-box > div:last-child { border-bottom: 0; }
+.st-box svg { width: 18px; height: 19px; color: #0c1f34; margin-right: 21px; flex: none; }
+.st-box .tbd { color: #999; font-style: italic; }
+.st-btns { display: flex; justify-content: center; gap: 12px; margin-top: 28px; }
+.st-btns > * { height: 40px; padding: 0 22px; border-radius: 3px; font-size: 15px; font-weight: 700; display: flex; align-items: center; }
+.st-btns .c { background: #0eb5d8; color: #fff; }
+.st-btns .g { background: #dcdcdc; color: #333; }
+.st-btns a.g:hover { background: #cfcfcf; }
+.st-h { font-size: 21px; font-weight: 500; margin: 42px 0 16px; color: #333; }
+.st-list { border: 1px solid #e3e3e3; border-radius: 4px; }
+.st-list div { height: 48px; line-height: 48px; padding-left: 15px; font-size: 15px; border-bottom: 1px solid #e3e3e3; }
+.st-list div:last-child { border-bottom: 0; }
