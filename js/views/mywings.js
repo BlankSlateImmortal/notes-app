@@ -1,0 +1,147 @@
+// myWings home, a School paper (#/v/mywings): a copy of UNF's myWings landing page at 1920×941, scaled to fit the window.
+// Text and pictures come from js/mywings.js (private file). Tiles that have a page here open it: Canvas, Degree Works,
+// the calendar tile (Schedule) and Student in the side menu (View Grades).
+import { esc, toast } from '../ui.js';
+import { loadMyWings, pullMyWings, keepMyWings } from '../mywings.js';
+
+const FONTS = 'https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Montserrat:ital,wght@0,500;0,600;0,700;1,700&display=swap';
+const CHEV = '<svg class="mw-chev" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="#fff" stroke-width="2"/></svg>';
+
+// side menu: [icon, label, text left, grey row, link]
+const SIDE_TOP = [['home', 'Home', 42, false, '#/v/mywings'], ['search', 'Search', 42, true], ['quick', 'Quicklinks', 42, false]];
+const SIDE_RES = [['employee', 'Employee', 46, false], ['student', 'Student', 46, true, '#/v/unf-grades']];
+const SIDE_CON = [['alerts', 'Alerts', true], ['career', 'Career Services', false], ['dining', 'Dining', true], ['emergency', 'Emergency Info', false],
+  ['directory', 'Employee Directory', true], ['events', 'Events', false], ['its', 'ITS Help', true], ['library', 'Library', false], ['map', 'Map', true],
+  ['news', 'News', false], ['osprey', 'Osprey 1Card', true], ['studentlife', 'Student Life', false]];
+const SIDE_CON_TOP = [318, 350, 382, 413, 445, 477, 510, 541, 574, 606, 638, 670];
+const QL = [['q_cal', 'Academic Calendar', 3, null], ['q_award', 'Academic Works<br>(Scholarships)', 2, null], ['q_fa', 'Financial Aid', 7, null],
+  ['q_meal', 'Meal Memberships', 3, null], ['q_canvas', 'Canvas', 3, '#/v/school']];
+
+export async function render(root) {
+  if (!document.querySelector('link[data-mw-fonts]')) {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = FONTS; l.dataset.mwFonts = '';
+    document.head.appendChild(l);
+  }
+  let d = await loadMyWings();
+
+  const im = (k, style, alt = '') => (d?.img?.[k] ? `<img class="mw-a" style="${style}" src="${d.img[k]}" alt="${esc(alt)}">` : `<i class="mw-a mw-ph" style="${style}"></i>`);
+  const tag = (href) => (href ? 'a' : 'div');
+  const sideRow = ([k, label, left, grey, href], top) =>
+    `<${tag(href)} class="mw-si${grey ? ' g' : ''}" style="top:${top}px"${href ? ` href="${href}"` : ''}>${im(`s_${k}`, 'left:12px;top:2px;width:30px;height:26px')}<span style="left:${left}px">${label}</span></${tag(href)}>`;
+
+  function html() {
+    const b = d?.bill || { rows: [], total: '', note: '' };
+    const c = d?.calendar || {};
+    const a = d?.advisor || {};
+    return `<div class="mw-stage" id="mw-stage">
+    <nav class="mw-side" aria-label="myWings menu">
+      ${im('logo', 'left:40px;top:8px;width:175px;height:62px', 'myWings')}
+      <div class="mw-rule" style="top:72px"></div>
+      ${SIDE_TOP.map((r, i) => sideRow(r, [84, 115, 148][i])).join('')}
+      <div class="mw-sh" style="top:189px">My Resources</div>
+      ${SIDE_RES.map((r, i) => sideRow(r, [222, 253][i])).join('')}
+      <div class="mw-sh" style="top:285px">My Content</div>
+      ${SIDE_CON.map(([k, l, g], i) => sideRow([k, l, 46, g], SIDE_CON_TOP[i])).join('')}
+      <div class="mw-rule" style="top:853px"></div>
+      ${d ? '' : `<div class="mw-need">Your details and pictures load from <b>mywings.json</b> in your private data repo (School → Edit → Sync &amp; files).<label>Or open the file here<input type="file" accept=".json,application/json" data-mw-file hidden></label></div>`}
+    </nav>
+
+    ${im('email', 'left:475px;top:17px;width:157px;height:156px', 'Email').replace('mw-a', 'mw-a mw-pic')}
+    ${im('car1', 'left:649px;top:15px;width:335px;height:160px', 'Prepare for authentication changes').replace('mw-a', 'mw-a mw-pic')}
+    ${im('car2', 'left:999px;top:15px;width:335px;height:160px', 'Commencement').replace('mw-a', 'mw-a mw-pic')}
+    ${im('office', 'left:1349px;top:15px;width:159px;height:160px', 'Office365, OneDrive, My Bill, Alerts').replace('mw-a', 'mw-a mw-pic')}
+    <div class="mw-t" style="left:1523px;top:15px;width:160px;height:160px">
+      ${im('clip', 'left:31px;top:4px;width:100px;height:108px')}
+      <div class="mw-a mw-lab" style="left:0;top:115px;width:158px;font-size:15px;line-height:21px">${d?.actions ?? 0} Actions<br>${d?.holds ?? 0} Holds</div>
+    </div>
+
+    <div class="mw-t" style="left:473px;top:190px;width:335px;height:510px">
+      <div class="mw-qlh">Quicklinks</div>
+      ${QL.map(([k, label, it, href], i) => `<${tag(href)} class="mw-ql" style="top:${35 + i * 51}px${i === 4 ? ';border-bottom:2px solid #7f96a1;height:52px' : ''}"${href ? ` href="${href}"` : ''}>${im(k, `left:10px;top:${it}px;width:44px;height:${i === 1 ? 50 : 42}px`)}<span style="top:${i === 1 ? 6 : 16}px">${label}</span>${CHEV}</${tag(href)}>`).join('')}
+      <div class="mw-qlf">Set Favorites &amp; See More</div>
+    </div>
+
+    <div class="mw-t" style="left:823px;top:190px;width:335px;height:160px">
+      ${im('lib_book', 'left:12px;top:7px;width:66px;height:56px')}
+      <div class="mw-a" style="left:84px;top:20px;font-size:17px;line-height:14px;color:#6fd0ef">my</div>
+      <div class="mw-a" style="left:82px;top:34px;font-size:21px">Library Account</div>
+      ${im('lib_req', 'left:18px;top:77px;width:78px;height:56px')}${im('lib_over', 'left:132px;top:77px;width:78px;height:56px')}${im('lib_due', 'left:244px;top:77px;width:78px;height:56px')}
+      <div class="mw-a mw-lab" style="left:0;top:137px;width:111px">Requests</div>
+      <div class="mw-a mw-lab" style="left:111px;top:137px;width:111px">Overdue</div>
+      <div class="mw-a mw-lab" style="left:222px;top:137px;width:111px">Due Soon</div>
+    </div>
+    <div class="mw-t" style="left:1173px;top:190px;width:160px;height:160px">${im('wtile', 'left:2px;top:3px;width:152px;height:152px', 'Academic Works')}</div>
+
+    <a class="mw-t mw-cal" href="#/v/unf-schedule" style="left:1348px;top:215px;width:335px;height:109px">
+      <div class="mw-a" style="left:15px;top:10px;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px">Calendar</div>
+      ${im('cal_ic', 'left:267px;top:4px;width:52px;height:42px')}
+      <div class="mw-a" style="left:15px;top:34px;font-size:12px;font-weight:700;font-style:italic">${esc(c.when || '')}</div>
+      <div class="mw-a" style="left:15px;top:55px;font-size:15px;font-weight:600;letter-spacing:.2px">${esc(c.title || '')}</div>
+      <div class="mw-a" style="left:15px;top:80px;font-size:11px;font-weight:600">${esc(c.at || '')}</div>
+    </a>
+
+    <div class="mw-t" style="left:823px;top:365px;width:160px;height:160px">
+      ${im('bill_ic', 'left:8px;top:8px;width:22px;height:28px')}
+      <div class="mw-a" style="left:37px;top:9px;font-size:19px;font-weight:500">My Bill</div>
+      <table class="mw-a mw-bill" style="left:9px;top:36px;width:142px">${b.rows.map(([l, v]) => `<tr><td>${esc(l)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
+      <div class="mw-a" style="left:0;top:104px;width:158px;height:1px;background:#c9d3de"></div>
+      <table class="mw-a mw-bill" style="left:9px;top:108px;width:142px"><tr><td>Total:</td><td>${esc(b.total)}</td></tr></table>
+      <div class="mw-a" style="left:0;top:134px;width:158px;text-align:center;font-size:12.5px;font-weight:500">${esc(b.note)}</div>
+    </div>
+
+    <div class="mw-t" style="left:823px;top:540px;width:160px;height:160px">
+      ${im('polls', 'left:24px;top:5px;width:130px;height:96px')}
+      <div class="mw-a mw-lab" style="left:0;top:126px;width:158px;font-size:15px">Quick Polls</div>
+    </div>
+
+    <div class="mw-t" style="left:998px;top:365px;width:335px;height:335px">
+      ${im('ms_logo', 'left:7px;top:10px;width:30px;height:28px')}
+      <div class="mw-a" style="left:42px;top:16px;font-size:15px;font-weight:500">Microsoft 365</div>
+      ${im('outlook', 'left:13px;top:44px;width:60px;height:60px')}${im('onedrive', 'left:11px;top:114px;width:66px;height:62px')}
+      ${(d?.mail || []).map(([f, s], i) => `<div class="mw-mail" style="top:${44 + i * 45}px"><b>&gt; ${esc(f)}</b><i>${esc(s)}</i></div>`).join('')}
+      <div class="mw-a" style="left:9px;top:193px;font-size:13.5px;font-weight:500">My Recent Documents</div>
+      ${(d?.docs || []).map((n, i) => `<div class="mw-doc" style="top:${217 + i * 37.5}px">${im(`doc${i + 1}`, 'left:4px;top:3px;width:26px;height:26px')}<span>${esc(n)}</span></div>`).join('')}
+    </div>
+
+    <div class="mw-t" style="left:1348px;top:365px;width:335px;height:160px">
+      <div class="mw-a" style="left:9px;top:31px;font-size:15px;font-weight:500">My Advisor</div>
+      ${im('nest_logo', 'left:112px;top:6px;width:110px;height:40px', 'myNest')}
+      <div class="mw-a" style="left:8px;top:52px;width:236px;height:98px;background:#1c3149"></div>
+      ${im('adv_photo', 'left:33px;top:54px;width:68px;height:68px;border-radius:50%')}
+      <div class="mw-a" style="left:52px;top:125px;font-size:11.5px;font-weight:500">${esc(a.ext || '')}</div>
+      <div class="mw-a" style="left:131px;top:56px;font-size:13px;font-weight:700">${esc(a.name || '')}</div>
+      <div class="mw-a" style="left:131px;top:76px;font-size:12.5px;font-weight:600">${esc(a.title || '')}</div>
+      ${im('adv_mail', 'left:127px;top:118px;width:32px;height:28px')}${im('adv_cal', 'left:167px;top:116px;width:32px;height:32px')}
+      <div class="mw-nest" style="left:247px;top:52px"></div>${im('nest_small', 'left:248px;top:55px;width:76px;height:48px')}
+      <a class="mw-nest" href="#/v/unf" style="left:247px;top:104px" aria-label="Degree Works">${im('dw_apple', 'left:1px;top:3px;width:76px;height:46px')}</a>
+    </div>
+
+    <div class="mw-t" style="left:1348px;top:540px;width:335px;height:160px">
+      ${im('sess_cal', 'left:31px;top:33px;width:80px;height:90px')}
+      <div class="mw-a" style="left:144px;top:63px;font-size:15px;font-weight:500;line-height:17px;white-space:pre-line">${esc(d?.sessions || '')}</div>
+    </div>
+  </div>`;
+  }
+
+  const draw = () => {
+    root.innerHTML = `<div class="mw" id="mw">${html()}</div>`;
+    const stage = root.querySelector('#mw-stage');
+    const fit = () => { const s = Math.min((window.innerWidth || 1920) / 1920, (window.innerHeight || 941) / 941); stage.style.transform = `scale(${s})`; };
+    fit();
+    root.querySelector('[data-mw-file]')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try { d = await keepMyWings(JSON.parse(await f.text())); draw(); } catch (err) { toast(err.message); }
+    });
+    return fit;
+  };
+  let fit = draw();
+  const onResize = () => fit();
+  window.addEventListener('resize', onResize);
+
+  // Newer copy from the private repo, when School sync is set up.
+  pullMyWings().then((r) => { if (r && JSON.stringify(r) !== JSON.stringify(d) && root.querySelector('#mw')) { d = r; fit = draw(); } }).catch(() => {});
+
+  return () => window.removeEventListener('resize', onResize);
+}

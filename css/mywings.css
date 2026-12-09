@@ -1,0 +1,48 @@
+/* myWings home (js/views/mywings.js): a 1920×941 copy of UNF's myWings landing page, scaled to the window. */
+body[data-theme="mywings"] { background: #06122a; overflow: hidden; }
+.mw { position: fixed; inset: 0; overflow: hidden; background: #06122a; font-family: 'Hind', 'Segoe UI', sans-serif; color: #fff; }
+.mw * { box-sizing: border-box; margin: 0; padding: 0; }
+.mw a { color: inherit; text-decoration: none; }
+.mw-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 941px; transform-origin: 0 0; overflow: hidden;
+  background:
+    radial-gradient(ellipse 520px 360px at 1880px 40px, #12c4ea 0%, rgba(14,178,219,.75) 35%, rgba(10,120,190,0) 100%),
+    radial-gradient(ellipse 900px 520px at 1700px 60px, rgba(8,110,190,.9) 0%, rgba(8,80,160,0) 100%),
+    radial-gradient(ellipse 420px 640px at 250px 940px, #0a6ccf 0%, rgba(8,98,190,.8) 25%, rgba(10,60,130,0) 100%),
+    radial-gradient(ellipse 700px 900px at 250px 420px, #1d4a7e 0%, rgba(28,68,116,.85) 35%, rgba(12,30,70,0) 100%),
+    radial-gradient(ellipse 900px 500px at 1200px 160px, rgba(16,70,130,.7) 0%, rgba(10,40,90,0) 100%),
+    linear-gradient(160deg, #0c2850 0%, #071a3a 45%, #030c1e 75%, #02050e 100%); }
+.mw-a { position: absolute; display: block; }
+.mw-ph { background: rgba(255,255,255,.08); border-radius: 3px; }
+
+.mw-side { position: absolute; left: 0; top: 0; width: 251px; height: 941px; background: #fff; border-right: 1px solid #72879a; color: #11213e; }
+.mw-rule { position: absolute; left: 0; width: 250px; height: 1px; background: #1e2a38; }
+.mw-si { position: absolute; left: 0; width: 250px; height: 31px; display: block; font-size: 14.5px; font-weight: 500; }
+.mw-si.g { background: #f3f1ef; }
+.mw-si span { position: absolute; top: 5px; }
+a.mw-si:hover span { text-decoration: underline; }
+.mw-si .mw-ph { background: #dde3ea; }
+.mw-sh { position: absolute; left: 0; width: 250px; height: 32px; background: #11213e; color: #fff; font-size: 16.5px; font-weight: 600; text-align: center; line-height: 35px; }
+.mw-need { position: absolute; left: 14px; top: 712px; width: 222px; font-size: 12.5px; line-height: 16px; color: #3a4a5e; }
+.mw-need label { display: block; margin-top: 6px; color: #0a5bb5; text-decoration: underline; cursor: pointer; }
+
+.mw-t { position: absolute; display: block; background: #0e233c; border: 1px solid #c9d3de; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.mw-pic { border-radius: 4px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+a.mw-t:hover, a.mw-ql:hover { filter: brightness(1.15); }
+
+.mw-qlh { position: absolute; left: 13px; top: 5px; font-size: 18px; font-weight: 700; }
+.mw-ql { position: absolute; left: 0; width: 333px; height: 51px; border-top: 2px solid #7f96a1; display: block; }
+.mw-ql span { position: absolute; left: 63px; font-size: 18px; font-weight: 500; line-height: 20px; }
+.mw-chev { position: absolute; right: 12px; top: 16px; width: 10px; height: 16px; }
+.mw-qlf { position: absolute; left: 0; bottom: 0; width: 333px; height: 35px; border-top: 2px solid #7f96a1; text-align: center; font-size: 17px; font-weight: 700; line-height: 38px; }
+
+.mw-lab { font-size: 14px; font-weight: 500; text-align: center; }
+.mw-cal { font-family: 'Montserrat', sans-serif; }
+.mw-bill { border-collapse: collapse; }
+.mw-bill td { font-size: 15px; font-weight: 600; line-height: 22px; }
+.mw-bill td + td { text-align: right; }
+.mw-mail { position: absolute; left: 80px; width: 245px; height: 44px; background: #1c3149; padding: 5px 0 0 11px; }
+.mw-mail b { display: block; font-size: 12px; font-weight: 600; line-height: 14px; }
+.mw-mail i { display: block; font-style: normal; font-size: 11.5px; font-weight: 500; line-height: 16px; margin-top: 3px; white-space: nowrap; }
+.mw-doc { position: absolute; left: 8px; width: 317px; height: 32px; background: #24384f; }
+.mw-doc span { position: absolute; left: 34px; top: 8px; font-size: 13.5px; font-weight: 500; }
+.mw-nest { position: absolute; display: block; width: 79px; height: 46px; background: #1c3149; }

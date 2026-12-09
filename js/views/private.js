@@ -45,7 +45,7 @@ function hubHtml(L, open, month, today) {
   <div class="pv-grid">
     <div class="pv-col">
       <section class="pv-card"><div class="pv-k ink">ONE DOORWAY, TWO WINGS</div>
-        <div class="pv-wings"><a href="#/v/school" class="pv-wing"><b>SCHOOL</b><span class="pv-k">REAL DATA · AS BUILT</span></a><a href="#/life/301" class="pv-wing"><b>LIFE</b><span class="pv-k">MONEY · PEOPLE · LOG</span></a></div>
+        <div class="pv-wings"><a href="#/v/mywings" class="pv-wing"><b>SCHOOL</b><span class="pv-k">REAL DATA · AS BUILT</span></a><a href="#/life/301" class="pv-wing"><b>LIFE</b><span class="pv-k">MONEY · PEOPLE · LOG</span></a></div>
         ${SCHOOL.map(([n, s, href]) => `<a class="pv-row link" href="${href}"><b>${n}</b><span>${s}</span></a>`).join('')}
         <div class="pv-k">NOTHING HERE SHOWS IN THE SKY OR ON ANY PUBLIC PAGE. THE REVIEW ONLY SAYS "A BIRTHDAY IN 3 DAYS", WITHOUT THE NAME.</div></section>
       <section class="pv-card grow"><div class="pv-row h"><span class="pv-h">LIFE · TRIMMED</span><span class="pv-k">${LIFE.length + 2} KEPT</span></div>

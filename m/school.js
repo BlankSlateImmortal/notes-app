@@ -1,5 +1,5 @@
-// School on the phone (user, 2026-12-07): the same lock as the laptop (the Lies code, js/cabinet/lies.js), then all five School
-// papers: Canvas, Grades, Schedule, Degree Evaluation and Edit. The pages themselves are the laptop's own views, unchanged (the
+// School on the phone (user, 2026-12-07): the same lock as the laptop (the Lies code, js/cabinet/lies.js), then all six School
+// papers: myWings, Canvas, Grades, Schedule, Degree Evaluation and Edit. The pages themselves are the laptop's own views, unchanged (the
 // School rule: nothing inside School changes); the phone only answers their addresses (#/v/<vault>[/<page>]) and gives them a
 // doorway. Tap any screen's title band 5 times for the code; leaving School for a phone tab locks it again.
 import { getVault } from '../js/store.js';
@@ -7,6 +7,7 @@ import * as lies from '../js/cabinet/lies.js';
 import { titleCard, esc } from './app.js';
 
 export const PAPERS = [
+  ['mywings', 'MYWINGS', 'THE MYWINGS HOME PAGE'],
   ['school', 'CANVAS', 'GRADES DASHBOARD'],
   ['unf-grades', 'GRADES', 'VIEW GRADES'],
   ['unf-schedule', 'SCHEDULE', 'THE WEEK + TERMS'],
@@ -52,7 +53,7 @@ export async function show(root, hash) {
   document.body.dataset.theme = vault.theme; // the pages' looks hang off body[data-theme] ('grades' | 'unf'), as on the laptop
   document.documentElement.dataset.theme = vault.theme;
   window.scrollTo(0, 0);
-  const view = vault.theme === 'grades' ? await import('../js/views/grades.js') : await import('../js/views/unf.js');
+  const view = vault.theme === 'grades' ? await import('../js/views/grades.js') : vault.theme === 'mywings' ? await import('../js/views/mywings.js') : await import('../js/views/unf.js');
   const ctx = { vault, noteId: m[2] ? decodeURIComponent(m[2]) : null, part: m[3] ? decodeURIComponent(m[3]) : null };
   return { cleanup: (await view.render(root, ctx)) || null };
 }

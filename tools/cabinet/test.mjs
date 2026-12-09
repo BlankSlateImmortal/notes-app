@@ -502,15 +502,30 @@ scenario('school: hidden; 5 taps on the sky caption, a code, the private space, 
   await evalJs(`document.querySelector('.pv-row.link[href="#/v/unf"]').click()`);
   check('Degree Works opens from the doorway, lock still open', await waitFor(`location.hash === '#/v/unf'`, 6000), await evalJs('location.hash'));
   await evalJs(`location.hash = '#/private'`);
-  check('back to the doorway', await waitFor(`!!document.querySelector('.pv-wing[href="#/v/school"]')`, 6000), await evalJs('location.hash'));
-  await evalJs(`document.querySelector('.pv-wing[href="#/v/school"]').click()`);
-  check('the School wing opens School\'s room', await waitFor(`location.hash === '#/v/school' && document.body.dataset.theme === 'grades'`, 6000), await evalJs('location.hash'));
+  check('back to the doorway', await waitFor(`!!document.querySelector('.pv-wing[href="#/v/mywings"]')`, 6000), await evalJs('location.hash'));
+  await evalJs(`document.querySelector('.pv-wing[href="#/v/mywings"]').click()`);
+  check('the School wing opens the myWings home page', await waitFor(`location.hash === '#/v/mywings' && document.body.dataset.theme === 'mywings'`, 6000), await evalJs('location.hash'));
   await evalJs(`location.hash = '#/'`);
   await settle(); await wait(600);
   check('back on the sky, School is hidden again', await evalJs(`![...document.querySelectorAll('.sk-star')].some((b) => b.dataset.id === 'school')`));
   await evalJs(`location.hash = '#/v/school'`); await wait(900);
   check('…and its address needs the code again', await evalJs(`location.hash === '#/'`), await evalJs('location.hash'));
   noErrors('school');
+});
+
+scenario('school: myWings home page, details from the private file, tiles open the School pages', async () => {
+  await fresh('#/v/mywings', { lies: true });
+  check('myWings opens inside School (theme mywings)', await waitFor(`document.body.dataset.theme === 'mywings' && !!document.querySelector('#mw-stage')`, 6000), await evalJs('location.hash'));
+  check('with no file yet it says where the details come from, pictures are blank boxes', await evalJs(`!!document.querySelector('.mw-need') && !document.querySelector('#mw-stage img') && document.querySelectorAll('.mw-ph').length > 30`));
+  await evalJs(`(async()=>{ const m = await import('/js/mywings.js'); await m.keepMyWings({ updatedAt: '2026-12-09T00:00:00Z', bill: { rows: [['Tuition:', '$1.00']], total: '$1.00', note: 'not including aid' }, advisor: { name: 'Test Advisor', title: 'Academic Advisor', ext: '0000' }, mail: [['Someone', 'Hello']], docs: ['a.docx'], calendar: { when: 'in a day', title: 'Test event', at: 'Tomorrow' }, img: { logo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', bad: 'https://example.com/x.png' } }); })()`);
+  await send('Page.reload'); await wait(1200);
+  check('the details show, the note is gone', await waitFor(`!!document.querySelector('#mw-stage') && document.querySelector('#mw-stage').textContent.includes('Test Advisor') && document.querySelector('#mw-stage').textContent.includes('$1.00') && !document.querySelector('.mw-need')`, 6000));
+  check('only data: pictures are kept', await evalJs(`document.querySelectorAll('#mw-stage img').length === 1 && document.querySelector('#mw-stage img').src.startsWith('data:')`));
+  check('the page is scaled to the window', await evalJs(`/scale\\(/.test(document.querySelector('#mw-stage').style.transform)`));
+  check('tiles link to the School pages', await evalJs(`['#/v/school', '#/v/unf', '#/v/unf-schedule', '#/v/unf-grades'].every((h) => document.querySelector('#mw-stage a[href="' + h + '"]'))`));
+  await evalJs(`document.querySelector('#mw-stage a[href="#/v/unf"]').click()`);
+  check('Degree Works opens from the advisor tile, lock still open', await waitFor(`location.hash === '#/v/unf' && document.body.dataset.theme === 'unf'`, 6000), await evalJs('location.hash'));
+  noErrors('mywings');
 });
 
 scenario('checklist: tasks away from the computer; add, tick, reword, delete, kept after a reload', async () => {
@@ -813,7 +828,7 @@ scenario('review: opens on a new day; heads-up, lock in, goal-bar line, reopen, 
   noErrors('review');
 });
 
-scenario('phone: School behind the Lies code, all five papers, locks again on leaving', async () => {
+scenario('phone: School behind the Lies code, all six papers, locks again on leaving', async () => {
   await fresh();
   await open(`${BASE}m/index.html#today`, { width: 390, height: 844 });
   errors = [];
@@ -824,7 +839,7 @@ scenario('phone: School behind the Lies code, all five papers, locks again on le
   await evalJs(`(() => { const t = document.querySelector('.ptc'); for (let i = 0; i < 5; i++) t.click(); })()`);
   check('5 taps on the title band open the code prompt', await waitFor(`!!document.querySelector('.lies-prompt .lies-in')`, 3000));
   await evalJs(`(() => { const i = document.querySelector('.lies-in'); i.value = 'made-up-test-code'; i.form.requestSubmit(); })()`);
-  check('the code opens the School doorway with all five papers, no tab bar', await waitFor(`location.hash === '#school' && [...document.querySelectorAll('.psc-row b')].map((b) => b.textContent).join('|') === 'CANVAS|GRADES|SCHEDULE|DEGREE EVALUATION|EDIT' && getComputedStyle(document.querySelector('.p-tabs')).display === 'none'`, 6000), await evalJs('location.hash'));
+  check('the code opens the School doorway with all six papers, no tab bar', await waitFor(`location.hash === '#school' && [...document.querySelectorAll('.psc-row b')].map((b) => b.textContent).join('|') === 'MYWINGS|CANVAS|GRADES|SCHEDULE|DEGREE EVALUATION|EDIT' && getComputedStyle(document.querySelector('.p-tabs')).display === 'none'`, 6000), await evalJs('location.hash'));
   const pages = [['school', 'grades', '.gr'], ['unf-grades', 'unf', '.unf'], ['unf-schedule', 'unf', '.unf'], ['unf', 'unf', '.unf'], ['unf-edit', 'unf', '.unf .ue']];
   for (const [id, theme, sel] of pages) {
     await evalJs(`location.hash = '#school'`); await waitFor(`!!document.querySelector('.psc-row')`, 3000);

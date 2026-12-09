@@ -19,6 +19,7 @@ const views = {
   music: () => import('./views/music-room.js'),
   grades: () => import('./views/grades.js'),
   unf: () => import('./views/unf.js'),
+  mywings: () => import('./views/mywings.js'), // School: the myWings home copy
   life: () => import('./views/life.js'),
   private: () => import('./views/private.js'), // plan S9: the private space behind the one lock
 };
