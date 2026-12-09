@@ -19,6 +19,10 @@ const LIFE = [
   ['MONEY', 'OVERVIEW · MOVE-OUT + PARENTS FUNDS', '#/life/301'], ['SPENDING', 'BUDGETS + TRANSACTIONS', '#/life/304'], ['HOUSING', 'PLACES YOU ARE LOOKING AT', '#/life/306'],
   ['FOOD', 'DORMANT · THERE WHEN YOU USE IT', '#/life/101'], ['WORKOUT', 'DORMANT · THERE WHEN YOU USE IT', '#/life/201'],
 ];
+const SCHOOL = [
+  ['CANVAS', 'COURSES + MONTHLY GRADES', '#/v/school'], ['GRADES', 'UNF VIEW GRADES', '#/v/unf-grades'], ['SCHEDULE', 'WEEK VIEW BY TERM', '#/v/unf-schedule'],
+  ['DEGREE WORKS', 'DEGREE EVALUATION', '#/v/unf'], ['EDIT', 'ENTER + SYNC SCHOOL DATA', '#/v/unf-edit'],
+];
 const WHY = { side: 'A SIDE QUEST', tired: 'TIRED', else: 'SOMETHING ELSE' };
 const fmtMD = (b) => { if (!b) return '—'; const [m, d] = b.slice(-5).split('-').map(Number); return `${Pp.MONTHS[m - 1].slice(0, 3).toUpperCase()} ${d}`; };
 const dayLabel = (d) => { const x = new Date(`${d}T12:00:00`); return x.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase(); };
@@ -42,6 +46,7 @@ function hubHtml(L, open, month, today) {
     <div class="pv-col">
       <section class="pv-card"><div class="pv-k ink">ONE DOORWAY, TWO WINGS</div>
         <div class="pv-wings"><a href="#/v/school" class="pv-wing"><b>SCHOOL</b><span class="pv-k">REAL DATA · AS BUILT</span></a><a href="#/life/301" class="pv-wing"><b>LIFE</b><span class="pv-k">MONEY · PEOPLE · LOG</span></a></div>
+        ${SCHOOL.map(([n, s, href]) => `<a class="pv-row link" href="${href}"><b>${n}</b><span>${s}</span></a>`).join('')}
         <div class="pv-k">NOTHING HERE SHOWS IN THE SKY OR ON ANY PUBLIC PAGE. THE REVIEW ONLY SAYS "A BIRTHDAY IN 3 DAYS", WITHOUT THE NAME.</div></section>
       <section class="pv-card grow"><div class="pv-row h"><span class="pv-h">LIFE · TRIMMED</span><span class="pv-k">${LIFE.length + 2} KEPT</span></div>
         ${LIFE.map(([n, s, href]) => `<a class="pv-row link" href="${href}"><b>${n}</b><span>${s}</span></a>`).join('')}

@@ -498,6 +498,11 @@ scenario('school: hidden; 5 taps on the sky caption, a code, the private space, 
   check('it lands in the private space', await waitFor(`location.hash === '#/private' && !!document.querySelector('.pv-tc')`, 6000), await evalJs('location.hash'));
   const stored = await evalJs(`(async()=>{ const s = await import('/js/store.js'); return JSON.stringify(await s.getSetting('lies-lock', null)); })()`);
   check('only a salted hash is kept, never the code', !stored.includes('made-up-test-code') && /"salt"/.test(stored));
+  check('the doorway links every School page', await evalJs(`['#/v/school','#/v/unf-grades','#/v/unf-schedule','#/v/unf','#/v/unf-edit'].every((h) => document.querySelector('.pv-row.link[href="' + h + '"]'))`));
+  await evalJs(`document.querySelector('.pv-row.link[href="#/v/unf"]').click()`);
+  check('Degree Works opens from the doorway, lock still open', await waitFor(`location.hash === '#/v/unf'`, 6000), await evalJs('location.hash'));
+  await evalJs(`location.hash = '#/private'`);
+  check('back to the doorway', await waitFor(`!!document.querySelector('.pv-wing[href="#/v/school"]')`, 6000), await evalJs('location.hash'));
   await evalJs(`document.querySelector('.pv-wing[href="#/v/school"]').click()`);
   check('the School wing opens School\'s room', await waitFor(`location.hash === '#/v/school' && document.body.dataset.theme === 'grades'`, 6000), await evalJs('location.hash'));
   await evalJs(`location.hash = '#/'`);
