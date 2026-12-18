@@ -23,7 +23,7 @@ const I = {
 };
 
 // UNF's own notice text, as in the reference; the private file can replace it (account.notice)
-const NOTICE = 'The payment deadline for Summer B  is 5 pm on July 03, 2023 if the balance amount is positive.';
+const NOTICE = 'The payment deadline for Spring 2027 is 5 pm on January 13, 2027 if the balance amount is positive.';
 const END = 60; // room under the content for the app's bottom bar
 
 // first letter of the first and last names: "Ozzie Osprey" → "OO"
