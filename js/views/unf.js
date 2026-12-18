@@ -18,6 +18,8 @@ import { renderSchedule } from './unf-schedule.js';
 const TABS = [['grades', 'View Grades'], ['schedule', 'Schedule'], ['', 'Degree Evaluation']];
 const SOON = { schedule: ['Schedule', '3.3'] };
 
+let lastOpenSync = 0; // syncing on open runs at most once a minute (moving between School tabs re-opens the view)
+
 export async function render(root, { vault, noteId }) {
   const base = '#/v/unf'; // the edit pages and their links always live under the Degree Evaluation paper
   const key = noteId || (vault.page === 'edit' ? 'edit' : '');
@@ -62,7 +64,7 @@ export async function render(root, { vault, noteId }) {
   }
   const pushSoon = debounce(runSync, 3000);
   window.addEventListener('online', runSync);
-  if (syncOn) runSync();
+  if (syncOn && Date.now() - lastOpenSync > 60000) { lastOpenSync = Date.now(); runSync(); }
 
   if (page === 'edit') {
     // #/v/unf/edit (terms) · edit:degree · edit:req:<id> · edit:schedule (2.3) · edit:months (2.4) · edit:<termId>

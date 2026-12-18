@@ -48,6 +48,12 @@ const ST_TABS = [['graduation-cap', 'Advising', '#/v/mywings/student', 'advising
 const ST_OFFICES = ['First-Year Advising Office', 'Brooks College of Health Advising', 'Coggin College of Business Advising', 'Coggin College of Business Graduate Program Advising',
   'College of Arts and Sciences Advising', 'College of Computing, Engineering and Construction Advising', 'College of Education and Human Services Advising', 'Hicks Honors College Advising'];
 
+// The private file is pulled from GitHub at most every few minutes, not on every tab click (each pull that differed redrew the
+// page a second time). The Student page keeps its scroll when you move between its tabs.
+const PULL_EVERY = 5 * 60 * 1000;
+let lastPull = 0;
+let studentScroll = null; // scrollTop of the Student page when it was left for another Student tab
+
 export async function render(root, { noteId, part } = {}) {
   const student = noteId === 'student';
   const bill = noteId === 'bill'; // the My Bill tile's pages, drawn by js/views/mywings-bill.js
@@ -253,7 +259,9 @@ export async function render(root, { noteId, part } = {}) {
     // the top bar and the menu stay put while the page scrolls under them (the real site scrolls only its content)
     const mw = root.querySelector('#mw');
     const pinned = [root.querySelector('.mw-head'), root.querySelector('.mw-side')];
-    mw.addEventListener('scroll', () => { const y = `translateY(${mw.scrollTop / scale}px)`; pinned.forEach((x) => { if (x) x.style.transform = y; }); }, { passive: true });
+    const pin = () => { const y = `translateY(${mw.scrollTop / scale}px)`; pinned.forEach((x) => { if (x) x.style.transform = y; }); };
+    mw.addEventListener('scroll', pin, { passive: true });
+    if (student && studentScroll != null) { mw.scrollTop = studentScroll; pin(); }
     // the two banner carousels: the arrows step through the pictures the private file has for them
     root.querySelectorAll('.mw-car').forEach((car) => {
       const keys = JSON.parse(car.dataset.car || '[]');
@@ -279,8 +287,16 @@ export async function render(root, { noteId, part } = {}) {
   const onResize = () => fit();
   window.addEventListener('resize', onResize);
 
-  // Newer copy from the private repo, when School sync is set up.
-  pullMyWings().then((r) => { if (r && JSON.stringify(r) !== JSON.stringify(d) && root.querySelector('#mw')) { d = r; fit = draw(); } }).catch(() => {});
+  // Newer copy from the private repo, when School sync is set up (redraw only if it really is newer).
+  if (Date.now() - lastPull > PULL_EVERY) {
+    lastPull = Date.now();
+    pullMyWings().then((r) => { if (r && r.updatedAt !== d?.updatedAt && root.querySelector('#mw')) { d = r; fit = draw(); } }).catch(() => { lastPull = 0; });
+  }
 
-  return () => { window.removeEventListener('resize', onResize); ro?.disconnect(); };
+  return () => {
+    window.removeEventListener('resize', onResize); ro?.disconnect();
+    // leaving for another Student tab keeps the scroll; anywhere else starts at the top next time
+    const goingTo = location.hash;
+    studentScroll = student && /^#\/v\/mywings\/student(\/|$)/.test(goingTo) ? root.querySelector('#mw')?.scrollTop ?? null : null;
+  };
 }

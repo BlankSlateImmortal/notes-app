@@ -36,6 +36,11 @@ async function inLies(parts) {
   return !!v && isHidden(cabinetIdOf(v));
 }
 let inRoom = null; // { id, theme } of the vault room on screen, if any
+// Moving inside one of these views (a tab, a sub-page) keeps the old page on screen until the new one replaces it in one go,
+// so there is no blank frame and no jump (the stutter between myWings' Student tabs). Only views whose render() fills the whole
+// root with one innerHTML, after its awaits, and puts no listeners on root itself.
+const KEEP_ROOT = new Set(['mywings', 'unf']);
+let lastView = null;
 let routing = Promise.resolve();
 
 async function route() {
@@ -96,8 +101,6 @@ async function route() {
   if (toDrawer) { try { sessionStorage.removeItem(ZOOMED_KEY); } catch { /* ignore */ } }
   if (cleanup) { await cleanup(); cleanup = null; }
   const root = document.getElementById('app');
-  root.innerHTML = '';
-  window.scrollTo(0, 0);
 
   let theme = 'drawer';
   let ctx = {};
@@ -120,12 +123,16 @@ async function route() {
     if (theme === 'drawer') { location.hash = '#/v/writing'; return; }
     theme = 'writing';
   }
+  const view = ctx.vault && ['tv', 'movies'].includes(ctx.vault.id) ? 'watch' : theme;
+  const keep = view === lastView && KEEP_ROOT.has(view);
+  lastView = view;
+  if (!keep) { root.innerHTML = ''; window.scrollTo(0, 0); }
   document.body.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = THEME_COLOR[theme] || '#ffffff';
   document.title = ctx.vault ? `${ctx.vault.name} · ${APP_NAME}` : ctx.star ? `${ctx.star} · ${APP_NAME}` : ctx.moon || ctx.cabinet ? `Cabinet · ${APP_NAME}` : theme === 'life' ? `Life · ${APP_NAME}` : theme === 'private' ? `Private · ${APP_NAME}` : APP_NAME;
   // TV shows and Movies keep the Writing look but open as watch lists (plan 1.1–1.4).
   try { (await import('./shell.js')).setShell(theme, ctx); } catch (e) { console.error('shell', e); } // plan S12: the header card above a room
-  const mod = await views[ctx.vault && ['tv', 'movies'].includes(ctx.vault.id) ? 'watch' : theme]();
+  const mod = await views[view]();
   cleanup = (await mod.render(root, ctx)) || null;
   // The cabinet's zoom into a vault (plan 4.1) waits for this before it fades away to show the room.
   window.dispatchEvent(new CustomEvent('vaults:routed', { detail: { theme } }));
