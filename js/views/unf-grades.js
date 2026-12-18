@@ -1,4 +1,4 @@
-// UNF "View Grades" look-alike (School plan 3.1). Format: docs/plans/school-views-spec.md section 1. Read-only: the data is typed in under Edit.
+// UNF "View Grades" look-alike (School plan 3.1). Opens with nothing picked: term + level first (like the Academic Transcript). Format: docs/plans/school-views-spec.md section 1. Read-only: the data is typed in under Edit.
 import { allCourses, subjectCell, termsNewestFirst, termStartOf } from '../unf.js';
 import { courseNumbers, cumulative, termSummary, normGrade, supersededIds, policyOf } from '../unf-gpa.js';
 import { esc, $, $$ } from '../ui.js';
@@ -32,7 +32,11 @@ export function renderGrades(el, { data }) {
   const listedTerms = new Set(data.terms.filter(shownTerm).map((t) => t.id));
   const rows = allCourses(data).filter((c) => listedTerms.has(c.termId)).map((c) => ({ c, n: numbers(c), term: c.term }));
   const terms = termsNewestFirst(data.terms.filter(shownTerm)).map((t) => t.name);
-  let termFilter = terms[0] || ''; // 2026-12 refs: the page opens on the newest term (All Terms is still in the list)
+  // Like the Academic Transcript, the page opens with nothing picked: choose a term (or All Terms) and the level, then the GPA
+  // Summary, Primary Curriculum and Course Work show. '' = All Terms once picked.
+  let termFilter = '';
+  let termPicked = false;
+  let levelPicked = false;
   let query = '';
   let sortKey = null;
   let sortDir = 1;
@@ -98,9 +102,10 @@ export function renderGrades(el, { data }) {
     <div class="ug-page">
       <h1 class="ug-title">Student Grades - ${esc(shownName)}${header.studentId ? ` (${esc(header.studentId)})` : ''}</h1>
       <div class="ug-filters">
-        <label class="ug-dd"><select id="ug-term" aria-label="Term filter"><option value="">All Terms</option>${terms.map((t) => `<option${t === termFilter ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-        <select class="ug-level" aria-label="Level"><option>Undergraduate</option></select>
+        <label class="ug-dd"><select id="ug-term" aria-label="Term"><option value="" disabled selected>Select a Term</option><option value="*">All Terms</option>${terms.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>
+        <select class="ug-level" id="ug-level" aria-label="Level"><option value="" disabled selected>Select</option><option>Undergraduate</option></select>
       </div>
+      <div id="ug-out" hidden>
       <div class="ug-cards"><section class="ug-gpa" aria-label="GPA Summary">
         <div class="ug-gpa-h"><b>GPA Summary</b><a>View Details</a></div>
         <div class="ug-gpa-row" id="ug-gpa-row">${gpaRow()}</div>
@@ -118,12 +123,15 @@ export function renderGrades(el, { data }) {
         <thead id="ug-head">${headHTML()}</thead>
         <tbody id="ug-body">${bodyHTML()}</tbody>
       </table></div>
+      </div>
     </div>
   </div>`;
 
   const body = $('#ug-body', el);
   const redraw = () => { $('#ug-head', el).innerHTML = headHTML(); body.innerHTML = bodyHTML(); };
-  $('#ug-term', el).addEventListener('change', (e) => { termFilter = e.target.value; $('#ug-gpa-row', el).innerHTML = gpaRow(); redraw(); });
+  const show = () => { $('#ug-out', el).hidden = !(termPicked && levelPicked); $('#ug-gpa-row', el).innerHTML = gpaRow(); redraw(); };
+  $('#ug-term', el).addEventListener('change', (e) => { termPicked = true; termFilter = e.target.value === '*' ? '' : e.target.value; show(); });
+  $('#ug-level', el).addEventListener('change', (e) => { levelPicked = !!e.target.value; show(); });
   $('#ug-q', el).addEventListener('input', (e) => { query = e.target.value; redraw(); });
   const sort = (th) => {
     const k = th.dataset.sort;

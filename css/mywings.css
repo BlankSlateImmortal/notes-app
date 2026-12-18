@@ -589,3 +589,8 @@ a.st-tile:hover { background: #1a3a62; }
 .mwc-t td.no { color: #e66135; }
 .mwx-stage > main.mwc-main { flex: none; } .mwc-logo { width: 70px; height: 72px; margin: 6px 0 8px; }
 .mb-nb .nw { white-space: nowrap; }
+
+/* the top bar and the menu: a layer stuck to the top of the scroller, so they never move while the page scrolls */
+.mw-fix { position: sticky; top: 0; height: 0; z-index: 5; }
+.mw-fixbox { position: absolute; left: 0; top: 0; width: 1920px; transform-origin: 0 0; pointer-events: none; }
+.mw-fixbox > * { pointer-events: auto; }

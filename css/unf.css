@@ -6,10 +6,6 @@ body[data-theme="unf"] {
   background: var(--bg); color: var(--ink); font-family: 'Geist', system-ui, sans-serif;
 }
 .unf [hidden] { display: none !important; }
-.unf-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--navy); color: #fff; min-height: 44px; padding: 0 14px; }
-.unf-bar a { color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }
-.unf-bar b { font-size: 18px; letter-spacing: .04em; }
-.unf-saved { font: 12px 'Geist Mono', monospace; opacity: .75; }
 .unf-tabs { display: flex; gap: 4px; padding: 10px 14px 0; border-bottom: 2px solid var(--rule); background: #fff; overflow-x: auto; scrollbar-width: none; }
 .unf-tabs a { flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; border-bottom: 3px solid transparent; margin-bottom: -2px; }
 .unf-tabs a.is-on { color: #026bc8; border-bottom-color: #026bc8; }
@@ -186,7 +182,7 @@ body[data-theme="unf"] {
 .ud-disclaimer p { font-size: 13px; color: #444; max-width: 780px; }
 .ud-empty { color: #5f6368; }
 @media (max-width: 700px) { .ud h1 { font-size: 26px; } .ud-prog { border: 0; padding: 0; margin-top: 0; } .ud-rings { flex-wrap: wrap; } .unf-body--paper { padding: 14px 12px 60px; } .ud-class dl { grid-template-columns: 110px 1fr; } .ud-meta { grid-template-columns: 1fr; gap: 8px; } }
-@media print { .unf-bar, .unf-tabs, .ud-tools { display: none; } .ud-card, .ud-panel { box-shadow: none; } }
+@media print { .unf-tabs, .ud-tools { display: none; } .ud-card, .ud-panel { box-shadow: none; } }
 
 /* ---- Schedule look-alike (js/views/unf-schedule.js) ---- */
 .unf-body--plain { max-width: none; padding: 14px 14px 60px; background: #fff; min-height: 70vh; }

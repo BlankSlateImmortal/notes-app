@@ -370,9 +370,13 @@ scenario('unf view grades: the table, the GPA box, search and sort', async () =>
     mk('Fall 2099','planned',[['ZZZ','9000','Planned later',3,'']]);
     await u.saveUnf(d); })()`);
   await open(`${BASE}#/v/unf/grades`); await waitFor(`!!document.querySelector('.ug-table')`, 5000);
-  check('opens on the newest term: its rows only, no Term column', await evalJs(`document.querySelector('#ug-term').value === 'Spring 2021' && [...document.querySelectorAll('#ug-body .ugc-subject')].map(t=>t.textContent).join('|') === 'DDD 2000, 0|EEE 2000, 0' && [...document.querySelectorAll('.ug-table thead th')].map(t=>t.textContent.trim()).join('|') === 'Subject|Course Title|Campus|Midterm Grade|Final Grade|Attempted Hours|Earned Hours|GPA Hours|Quality Points|CRN'`));
+  check('opens with nothing picked: no grades until a term and a level are chosen', await evalJs(`document.querySelector('#ug-out').hidden && document.querySelector('#ug-term').value === '' && document.querySelector('#ug-level').value === ''`));
+  await evalJs(`(()=>{ const s=document.querySelector('#ug-term'); s.value='Spring 2021'; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+  check('a term alone is not enough', await evalJs(`document.querySelector('#ug-out').hidden`));
+  await evalJs(`(()=>{ const s=document.querySelector('#ug-level'); s.value='Undergraduate'; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+  check('picking a term shows that term: its rows only, no Term column', await evalJs(`document.querySelector('#ug-term').value === 'Spring 2021' && [...document.querySelectorAll('#ug-body .ugc-subject')].map(t=>t.textContent).join('|') === 'DDD 2000, 0|EEE 2000, 0' && [...document.querySelectorAll('.ug-table thead th')].map(t=>t.textContent.trim()).join('|') === 'Subject|Course Title|Campus|Midterm Grade|Final Grade|Attempted Hours|Earned Hours|GPA Hours|Quality Points|CRN'`));
   check('the Primary Curriculum box sits beside the GPA Summary', await evalJs(`document.querySelectorAll('.ug-cur dt').length === 4`));
-  await evalJs(`(()=>{ const s=document.querySelector('#ug-term'); s.value=''; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+  await evalJs(`(()=>{ const s=document.querySelector('#ug-term'); s.value='*'; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
   check('All Terms: columns are in the UNF order, Term last', await evalJs(`[...document.querySelectorAll('.ug-table thead th')].map(t=>t.textContent.trim()).join('|') === 'Subject|Course Title|Campus|Midterm Grade|Final Grade|Attempted Hours|Earned Hours|GPA Hours|Quality Points|CRN|Term'`));
   check('a planned term that has not begun is not listed (rows or term filter)', await evalJs(`!document.querySelector('#ug-body').textContent.includes('ZZZ') && ![...document.querySelectorAll('#ug-term option')].some(o=>o.textContent==='Fall 2099')`));
   check('newest term first, entry order inside a term', await evalJs(`[...document.querySelectorAll('#ug-body .ugc-subject')].map(t=>t.textContent).join('|') === 'DDD 2000, 0|EEE 2000, 0|AAA 1000, 0|BBB 1000, 0|CCC 1000, 0'`));
@@ -524,15 +528,15 @@ scenario('school: hidden; 5 taps on the sky caption, a code, the private space, 
 scenario('school: myWings home page, details from the private file, tiles open the School pages', async () => {
   await fresh('#/v/mywings', { lies: true });
   check('myWings opens inside School (theme mywings)', await waitFor(`document.body.dataset.theme === 'mywings' && !!document.querySelector('#mw-stage')`, 6000), await evalJs('location.hash'));
-  check('with no file yet it says where the details come from, pictures are blank boxes', await evalJs(`!!document.querySelector('.mw-need') && !document.querySelector('#mw-stage img') && document.querySelectorAll('.mw-ph').length > 10 && document.querySelectorAll('#mw-stage .mw-svg svg, #mw-stage .mw-sic svg').length > 30`));
+  check('with no file yet it says where the details come from, pictures are blank boxes', await evalJs(`!!document.querySelector('.mw-need') && !document.querySelector('#mw img') && document.querySelectorAll('.mw-ph').length > 10 && document.querySelectorAll('#mw .mw-svg svg, #mw .mw-sic svg').length > 30`));
   await evalJs(`(async()=>{ const m = await import('/js/mywings.js'); await m.keepMyWings({ updatedAt: '2026-12-09T00:00:00Z', bill: { rows: [['Tuition:', '$1.00']], total: '$1.00', note: 'not including aid' }, advisor: { name: 'Test Advisor', title: 'Academic Advisor', ext: '0000' }, account: { name: 'Test Student' }, mail: [['Someone', 'Hello']], docs: ['a.docx'], calendar: { when: 'in a day', title: 'Test event', at: 'Tomorrow' }, img: { logo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', bad: 'https://example.com/x.png' } }); })()`);
   await send('Page.reload'); await wait(1200);
   check('the details show, the note is gone', await waitFor(`!!document.querySelector('#mw-stage') && document.querySelector('#mw-stage').textContent.includes('Test Advisor') && document.querySelector('#mw-stage').textContent.includes('$1.00') && !document.querySelector('.mw-need')`, 6000));
-  check('only data: pictures are kept', await evalJs(`document.querySelectorAll('#mw-stage img').length === 1 && document.querySelector('#mw-stage img').src.startsWith('data:')`));
+  check('only data: pictures are kept', await evalJs(`document.querySelectorAll('#mw img').length === 1 && document.querySelector('#mw img').src.startsWith('data:')`));
   check('the page is scaled to the window', await evalJs(`/scale\\(/.test(document.querySelector('#mw-stage').style.transform)`));
-  check('tiles link to the School pages', await evalJs(`['#/v/school', '#/v/unf', '#/v/unf-schedule', '#/v/mywings/student'].every((h) => document.querySelector('#mw-stage a[href="' + h + '"]'))`));
-  await evalJs(`document.querySelector('#mw-stage a[href="#/v/mywings/student"]').click()`);
-  check('Student in the side menu opens Student Resources, same side menu, no second header', await waitFor(`location.hash === '#/v/mywings/student' && !!document.querySelector('.st .st-head') && !!document.querySelector('#mw-stage .mw-side') && document.querySelectorAll('.st-tile').length === 10 && document.querySelectorAll('.st-tab').length === 4`, 6000), await evalJs('location.hash'));
+  check('tiles link to the School pages', await evalJs(`['#/v/school', '#/v/unf', '#/v/unf-schedule', '#/v/mywings/student'].every((h) => document.querySelector('#mw a[href="' + h + '"]'))`));
+  await evalJs(`document.querySelector('#mw a[href="#/v/mywings/student"]').click()`);
+  check('Student in the side menu opens Student Resources, same side menu, no second header', await waitFor(`location.hash === '#/v/mywings/student' && !!document.querySelector('.st .st-head') && !!document.querySelector('#mw .mw-side') && document.querySelectorAll('.st-tile').length === 10 && document.querySelectorAll('.st-tab').length === 4`, 6000), await evalJs('location.hash'));
   check('the Advising tab lists the eight offices and FloridaShines', await evalJs(`document.querySelectorAll('.st-list > div').length === 8 && document.querySelector('.st-body').textContent.includes('FloridaShines')`));
   check('the page fills the width and scrolls instead of shrinking', await evalJs(`(() => { const mw = document.querySelector('#mw'), r = document.querySelector('#mw-stage').getBoundingClientRect(); return Math.abs(r.width - mw.clientWidth) < 2 && mw.scrollHeight >= r.height - 1; })()`));
   check('My Grades and My Degree Evaluation open the School pages', await evalJs(`['#/v/unf-grades', '#/v/unf'].every((h) => document.querySelector('.st a[href="' + h + '"]'))`));
@@ -875,8 +879,9 @@ scenario('phone: School behind the Lies code, all six papers, locks again on lea
   }
   await evalJs(`location.hash = '#/v/unf/edit:schedule'`);
   check('the Edit page\'s own links work (edit:schedule)', await waitFor(`location.hash === '#/v/unf/edit:schedule' && !!document.querySelector('.unf .ue')`, 4000));
-  await evalJs(`document.querySelector('.unf-bar a[href="#/"]').click()`);
-  check('the page\'s back link returns to the doorway', await waitFor(`!!document.querySelector('.psc-row') && !document.body.dataset.theme`, 4000));
+  check('no School bar (← Drawer · School · Synced) on the page', await evalJs(`!document.querySelector('.unf-bar') && !document.querySelector('.unf a[href="#/"]')`));
+  await evalJs(`location.hash = '#/'`);
+  check('going back returns to the doorway', await waitFor(`!!document.querySelector('.psc-row') && !document.body.dataset.theme`, 4000));
   await evalJs(`document.querySelector('.psc-leave').click()`);
   check('LEAVE QUIETLY goes to Today and locks School again', await waitFor(`location.hash === '#today' && sessionStorage.getItem('vaults-lies-open') !== '1' && getComputedStyle(document.querySelector('.p-tabs')).display !== 'none'`, 4000));
   await evalJs(`location.hash = '#/v/unf'`);

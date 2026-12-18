@@ -32,11 +32,7 @@ export async function render(root, { vault, noteId }) {
 
   root.innerHTML = `
   <div class="unf">
-    <div class="unf-bar">
-      <a href="#/">← Drawer</a>
-      <b>School</b>
-      <span class="unf-saved" id="unf-saved" aria-live="polite">${syncOn ? 'syncing…' : 'on this device only'}</span>
-    </div>
+    <span class="sr-only" id="unf-saved" aria-live="polite">${syncOn ? 'syncing…' : 'on this device only'}</span>
     <main class="unf-body" id="unf-main"></main>
   </div>`;
   const main = root.querySelector('#unf-main');

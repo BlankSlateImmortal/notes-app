@@ -259,9 +259,18 @@ export async function render(root, { noteId, part } = {}) {
     // the top bar and the menu stay put while the page scrolls under them (the real site scrolls only its content)
     const mw = root.querySelector('#mw');
     const pinned = [root.querySelector('.mw-head'), root.querySelector('.mw-side')];
-    const pin = () => { const y = `translateY(${mw.scrollTop / scale}px)`; pinned.forEach((x) => { if (x) x.style.transform = y; }); };
-    mw.addEventListener('scroll', pin, { passive: true });
-    if (student && studentScroll != null) { mw.scrollTop = studentScroll; pin(); }
+    // They live in their own layer that sticks to the top of the scroller (CSS position: sticky), scaled like the page, so the
+    // browser keeps them still while it scrolls. (Moving them back down in a scroll handler ran a frame late: they lagged.)
+    const fixBox = document.createElement('div');
+    fixBox.className = 'mw-fixbox';
+    pinned.forEach((x) => { if (x) fixBox.appendChild(x); });
+    const fixLayer = document.createElement('div');
+    fixLayer.className = 'mw-fix';
+    fixLayer.appendChild(fixBox);
+    mw.prepend(fixLayer);
+    const fitFix = () => { fixBox.style.transform = `scale(${scale})`; fixBox.style.height = `${Math.ceil(mw.clientHeight / scale)}px`; };
+    fitFix();
+    if (student && studentScroll != null) mw.scrollTop = studentScroll;
     // the two banner carousels: the arrows step through the pictures the private file has for them
     root.querySelectorAll('.mw-car').forEach((car) => {
       const keys = JSON.parse(car.dataset.car || '[]');
@@ -280,7 +289,7 @@ export async function render(root, { noteId, part } = {}) {
       if (!f) return;
       try { d = await keepMyWings(JSON.parse(await f.text())); draw(); } catch (err) { toast(err.message); }
     });
-    return fit;
+    return () => { fit(); fitFix(); };
   };
   let ro = null;
   let fit = draw();
