@@ -9,7 +9,7 @@
 //     #/v/mywings/banner                Banner Self Service: Student Services dashboard (Student Records, Accounts, Financial Aid)
 //     #/v/mywings/transcript            Academic Transcript: pick Transcript Level + Type, Submit → /transcript/view
 //     #/v/mywings/transcript/view       the transcript: Student Information, Transfer/Institution Credit, Totals, In Progress
-//     #/v/mywings/transcript/print      Print: the same transcript as UNF's printed sheet
+//     #/v/mywings/transcript/print      the printed sheet on screen (the transcript's Print link prints it in place)
 //     #/v/mywings/finaid                Financial Aid → Home: Student Requirements + General Links
 //     #/v/mywings/parking(/vehicles|/permits)  UNF Parking and Transportation Services (AIMS): Account, Vehicles, Permits
 import { esc } from '../ui.js';
@@ -216,19 +216,78 @@ function transcriptHtml(name, m, view) {
   <form class="mwt-form" id="mwt-form">${sel('Transcript Level', view ? 'Undergraduate' : '', ['Undergraduate'], 'level')}${sel('Transcript Type', view ? 'Internal' : '', ['Internal'], 'type')}
     <button type="submit" id="mwt-go"${view ? '' : ' disabled'}>Submit</button></form>
   ${view ? `<nav class="mwt-tabs" id="mwt-tabs">${TABS.map(([k, t], i) => `<a href="#mwt-${k}" data-tab="${k}"${i ? '' : ' class="on"'}>${t}</a>`).join('')}</nav>
-  <div class="mwt-out"><div class="mwt-print"><a href="#/v/mywings/transcript/print">${FA.print}Print</a></div>
+  <div class="mwt-out"><div class="mwt-print"><a href="#" id="mwt-printnow">${FA.print}Print</a></div>
     <div class="mwt-note">${FA.info}This is not an official transcript. Courses which are in progress may also be included on this transcript.</div>
     ${transcriptBody(m)}</div>` : ''}`;
 }
 
-function printHtml(m) {
+// The printed sheet, laid out like UNF's printed PDF (notes-ref/SChool/mywings/unofficial transcript 1-3.png): column widths
+// measured off those pages. Print on the transcript page builds it at the end of <body> just for printing (beforeprint), so the
+// page itself stays put; #/v/mywings/transcript/print shows the same sheet on screen.
+const PI = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10.6" y="10" width="2.8" height="8" rx=".6" fill="currentColor"/><circle cx="12" cy="6.6" r="1.6" fill="currentColor"/></svg>';
+const pcols = (w) => `<colgroup>${w.map((x) => `<col style="width:${x}%">`).join('')}</colgroup>`;
+const pkv = (k, v) => `<div><span>${esc(k)}</span>${esc(v || '')}</div>`;
+const pTot = (label, t) => `<tr><td class="k">${label}</td><td>${f3(t.attempted)}</td><td>${f3(t.earned)}</td><td>${f3(t.attempted)}</td><td>${f3(t.gpaHours)}</td><td>${f2(t.qualityPoints)}</td><td>${f2(t.gpa ?? 0)}</td></tr>`;
+const P_TOT = [14.6, 14.8, 14.8, 14.6, 14.8, 14.8, 11.6];
+const pTotals = (head, rows) => `<table class="mwp-tt">${pcols(P_TOT)}<thead><tr><th>${head}</th><th>Attempt Hours</th><th>Passed Hours</th><th>CEU Hours</th><th>GPA Hours</th><th>Quality Points</th><th>GPA</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+export function printSheetHtml(m) {
+  const zero = { attempted: 0, earned: 0, gpaHours: 0, qualityPoints: 0, gpa: 0 };
+  const inst = m.periods.map((p) => `<div class="mwp-blk"><div class="mwp-per">Period: ${esc(p.term)}</div>
+    <div class="mwp-g4">${pkv('College', m.college)}${pkv('Major', m.major)}${pkv('Student Type', m.type)}${pkv('Academic Standing', m.standing)}</div></div>
+    <table class="mwp-ct">${pcols([7.2, 11.2, 11.5, 6.1, 20.6, 8.1, 7.3, 8.3, 9.1, 5.3, 5.3])}<thead><tr><th>Subject</th><th>Course</th><th>Campus</th><th>Level</th><th>Title</th><th>Grade</th><th>Credit Hours</th><th>Quality Points</th><th>Start and End Dates</th><th>R</th><th>CEU Contact Hours</th></tr></thead>
+    <tbody>${p.rows.map(({ c, n, r }) => `<tr><td>${esc(c.subject)}</td><td>${esc(c.number)}</td><td>${esc(campus(c.campus))}</td><td>UG</td><td>${esc(c.title)}</td><td>${esc(normGrade(c.final))}</td><td>${f3(c.credits)}</td><td>${f2(n.qualityPoints)}</td><td></td><td>${r}</td><td></td></tr>`).join('')}</tbody></table>
+    ${pTotals('Period Totals (Undergraduate)', pTot('Current Period', p.cur) + pTot('Cumulative', p.cum))}`).join('');
+  const prog = m.progress.map((p) => `<div class="mwp-blk"><div class="mwp-term"><mark>Term: ${esc(p.term)}</mark></div>
+    <div class="mwp-g3">${pkv('College', m.college)}${pkv('Major', m.major)}${pkv('Student Type', m.type)}</div></div>
+    <table class="mwp-pt">${pcols([10.5, 15.8, 15.8, 5.3, 26.4, 10.5, 15.7])}<thead><tr><th>Subject</th><th>Course</th><th>Campus</th><th>Level</th><th>Title</th><th>Credit Hours</th><th>Start and End Dates</th></tr></thead>
+    <tbody>${p.rows.map((c) => `<tr><td>${esc(c.subject)}</td><td>${esc(c.number)}</td><td>${esc(campus(c.campus))}</td><td>UG</td><td>${esc(c.title)}</td><td>${f3(c.credits)}</td><td></td></tr>`).join('')}</tbody></table>`).join('');
   return `<div class="mwp-sheet">
-    <div class="mwp-u">University of North Florida</div><div class="mwp-t">Unofficial Academic Transcript</div>
-    <div class="mwp-note">${FA.info}This is not an official transcript. Courses which are in progress may also be included on this transcript.</div>
+    <div class="mwp-u">University Of North Florida</div><div class="mwp-t">Unofficial Academic Transcript</div>
+    <div class="mwp-note">${PI}This is not an official transcript. Courses which are in progress may also be included on this transcript.</div>
     <div class="mwp-h">Transcript Data</div>
-    ${transcriptBody(m).replace(/<h2>([^<]+)<\/h2>/g, (x, t) => `<h3 class="mwp-sh">${t.toUpperCase()}</h3>`)}
-  </div>
+    <h3 class="mwp-sh"><mark>STUDENT INFORMATION</mark></h3>
+    <div class="mwp-si">${pkv('Name', m.name)}${pkv('Birth Date', m.birth)}${pkv('Student Type', m.type)}</div>
+    <div class="mwp-cp"><mark>Current Program</mark></div><div class="mwp-deg">${esc(m.degree || '')}</div>
+    <div class="mwp-g1">${pkv('College', m.college)}</div>
+    <div class="mwp-mm">${pkv('Major and Department', m.major)}${pkv('Minor', m.minor)}</div>
+    <h3 class="mwp-sh"><mark>TRANSFER CREDIT ACCEPTED BY INSTITUTION</mark></h3>
+    <div class="mwp-none">No transfer credit on this transcript.</div>
+    <h3 class="mwp-sh"><mark>INSTITUTION CREDIT</mark></h3>
+    ${inst || '<div class="mwp-none">No graded courses yet.</div>'}
+    <h3 class="mwp-sh"><mark>TRANSCRIPT TOTALS</mark></h3>
+    ${m.comments ? `<div class="mwp-lc"><span>Level Comments</span>${esc(m.comments)}</div>` : ''}
+    ${pTotals('Transcript Totals (Undergraduate)', pTot('Total Institution', m.inst) + pTot('Total Transfer', zero) + pTot('Overall', m.inst))}
+    <h3 class="mwp-sh"><mark>COURSE(S) IN PROGRESS</mark></h3>
+    ${prog || '<div class="mwp-none">No courses in progress.</div>'}
+  </div>`;
+}
+
+function printHtml(m) {
+  return `${printSheetHtml(m)}
   <div class="mwp-bar"><a href="#/v/mywings/transcript/view">‹ Back to transcript</a><button type="button" id="mwp-print">${FA.print} Print</button></div>`;
+}
+
+// Printing from the transcript (its Print link, the preview's button, or Ctrl+P): the sheet goes at the end of <body> and the
+// print styles hide everything else, so nothing on screen is scaled or cut off and every page prints.
+let sheetNow = '';
+let printHooked = false;
+function hookPrint() {
+  if (printHooked || typeof window === 'undefined') return;
+  printHooked = true;
+  window.addEventListener('beforeprint', () => {
+    if (!sheetNow || !/^#\/v\/mywings\/transcript\/(view|print)/.test(location.hash)) return;
+    document.getElementById('mwp-out')?.remove();
+    const out = document.createElement('div');
+    out.id = 'mwp-out';
+    out.innerHTML = sheetNow;
+    document.body.appendChild(out);
+    document.documentElement.classList.add('mwp-printing');
+  });
+  window.addEventListener('afterprint', () => {
+    document.getElementById('mwp-out')?.remove();
+    document.documentElement.classList.remove('mwp-printing');
+  });
 }
 
 // ── Financial Aid ──
@@ -361,7 +420,10 @@ export function renderPage(root, { d, unf, page, part }) {
     const s = (scroller?.clientWidth || 1920) / 1920;
     if (sec) scroller.scrollTo({ top: Math.max(0, (sec.offsetTop - 120) * s), behavior: 'smooth' });
   }));
+  sheetNow = m ? printSheetHtml(m) : '';
+  if (m) hookPrint();
   root.querySelector('#mwp-print')?.addEventListener('click', () => window.print());
+  root.querySelector('#mwt-printnow')?.addEventListener('click', (e) => { e.preventDefault(); window.print(); });
   fit();
   return fit;
 }
