@@ -209,6 +209,7 @@ a.st-si:hover { background: #f4f4f4; }
 .mwr-btns { display: flex; gap: 15px; margin: 15px 14px 0; }
 .mwr-btn { flex: 1; height: 62px; background: #27aee0; color: #fff; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
 .mwr-btn svg { height: 20px; width: auto; color: #fff; }
+.mw .mwr-btn, .mw a.mwr-btn, .mw a.mwr-btn:visited { color: #fff !important; text-decoration: none; }
 a.mwr-btn:hover { filter: brightness(1.08); }
 .mwr-cards { display: flex; gap: 22px; margin: 31px 14px 0 15px; align-items: flex-start; }
 .mwr-card { flex: 1; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.14); }
