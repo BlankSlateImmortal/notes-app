@@ -32,7 +32,7 @@ export function renderGrades(el, { data }) {
   const listedTerms = new Set(data.terms.filter(shownTerm).map((t) => t.id));
   const rows = allCourses(data).filter((c) => listedTerms.has(c.termId)).map((c) => ({ c, n: numbers(c), term: c.term }));
   const terms = termsNewestFirst(data.terms.filter(shownTerm)).map((t) => t.name);
-  let termFilter = '';
+  let termFilter = terms[0] || ''; // 2026-12 refs: the page opens on the newest term (All Terms is still in the list)
   let query = '';
   let sortKey = null;
   let sortDir = 1;
@@ -63,7 +63,7 @@ export function renderGrades(el, { data }) {
   // GPA Summary: all terms, or the picked term's GPA with the overall GPA through that term (as UNF shows a term's summary)
   function gpaRow() {
     if (!termFilter) {
-      return `<div><span class="ug-gv">-</span><small>All Terms</small></div>
+      return `<div><span class="ug-gv">-</span><small>Selected Term</small></div>
           <div><span class="ug-gv">${gp(institutional)}</span><small>Institutional</small></div>
           <div><span class="ug-gv">${gp(transfer)}</span><small>Transfer</small></div>
           <div><span class="ug-gv">${gp(overall)}</span><small>Overall</small></div>`;
@@ -72,7 +72,7 @@ export function renderGrades(el, { data }) {
     const ts = t ? termSummary(data, t) : null;
     const through = cumulative(data, { through: termFilter });
     // the term's own GPA in the first box, then the GPAs as they stood at the end of that term
-    return `<div><span class="ug-gv">${gp(ts?.gpa)}</span><small>${esc(termFilter)}</small></div>
+    return `<div><span class="ug-gv">${gp(ts?.gpa)}</span><small>Selected Term</small></div>
           <div><span class="ug-gv">${gp(through.gpa)}</span><small>Institutional</small></div>
           <div><span class="ug-gv">${gp(transfer)}</span><small>Transfer</small></div>
           <div><span class="ug-gv">${gp(through.gpa)}</span><small>Overall</small></div>`;
@@ -85,42 +85,50 @@ export function renderGrades(el, { data }) {
     if (sortKey) list = [...list].sort((a, b) => { const x = sortVal(a, sortKey); const y = sortVal(b, sortKey); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * sortDir; });
     return list;
   }
-  const bodyHTML = () => visible().map((r) => `<tr>${COLS.map(([k]) => `<td class="ugc-${k}">${cell(r, k)}</td>`).join('')}</tr>`).join('')
-    || `<tr><td colspan="${COLS.length}" class="ug-none">No courses${rows.length ? ' match' : ' yet. Add them under Edit'}.</td></tr>`;
+  // one term picked: no Term column (as UNF shows it)
+  const cols = () => COLS.filter(([k]) => k !== 'term' || !termFilter);
+  const headHTML = () => `<tr>${cols().map(([k, l]) => `<th class="ugc-${k}" data-sort="${k}" tabindex="0" role="columnheader" aria-sort="${k === sortKey ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'}">${esc(l)}${SORT}</th>`).join('')}</tr>`;
+  const bodyHTML = () => visible().map((r) => `<tr>${cols().map(([k]) => `<td class="ugc-${k}">${cell(r, k)}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${cols().length}" class="ug-none">No courses${rows.length ? ' match' : ' yet. Add them under Edit'}.</td></tr>`;
 
   el.innerHTML = `
   <div class="ug">
-    <div class="ug-topbar"><span class="ug-logo"><b>UNF</b><i></i><span>Student</span></span><span class="ug-user"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/></svg>${esc(shownName)}</span></div>
+    <div class="ug-topbar"><span class="ug-logo"><b>UNF</b><i></i><span>Student</span></span><span class="ug-user"><svg class="ug-gear" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/></svg>${esc(shownName)}</span></div>
+    <div class="ug-crumb"><a>View Grades</a></div>
     <div class="ug-page">
       <h1 class="ug-title">Student Grades - ${esc(shownName)}${header.studentId ? ` (${esc(header.studentId)})` : ''}</h1>
       <div class="ug-filters">
-        <label class="ug-dd"><select id="ug-term" aria-label="Term filter"><option value="">All Terms</option>${terms.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>
+        <label class="ug-dd"><select id="ug-term" aria-label="Term filter"><option value="">All Terms</option>${terms.map((t) => `<option${t === termFilter ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
         <select class="ug-level" aria-label="Level"><option>Undergraduate</option></select>
       </div>
-      <section class="ug-gpa" aria-label="GPA Summary">
+      <div class="ug-cards"><section class="ug-gpa" aria-label="GPA Summary">
         <div class="ug-gpa-h"><b>GPA Summary</b><a>View Details</a></div>
         <div class="ug-gpa-row" id="ug-gpa-row">${gpaRow()}</div>
       </section>
+      <section class="ug-gpa ug-cur" aria-label="Primary Curriculum">
+        <div class="ug-gpa-h"><b>Primary Curriculum</b><a>View Details</a></div>
+        <dl>${[['Level', header.level], ['College', header.college], ['Degree', header.degree], ['Program', header.program]].map(([k, v]) => `<dt>${k} :</dt><dd>${esc(v || '')}</dd>`).join('')}</dl>
+      </section></div>
+      <div class="ug-dots"><i class="on"></i><i></i></div>
       <div class="ug-work">
         <h2>Course Work</h2>
         <label class="ug-search"><input id="ug-q" type="search" placeholder="Search by Course Title or Subject Code (ALT+Y)" aria-label="Search by Course Title or Subject Code"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#333" stroke-width="2"/><path d="m20 20-4-4" stroke="#333" stroke-width="2"/></svg></label>
       </div>
       <div class="ug-scroll"><table class="ug-table">
-        <thead><tr>${COLS.map(([k, l]) => `<th class="ugc-${k}" data-sort="${k}" tabindex="0" role="columnheader" aria-sort="none">${esc(l)}${SORT}</th>`).join('')}</tr></thead>
+        <thead id="ug-head">${headHTML()}</thead>
         <tbody id="ug-body">${bodyHTML()}</tbody>
       </table></div>
     </div>
   </div>`;
 
   const body = $('#ug-body', el);
-  const redraw = () => { body.innerHTML = bodyHTML(); };
+  const redraw = () => { $('#ug-head', el).innerHTML = headHTML(); body.innerHTML = bodyHTML(); };
   $('#ug-term', el).addEventListener('change', (e) => { termFilter = e.target.value; $('#ug-gpa-row', el).innerHTML = gpaRow(); redraw(); });
   $('#ug-q', el).addEventListener('input', (e) => { query = e.target.value; redraw(); });
   const sort = (th) => {
     const k = th.dataset.sort;
     sortDir = sortKey === k ? -sortDir : 1;
     sortKey = k;
-    $$('th[data-sort]', el).forEach((x) => x.setAttribute('aria-sort', x === th ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'));
     redraw();
   };
   el.addEventListener('click', (e) => { const th = e.target.closest('th[data-sort]'); if (th) sort(th); });

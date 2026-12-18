@@ -41,7 +41,7 @@ export function nextTerm(name) {
 
 const chrono = (terms) => [...terms].sort((a, b) => termKey(a.name).localeCompare(termKey(b.name)));
 // the term running now: the one in progress, else the latest term on record
-const termNow = (unf) => { const t = chrono(unf?.terms || []); return (t.filter((x) => x.status === 'inprogress').pop() || t.filter((x) => x.status === 'completed').pop() || t[0])?.name || ''; };
+export const termNow = (unf) => { const t = chrono(unf?.terms || []); return (t.filter((x) => x.status === 'inprogress').pop() || t.filter((x) => x.status === 'completed').pop() || t[0])?.name || ''; };
 
 // ───────────────────────── Student page parts (inside js/views/mywings.js) ─────────────────────────
 
@@ -295,13 +295,45 @@ function parkingHtml(name, d, unf, page) {
  * Draw one of the pages of their own into root (page: banner | transcript | transcript-view | transcript-print | finaid | parking…).
  * Returns fit(), to call on resize.
  */
+/** Banner's term code, as Canvas course names carry it: Fall 2026 → 202680, Spring 2027 → 202710, Summer 2025 → 202550. */
+export const termCode = (n) => { const m = /(Spring|Summer|Fall)\s+(\d{4})/.exec(n || ''); return m ? `${m[2]}${{ Spring: '10', Summer: '50', Fall: '80' }[m[1]]}` : ''; };
+/** Canvas's name for a course section: 202680.COP3530.80903:Data Structures (no CRN typed: no middle part). */
+export const canvasName = (t, c) => `${termCode(t.name)}.${(c.subject || '').replace(/\s/g, '')}${c.number || ''}${c.crn ? `.${c.crn}` : ''}:${c.title || ''}`;
+
+// Canvas → All Courses (notes-ref/SChool/mywings/canvas courses*.png): the School data's terms as Canvas lists them. Terms in progress
+// are published, planned ones not yet; completed terms go under Past Enrollments. Each course keeps one colour (from its code).
+const CV_COLORS = ['#1f3a6e', '#6b7780', '#8e3ea8', '#d6245c', '#d4351c', '#2d7fd3', '#a8862f', '#2f6b3a', '#0b7f8c'];
+const cvColor = (k) => CV_COLORS[[...k].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % CV_COLORS.length];
+const CV_NAV = [['account', 'Account'], ['cv_dash', 'Dashboard'], ['cv_course', 'Courses'], ['cv_groups', 'Groups'], ['cv_cal', 'Calendar'], ['cv_inbox', 'Inbox'],
+  ['cv_hist', 'History'], ['cv_back', 'Backpack'], ['cv_studio', 'Studio'], ['cv_help', 'Help']];
+function canvasHtml(d, unf) {
+  const terms = chrono((unf?.terms || []).filter((t) => termCode(t.name) && t.courses.length));
+  const row = (t, c, pub, star) => {
+    const nm = canvasName(t, c);
+    return `<tr${pub ? '' : ' class="np"'}><td>${star ? FA.star : ''}</td><td>${pub ? `<a><i style="background:${cvColor(`${c.subject}${c.number}`)}"></i>${esc(nm)}</a>` : `<span>${esc(nm)}</span>`}</td><td></td><td>${esc(t.name)}</td><td>Student</td><td class="${pub ? '' : star ? 'no' : ''}">${pub ? 'Yes' : 'No'}</td></tr>`;
+  };
+  const head = (fav = true) => `<thead><tr>${['Favorite', 'Course', 'Nickname', 'Term', 'Enrolled as', 'Published'].map((h, i) => `<th>${h}<span>${i === 5 ? FA.sortup : FA.sortud}</span></th>`).join('')}</tr></thead>`;
+  const now = terms.filter((t) => t.status === 'inprogress');
+  const next = terms.filter((t) => t.status === 'planned');
+  const past = terms.filter((t) => t.status === 'completed');
+  const cur = [...now.flatMap((t) => t.courses.map((c) => row(t, c, true, true))), ...next.flatMap((t) => t.courses.map((c) => row(t, c, false, true)))];
+  return `<nav class="mwc-nav">${d?.img?.cv_logo ? `<img class="mwc-logo" src="${d.img.cv_logo}" alt="UNF">` : '<b class="mwc-logo">UNF</b>'}
+    ${CV_NAV.map(([k, l]) => `<span class="mwc-ni${k === 'cv_course' ? ' on' : ''}">${k === 'account' ? '<i class="mwc-av"></i>' : FA[k]}<b>${l}</b></span>`).join('')}
+    <span class="mwc-col">${FA.cv_collapse}</span></nav>
+  <main class="mwc-main"><h1>All Courses</h1>
+    <table class="mwc-t">${head()}<tbody>${cur.join('') || '<tr><td></td><td colspan="5">No current courses.</td></tr>'}</tbody></table>
+    ${past.length ? `<h2>Past Enrollments</h2><table class="mwc-t">${head()}<tbody>${past.slice().reverse().flatMap((t) => t.courses.map((c) => row(t, c, true, false))).join('')}</tbody></table>` : ''}
+  </main>`;
+}
+
 export function renderPage(root, { d, unf, page, part }) {
   const name = shownName(d, unf);
   const m = page === 'transcript' && part ? transcriptModel(d, unf) : null;
-  const kind = page === 'parking' ? 'pk' : page === 'transcript' && part === 'print' ? 'tp' : 'bn';
+  const kind = page === 'parking' ? 'pk' : page === 'canvas' ? 'cv' : page === 'transcript' && part === 'print' ? 'tp' : 'bn';
   const inner = page === 'banner' ? bannerHtml(name)
     : page === 'transcript' ? (part === 'print' ? printHtml(m) : transcriptHtml(name, m, part === 'view'))
       : page === 'finaid' ? finaidHtml(name, d)
+        : page === 'canvas' ? canvasHtml(d, unf)
         : parkingHtml(name, d, unf, part || '');
   root.innerHTML = `<div class="mw mp mwx-${kind} is-scroll" id="mw"><div class="mwx-stage" id="mwx-stage">${inner}</div><div class="mw-sizer" id="mw-sizer"></div></div>`;
   const stage = root.querySelector('#mwx-stage');

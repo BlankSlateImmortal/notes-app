@@ -10,7 +10,7 @@ import { renderDegree, renderRequirement } from './unf-edit-dw.js';
 import { renderScheduleEdit } from './unf-edit-sch.js';
 import { renderMonths } from './unf-edit-months.js';
 import { renderGrades } from './unf-grades.js';
-import { renderDegree as renderEvaluation } from './unf-degree.js';
+import { renderDegree as renderEvaluation, renderPlans } from './unf-degree.js';
 import { renderSchedule } from './unf-schedule.js';
 
 // Each UNF page is its own paper in the School folder (vault.page: 'grades' | 'schedule' | '' Degree Evaluation | 'edit'), so a page
@@ -82,7 +82,7 @@ export async function render(root, { vault, noteId }) {
     pageCleanup = renderGrades(main, { data }) || null;
   } else if (page === '') {
     main.classList.add('unf-body--paper');
-    renderEvaluation(main, { data });
+    if (noteId === 'plans') renderPlans(main, { data }); else renderEvaluation(main, { data });
   } else if (page === 'schedule') {
     main.classList.add('unf-body--plain');
     renderSchedule(main, { data });

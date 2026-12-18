@@ -173,27 +173,12 @@ body[data-theme="unf"] {
 .ud-gpa b { display: block; margin-top: 6px; font: 400 23px 'Noto Sans', 'Segoe UI', system-ui, sans-serif; }
 .ud-whatif { margin-top: 12px; padding: 24px; background: #fff; border-radius: 4px; box-shadow: 0 1px 6px rgba(0, 0, 0, .25); color: #5f6368; }
 .ud-audit { margin-top: 26px; font-size: 15px; line-height: 1.5; }
-.ud-auditdate { margin: 0 0 10px; font-size: 13px; }
-.ud-sec { border-top: 2px solid #3a3a3a; padding: 20px 0 8px; margin-top: 18px; }
-.ud-sec h2 { margin: 0 0 12px; font: 700 24px 'Roboto', 'Noto Sans', 'Segoe UI', system-ui, sans-serif; letter-spacing: .01em; }
 .ud-badge { display: inline-block; padding: 3px 10px; border: 1px solid; border-radius: 3px; font-size: 13px; letter-spacing: .02em; }
 .ud-badge--notmet { color: #d42828; border-color: #d42828; } .ud-badge--met { color: #00804d; border-color: #00804d; }
-.ud-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 0; margin: 20px 4px 8px; color: #5f6368; border-bottom: 1px solid #ddd; padding-bottom: 12px; }
 .ud-note { text-align: justify; margin: 12px 0; overflow-wrap: anywhere; } /* long URLs in the policy text wrap instead of running off a phone */
 @media (max-width: 700px) { .ud-note { text-align: left; } }
-.ud-rows { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid #ddd; }
-.ud-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; min-height: 49px; padding: 8px 4px; border-bottom: 1px solid #ddd; text-transform: none; }
-.ud-row.has-course { cursor: pointer; }
-.ud-row.has-course:hover { background: #f4f6f8; }
 .ud-ic { width: 20px; height: 20px; flex: none; }
 .ud-label { flex: 1; }
-.ud-row--head { padding-left: 34px; } /* Degree Works' heading lines ("Minimum … Credits Required"): no icon, set in a little */
-.ud-course { display: none; flex-basis: 100%; margin: 4px 0 0 40px; font-size: 13px; color: #5f6368; }
-.ud-row.is-open .ud-course { display: block; }
-.ud-class { padding: 14px 0; border-top: 1px solid #ddd; }
-.ud-class dl { display: grid; grid-template-columns: 200px 1fr; gap: 3px 0; margin: 0; }
-.ud-class dt { font-weight: 700; font-size: 14px; } .ud-class dd { margin: 0; }
-.ud-sat { margin: 6px 0 0; }
 .ud-legend, .ud-disclaimer { margin-top: 26px; padding: 0 4px; }
 .ud-legend h3, .ud-disclaimer h3 { margin: 0 0 8px; font-size: 15px; }
 .ud-legend ul { list-style: none; margin: 0; padding: 0; }
@@ -230,3 +215,93 @@ body[data-theme="unf"] {
 .us-term:focus-visible { outline: 2px solid #026bc8; outline-offset: 2px; }
 /* Online: a full-width bar under the week, its classes in a row beneath */
 .us-band { grid-column: 1 / -1; background: #0a2140; color: #fff; text-align: center; font-weight: 700; font-size: 13.5px; line-height: 42px; height: 42px; margin: 4px -6px 0; }
+
+/* Degree Works 2024 look (notes-ref/SChool/mywings/degree works *.png, 2026-12-18): dashboard bar, cards that open, course tables */
+.unf-body--paper { padding-top: 0; }
+.ud-nav { display: flex; align-items: center; height: 62px; margin: 0 -31px 30px -23px; background: #fff; border-bottom: 3px solid #8f9294; font: 600 13px 'Roboto', 'Noto Sans', system-ui, sans-serif; letter-spacing: .06em; color: #333; }
+.ud-logo { align-self: stretch; display: flex; align-items: center; width: 152px; justify-content: center; background: #0e223e; color: #fff; font: 400 37px/1 'Noto Serif', Georgia, serif; letter-spacing: -2px; margin-right: 16px; }
+.ud-nav a, .ud-nav > span:not(.ud-logo):not(.ud-who):not(.ud-menu) { padding: 0 16px; color: #333; text-decoration: none; position: relative; align-self: stretch; display: flex; align-items: center; }
+.ud-nav a.on::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #8f9294; }
+.ud-nav a:hover { color: #026bc8; }
+.ud-who { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; letter-spacing: 0; padding: 0 30px 0 16px; align-self: stretch; background: #f5f5f5; }
+.ud-who svg { width: 24px; height: 24px; }
+.ud-menu { padding: 0 28px 0 14px; } .ud-menu svg { width: 24px; height: 24px; display: block; }
+.ud-auditbar { display: flex; justify-content: space-between; align-items: flex-end; margin: 0 0 14px; }
+.ud-auditdate { margin: 0; font-size: 12px; }
+.ud-all { display: flex; align-items: center; gap: 4px; border: 0; background: none; color: #026bc8; font: 13px 'Noto Sans', system-ui, sans-serif; cursor: pointer; padding: 0; }
+.ud-all .ud-chev { width: 18px; height: 18px; }
+.ud-all.is-up .ud-chev { transform: rotate(180deg); }
+.ud-sec { background: #fff; border-radius: 4px; box-shadow: 0 1px 6px rgba(0,0,0,.25); margin: 0 0 18px; padding: 0 0 18px; }
+.ud-sh { display: flex; width: 100%; align-items: center; justify-content: space-between; border: 0; background: none; padding: 28px 30px 0 24px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.ud-sec h2 { margin: 0; font: 700 22px 'Roboto', 'Noto Sans', system-ui, sans-serif; word-spacing: .12em; display: flex; align-items: center; gap: 12px; }
+.ud-chev { width: 26px; height: 26px; flex: none; transition: transform .15s; }
+.ud-sec.is-open .ud-sh .ud-chev { transform: rotate(180deg); }
+.ud-badge { padding: 1px 6px; border-radius: 2px; font: 400 11px 'Noto Sans', system-ui, sans-serif; letter-spacing: .04em; word-spacing: 0; }
+.ud-badge--inprogress { color: #0b6bcb; border-color: #0b6bcb; }
+.ud-meta { display: flex; flex-wrap: wrap; gap: 4px 26px; margin: 14px 24px 0; font-size: 13px; color: #496b8a; }
+.ud-meta b { font-weight: 400; color: #496b8a; margin-left: 4px; }
+.ud-body { display: none; margin: 22px 24px 0; }
+.ud-sec.is-open .ud-body { display: block; }
+.ud-t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.ud-t th { text-align: left; font-weight: 700; padding: 6px 10px 10px; border-bottom: 1px solid #ddd; font-size: 13px; }
+.ud-t td { padding: 11px 10px; border-bottom: 1px solid #ddd; vertical-align: top; }
+.ud-t th:first-child, .ud-t td:first-child { width: 34%; }
+.ud-t--cls th:first-child, .ud-t--cls td:first-child { width: 16%; }
+.ud-l > span { display: flex; align-items: flex-start; gap: 18px; }
+.ud-l .ud-ic { margin-top: -1px; }
+.ud-l--in > span { padding-left: 24px; }
+.ud-g { color: #333; }
+.ud-sn { font-weight: 700; white-space: nowrap; }
+.ud-snt u { color: #026bc8; text-decoration: none; }
+.ud-txt { color: #333; }
+.ud-sat td { padding-top: 6px; } .ud-sat b { margin-right: 18px; }
+.ud-foot { margin: 40px -31px -60px -23px; padding: 28px 0; border-top: 1px solid #ddd; background: #fff; text-align: center; font-size: 12.5px; color: #555; }
+.ud-plans { margin-top: 32px; background: #fff; border-radius: 4px; box-shadow: 0 1px 6px rgba(0,0,0,.25); padding: 24px 24px 60px; }
+.ud-ph { display: flex; justify-content: space-between; align-items: center; }
+.ud-ph h2 { margin: 0; font: 700 24px 'Roboto', 'Noto Sans', system-ui, sans-serif; word-spacing: .12em; }
+.ud-new { border: 1px solid #026bc8; color: #026bc8; border-radius: 2px; padding: 9px 16px; font: 700 16px 'Roboto', sans-serif; letter-spacing: .1em; }
+.ud-pt { width: 100%; border-collapse: collapse; margin-top: 30px; font-size: 15px; }
+.ud-pt th { text-align: left; font-weight: 700; padding: 10px 4px 14px; border-bottom: 1px solid #ddd; }
+.ud-pt td { padding: 14px 4px; border-bottom: 1px solid #ddd; } .ud-pt u { color: #026bc8; text-decoration: none; }
+.ud-none { color: #777; font-style: italic; }
+.ud-pager { display: flex; justify-content: space-between; margin-top: 18px; font-size: 15px; color: #444; padding: 0 8px; }
+.ud-pg b { font-weight: 400; border: 1px solid #aaa; border-radius: 4px; padding: 2px 12px; margin: 0 6px; }
+@media (max-width: 700px) { .ud-nav { overflow-x: auto; margin: 0 -12px 20px; } .ud-who { display: none; } .ud-t th:first-child, .ud-t td:first-child { width: auto; } .ud-sh { padding: 20px 14px 0; } .ud-meta, .ud-body { margin-left: 14px; margin-right: 14px; } .ud-foot { margin: 30px -12px -60px; } }
+.ud-legend ul { display: grid; grid-template-columns: 1fr 1fr; max-width: 860px; } .ud-legend li { min-height: 28px; font-size: 13.5px; }
+
+/* View Grades, 2026-12 refs (notes-ref/SChool/mywings/student grades*.png, 100% zoom): bigger type, a View Grades crumb, the
+   Primary Curriculum box, the page opens on the newest term. The grade pill keeps the user's shape, only larger. */
+.ug { background: #f8f8f8; font-family: Arial, 'Helvetica Neue', sans-serif; }
+.ug-topbar { height: 50px; padding: 0 8px 0 16px; border-bottom: 4px solid #8f9294; }
+.ug-logo { gap: 9px; font-size: 25px; } .ug-logo span { font-weight: 400; }
+.ug-logo b { font: 400 34px Georgia, 'Times New Roman', serif; letter-spacing: -2px; }
+.ug-logo i { height: 32px; }
+.ug-user { gap: 0; font-size: 17px; font-weight: 400; }
+.ug-user svg { width: 26px; height: 26px; margin-left: 28px; margin-right: 14px; }
+.ug-user .ug-gear { border: 0; padding: 0; width: 24px; height: 24px; margin: 0; }
+.ug-crumb { height: 38px; padding: 0 19px; } .ug-crumb a { font-size: 19px; color: #3194d4; }
+.ug-page { padding: 0; }
+.ug-title { margin: 0 0 14px; padding: 9px 19px 10px; font-size: 21px; font-weight: 600; line-height: 26px; border-top: 1px solid #e2e4e3; background: #f8f8f8; }
+.ug-filters { gap: 44px; margin: 0 0 25px 12px; }
+.ug-dd select, .ug-level { height: 33px; font: 700 16px Arial, 'Helvetica Neue', sans-serif; color: #333; }
+.ug-level { border: 1px solid #0a6bbf; padding: 0 6px; }
+.ug-cards { display: flex; gap: 24px; margin: 0 0 0 12px; align-items: flex-start; }
+.ug-gpa { margin: 0; min-width: 329px; min-height: 116px; background: #f8f8f8; padding-bottom: 12px; }
+.ug-gpa-h { gap: 16px; padding: 10px 12px 0; } .ug-gpa-h b { font-size: 16px; } .ug-gpa-h a { font-size: 15px; color: #3a6ea5; }
+.ug-gpa-row { padding: 26px 0 0 4px; }
+.ug-gpa-row > div { padding: 0 8px; min-width: 60px; }
+.ug-gv, .ug-gpa-row .ug-gv, .ug-gpa-row > div:nth-child(3) .ug-gv { color: #444; font-size: 17px; line-height: 20px; }
+.ug-gpa-row small { font-size: 14px; color: #555; }
+.ug-cur dl { display: grid; grid-template-columns: 100px auto; gap: 4px 0; margin: 8px 12px 0; font-size: 14.5px; color: #555; }
+.ug-cur dt { font-weight: 700; } .ug-cur dd { margin: 0; }
+.ug-dots { display: flex; justify-content: center; gap: 22px; margin: 34px 0 14px; }
+.ug-dots i { width: 6px; height: 6px; border-radius: 50%; background: #ccc; } .ug-dots i.on { background: #333; }
+.ug-work { margin: 0 6px 8px 10px; } .ug-work h2 { font-size: 19px; font-weight: 400; }
+.ug-search input { width: 466px; height: 23px; font-size: 14px; padding-right: 24px; }
+.ug-search svg { width: 18px; height: 18px; top: 2px; right: 3px; }
+.ug-table th { height: 46px; font: 400 15px Arial, 'Helvetica Neue', sans-serif; padding-left: 10px; }
+.ug-table th:first-child { padding-left: 40px; }
+.ug-table th .ug-sort { top: 13px; width: 7px; height: 11px; }
+.ug-table td { height: 47px; font-size: 15px; padding: 0 10px; }
+.ug-grade { min-width: 46px; height: 46px; left: 10px; font-size: 15px; }
+.ug-grade--wide { min-width: 54px; } .ug-grade--NG { min-width: 56px; }

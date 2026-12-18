@@ -454,3 +454,120 @@ a.mwk-tile:hover { background: #eef1f6; }
 .mwk-news p { margin-bottom: 24px; }
 .mwk-news p:last-child { margin-bottom: 8px; }
 .mwk-ft { height: 18px; flex: none; background: #e5352a; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; padding: 0 calc((1920px - 1296px) / 2); line-height: 18px; }
+
+/* ── 2026-12 layout (notes-ref/SChool/mywings/homepage.png, student resources*.png): white top bar, left-aligned menu bars,
+   tiles on a 170px step, the Student page restyled. Later rules here override the first build's above. */
+.mw-head { position: absolute; left: 0; top: 0; width: 100%; height: 71px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.35); z-index: 3; color: #0e223e; }
+.mw-hic { position: absolute; left: 14px; top: 25px; display: flex; gap: 9px; }
+.mw-hic svg { width: 22px; height: 20px; display: block; }
+.mw-hlogo { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); height: 56px; color: #0e223e; font: 600 40px Georgia, serif; line-height: 56px; }
+.mw-hlogo img { height: 56px; width: auto; display: block; }
+.mw-hdown { position: absolute; right: 12px; top: 26px; width: 17px; height: 17px; } .mw-hdown svg { width: 100%; height: 100%; display: block; }
+.mw-head, .mw-side { will-change: transform; }
+.mw-side { top: 71px; z-index: 2; height: calc(100% - 71px); border-right: 0; font-family: Arial, 'Helvetica Neue', sans-serif; color: #0e223e; }
+.mw-si { height: 36px; font-size: 14.5px; font-weight: 400; color: #11213e; }
+.mw-si span { top: 0; line-height: 36px; }
+.mw-si.b span:not(.mw-sic) { font-weight: 700; }
+.mw-si.on { background: #29b0e0; color: #fff; } .mw-si.on .mw-sic { color: #fff; }
+.mw-sic { left: 16px; top: 8px; height: 20px; color: #0e223e; }
+.mw-sic svg { height: 20px; max-width: 22px; }
+.mw-sh { height: 36px; background: #0e223e; font: 400 17px/37px Arial, 'Helvetica Neue', sans-serif; text-align: left; padding-left: 12px; }
+.mw-t { background: #0e223d; }
+.mw-car { position: absolute; width: 330px; height: 160px; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.35); border: 1px solid #c9d3de; }
+.mw-car img.mw-a { object-fit: cover; }
+.mw-cb { position: absolute; bottom: 10px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.mw-cb.p { left: 8px; } .mw-cb.n { right: 8px; }
+.mw-wt { left: 8px; top: 8px; font-size: 15px; font-weight: 700; }
+.mw-pill { right: 8px; top: 8px; height: 19px; padding: 0 8px 0 4px; border: 1px solid #5d6f84; border-radius: 10px; background: #0b1a2e; font-size: 8.5px; font-weight: 600; line-height: 18px; display: flex; gap: 3px; align-items: center; }
+.mw-pill svg { width: 10px; height: 10px; }
+.mw-wb { background: #0a1b31; border: 1px solid #33475e; border-radius: 4px; }
+.mw-wb small, .mw-wb b { position: absolute; left: 10px; display: block; }
+.mw-wb small { font-size: 9px; font-weight: 600; letter-spacing: .3px; color: #c9d3de; }
+.mw-wb b { font-size: 12.5px; font-weight: 700; }
+.mw-wb svg { width: 100%; height: 100%; display: block; }
+.mw-dots { display: flex; justify-content: center; gap: 5px; }
+.mw-dots i { width: 6px; height: 6px; border-radius: 50%; background: #6f8196; } .mw-dots i.on { background: #fff; }
+.mw-bi { left: 8px; top: 9px; width: 15px; height: 17px; border-radius: 2px; background: #fff; color: #0e223d; font-size: 12px; font-weight: 800; text-align: center; line-height: 18px; }
+.mw-br { left: 8px; width: 142px; display: flex; justify-content: space-between; font-size: 10px; font-weight: 500; }
+.mw-br span + span { font-size: 10.5px; font-weight: 600; }
+.mw-br.t span { font-size: 12.5px; font-weight: 700; } .mw-br.t span + span { font-size: 14px; }
+.mw-uc { left: 8px; width: 250px; font-size: 14.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mw-arr { width: 24px; height: 24px; color: #fff; opacity: .9; } .mw-arr svg { width: 100%; height: 100%; display: block; }
+.mw-upc span.mw-a svg { width: 100%; height: 100%; display: block; }
+.mw-cv { background: #0e223d; }
+.mw-cvb { width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #0e223d; font-size: 11px; font-weight: 600; text-align: center; line-height: 21px; }
+.mw-cvp { width: 44px; height: 44px; color: #c9d3de; } .mw-cvp svg, .mw-cv span.mw-a svg { width: 100%; height: 100%; display: block; }
+.mw-cvl { overflow-y: auto; border-left: 1px solid #33475e; scrollbar-width: thin; }
+.mw-cvl div { padding: 12px 34px 12px 8px; font-size: 12.5px; font-weight: 500; line-height: 19px; border-bottom: 1px solid #22374f; }
+.mw-clb { left: 80px; top: 26px; width: 238px; height: 58px; border: 1px solid #c9d3de; border-radius: 2px; text-align: center; font-size: 14px; font-weight: 500; line-height: 23px; padding-top: 6px; }
+.mw-clr { left: 9px; width: 310px; height: 46px; border: 1px solid #4d6078; border-radius: 2px; }
+.mw-clr span { position: absolute; left: 48px; right: 26px; top: 15px; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mw-clr svg { position: absolute; right: 9px; top: 16px; width: 9px; height: 13px; color: #c9d3de; }
+.mw-t span.mw-a > svg { width: 100%; height: 100%; display: block; }
+.mw-abq { left: 10px; top: 32px; width: 310px; font-size: 11.5px; font-style: italic; line-height: 15px; color: #dfe6ee; }
+.mw-abq small { font-style: normal; font-size: 10px; }
+
+/* Student page, 2026-12 */
+.st { top: 71px; height: calc(100% - 71px); font-family: Arial, 'Helvetica Neue', sans-serif; }
+.st-crumb { padding: 12px 0 0 20px; font-size: 14.5px; height: 41px; }
+.st-sub { width: 371px; }
+.st-si { height: 59px; padding-left: 13px; font-size: 14.5px; border-bottom: 1px solid #ddd; }
+.st-si svg { width: 42px; height: 36px; margin-right: 17px; color: #0e223e; }
+.st-si.on { background: #cfe6f2; color: #222; box-shadow: inset 3px 0 0 #0e223e; }
+.st-si.on svg { color: #0e223e; }
+.st-si.nest { padding-left: 12px; }
+.st-nest { width: 38px; height: 26px; margin-right: 11px; object-fit: contain; display: block; }
+.st-ext { display: inline-block; width: 14px; height: 14px; margin-left: 10px; color: #444; } .st-ext svg { width: 14px; height: 14px; margin: 0; }
+.st-head { height: 86px; background: #0e223e; font-size: 28px; font-weight: 400; letter-spacing: 0; padding-left: 33px; line-height: 88px; }
+.st-tiles { max-width: 1180px; margin: 14px auto 0; }
+.st-tile { width: 110px; height: 100px; margin: 0 10px 20px; background: #0e223e; border-radius: 0; box-shadow: none; }
+.st-tile svg { top: 14px; height: 36px; color: #29b0e0; }
+.st-tile b { top: 62px; font-size: 13.5px; line-height: 14px; letter-spacing: 0; }
+.st-tile b.one { top: 62px; }
+a.st-tile:hover { background: #1a3a62; }
+.st-tabs { margin: 0 14px; height: 42px; border: 2px solid #0e223e; border-radius: 2px; }
+.st-tab { font-size: 14.5px; color: #666; }
+.st-tab svg { height: 14px; color: #888; }
+.st-tab.on { background: #0e223e; font-weight: 400; }
+.st-body { padding: 0 14px 40px; }
+.st-btns { margin-top: 35px; gap: 10px; }
+.st-btns > * { height: 36px; padding: 0 21px; font-size: 14px; }
+.st-btns .n { background: #0e223e; color: #fff; }
+.st-btns .g { background: #e3e3e3; color: #444; }
+.st-h { font-size: 21px; font-weight: 700; margin: 36px 0 14px; color: #333; }
+.st-list { border: 1px solid #ddd; }
+.st-list div { position: relative; height: 43px; line-height: 43px; padding-left: 14px; font-size: 14.5px; color: #222; border-bottom: 1px solid #ddd; }
+.st-list div svg { position: absolute; right: 14px; top: 15px; width: 9px; height: 14px; color: #555; }
+.st-p { font-size: 14.5px; line-height: 18px; color: #444; margin: 0 0 14px; }
+.st-fs { display: inline-block; border: 1px solid #ccc; border-radius: 2px; padding: 9px 20px; font-size: 14px; font-weight: 700; color: #444; }
+.mw-si .mw-sic { top: 8px; line-height: normal; }
+.mw-hlogo { height: 47px; overflow: hidden; } .mw-hlogo img { height: 62px; }
+.st a.st-tile { color: #fff; }
+.mw-hlogo { top: 6px; height: 54px; } .mw-hlogo img { height: 76px; }
+
+/* Canvas → All Courses (#/v/mywings/canvas), notes-ref/SChool/mywings/canvas courses*.png */
+.mwx-cv { background: #fff; color: #2d3b45; font-family: Lato, 'Helvetica Neue', Arial, sans-serif; }
+.mwx-cv .mwx-stage { flex-direction: row; }
+.mwc-nav { position: fixed; left: 0; top: 0; width: 84px; height: 100%; min-height: 945px; background: #0e223e; color: #fff; display: flex; flex-direction: column; align-items: center; }
+.mwx-cv .mwc-nav { position: absolute; }
+.mwc-logo { display: block; width: 60px; height: 64px; margin: 10px 0 12px; object-fit: contain; font: 700 26px Georgia, serif; text-align: center; line-height: 64px; }
+.mwc-ni { width: 84px; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; }
+.mwc-ni svg { width: 24px; height: 24px; }
+.mwc-ni b { font-weight: 400; }
+.mwc-ni.on { background: #fff; color: #0e223e; }
+.mwc-av { display: block; width: 36px; height: 36px; border-radius: 50%; background: #4b5a6b; border: 2px solid #fff; }
+.mwc-ni:first-of-type { height: 72px; margin-bottom: 4px; }
+.mwc-col { margin-top: auto; margin-bottom: 14px; width: 26px; height: 22px; } .mwc-col svg { width: 100%; height: 100%; }
+.mwc-main { margin-left: 132px; width: 1270px; padding: 40px 0 60px; }
+.mwc-main h1 { font-size: 30px; font-weight: 300; margin: 0 0 87px; }
+.mwc-main h2 { font-size: 30px; font-weight: 300; margin: 24px 0 26px; }
+.mwc-t { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 16px; }
+.mwc-t th { text-align: left; font-weight: 700; padding: 0 0 10px 7px; border-bottom: 1px solid #c7cdd1; }
+.mwc-t th span { display: inline-block; width: 7px; height: 11px; margin-left: 8px; color: #2d3b45; } .mwc-t th span svg { width: 7px; height: 11px; display: block; }
+.mwc-t th:nth-child(1) { width: 126px; } .mwc-t th:nth-child(2) { width: 383px; } .mwc-t th:nth-child(3) { width: 280px; } .mwc-t th:nth-child(4) { width: 178px; } .mwc-t th:nth-child(5) { width: 177px; }
+.mwc-t td { height: 56px; padding: 0 7px; border-bottom: 1px solid #c7cdd1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mwc-t td:first-child svg { width: 17px; height: 17px; color: #2d3b45; display: block; }
+.mwc-t td a { color: #2b7abc; } .mwc-t td a i { display: inline-block; width: 9px; height: 9px; margin: 0 13px 1px 1px; }
+.mwc-t tr.np { background: #f5f5f5; }
+.mwc-t td.no { color: #e66135; }
+.mwx-stage > main.mwc-main { flex: none; } .mwc-logo { width: 70px; height: 72px; margin: 6px 0 8px; }

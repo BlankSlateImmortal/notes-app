@@ -40,6 +40,11 @@ export function normalizeMyWings(d) {
     finaid: { year: str(d.finaid?.year), reqs: (Array.isArray(d.finaid?.reqs) ? d.finaid.reqs : []).slice(0, 12).map((x) => (Array.isArray(x) ? [str(x[0]), str(x[1]), str(x[2])] : ['', '', ''])) },
     // Parking: balance, vehicles [make/model, plate], permits [name, valid]
     parking: { balance: str(d.parking?.balance), vehicles: (Array.isArray(d.parking?.vehicles) ? d.parking.vehicles : []).slice(0, 6).map(pair), permits: (Array.isArray(d.parking?.permits) ? d.parking.permits : []).slice(0, 6).map(pair) },
+    // home tiles added with the 2026-12 layout: the gym count, Perch clubs (mine + suggested), the Study Abroad quote, Canvas badges
+    wellness: { actual: str(d.wellness?.actual), forecast: str(d.wellness?.forecast), status: str(d.wellness?.status) },
+    clubs: { mine: (Array.isArray(d.clubs?.mine) ? d.clubs.mine : []).slice(0, 4).map((x) => str(x)), explore: (Array.isArray(d.clubs?.explore) ? d.clubs.explore : []).slice(0, 4).map((x) => str(x)) },
+    abroad: { quote: str(d.abroad?.quote), by: str(d.abroad?.by) },
+    canvas: { courses: Number(d.canvas?.courses) || 0, groups: Number(d.canvas?.groups) || 0 },
     img,
   };
 }
