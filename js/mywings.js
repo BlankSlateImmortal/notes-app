@@ -30,6 +30,16 @@ export function normalizeMyWings(d) {
     advisor: { name: str(d.advisor?.name), title: str(d.advisor?.title), ext: str(d.advisor?.ext), office: str(d.advisor?.office), phone: str(d.advisor?.phone), email: str(d.advisor?.email) },
     sessions: str(d.sessions),
     account: { name: str(d.account?.name), notice: str(d.account?.notice) }, // My Bill pages: the name shown, UNF's notice (optional)
+    // Academic Transcript → Student Information (the rest of the transcript comes from the School data, js/unf.js)
+    student: { birthDate: str(d.student?.birthDate), type: str(d.student?.type), minor: str(d.student?.minor), levelComments: str(d.student?.levelComments) },
+    // Student → Registration tab: time tickets, [term, begin, end] (begin/end as UNF prints them: "Apr 13, 2026 05:00 PM")
+    registration: (Array.isArray(d.registration) ? d.registration : []).slice(0, 4).map((x) => (Array.isArray(x) ? [str(x[0]), str(x[1]), str(x[2])] : ['', '', ''])),
+    // Student → My Bill tab: [title, term, amount, due date] cards (none = made from bill.rows)
+    billTab: (Array.isArray(d.billTab) ? d.billTab : []).slice(0, 4).map((x) => (Array.isArray(x) ? [0, 1, 2, 3].map((i) => str(x[i])) : ['', '', '', ''])),
+    // Financial Aid → Home: the aid year and the Student Requirements, [title, last update, status]
+    finaid: { year: str(d.finaid?.year), reqs: (Array.isArray(d.finaid?.reqs) ? d.finaid.reqs : []).slice(0, 12).map((x) => (Array.isArray(x) ? [str(x[0]), str(x[1]), str(x[2])] : ['', '', ''])) },
+    // Parking: balance, vehicles [make/model, plate], permits [name, valid]
+    parking: { balance: str(d.parking?.balance), vehicles: (Array.isArray(d.parking?.vehicles) ? d.parking.vehicles : []).slice(0, 6).map(pair), permits: (Array.isArray(d.parking?.permits) ? d.parking.permits : []).slice(0, 6).map(pair) },
     img,
   };
 }

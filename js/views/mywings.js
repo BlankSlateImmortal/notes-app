@@ -3,6 +3,9 @@
 //   #/v/mywings/student           Student in the side menu: Student Resources, Student Advising tab (scrolls, like the real page)
 //   #/v/mywings/student/schedule  the same page with the Schedule tab: the week, in the real tab's look (js/views/mywings-schedule.js)
 //   #/v/mywings/bill, /bill/account  the My Bill tile's pages: UNF's billing site, Overview and My Account (js/views/mywings-bill.js)
+//   #/v/mywings/student/records, /student/registration, /student/bill  Records, the Registration and My Bill tabs
+//   #/v/mywings/banner, /transcript(/view|/print), /finaid, /parking(/vehicles|/permits)  pages of their own
+//   (the last two lines: js/views/mywings-pages.js, from the 2026-12-18 references)
 // Text and pictures come from js/mywings.js (private file). Tiles that have a page here open it: Canvas, Degree Works,
 // the calendar tile (Schedule); on Student, Final Grades, Schedule and My Degree Evaluation.
 import { esc, toast } from '../ui.js';
@@ -11,6 +14,7 @@ import { SIDE, TILE, ST } from '../mywings-icons.js';
 import { renderMyWingsSchedule } from './mywings-schedule.js';
 import { renderBill } from './mywings-bill.js';
 import { loadUnf } from '../unf.js';
+import { recordsHtml, registrationHtml, billTabHtml, renderPage } from './mywings-pages.js';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Montserrat:ital,wght@0,500;0,600;0,700;1,700&display=swap';
 const CHEV = '<svg class="mw-chev" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="#fff" stroke-width="2"/></svg>';
@@ -28,20 +32,21 @@ const QL = [['q_cal', 'Academic Calendar', 3, null], ['q_award', 'Academic Works
 // Student page
 const ST_MIN = 941; // the Student page is at least one screen tall at 1920 wide; it grows with its tab's content
 const ST_END = 60; // room under the content for the app's bottom bar
-const ST_SUB = [['house', 'Student Resources', true], ['box-archive', 'Records'], ['wrench', 'Academic Support'], ['file-lines', 'Forms'], ['display', 'Training &amp; Development']];
-const ST_TILES = [['user', 'Banner Self<br>Service'], ['car', 'Parking'], ['file-lines', 'Order<br>Transcripts'], ['chart-line', 'My Trends'],
-  ['user-doctor', 'SHS Patient<br>Portal'], ['money-check-dollar', 'Financial Aid'], ['hourglass-half', 'OneStop Q-<br>UNF'], ['house-user', 'myHousing']];
+const ST_SUB = [['house', 'Student Resources', '#/v/mywings/student'], ['box-archive', 'Records', '#/v/mywings/student/records'], ['wrench', 'Academic Support'], ['file-lines', 'Forms'], ['display', 'Training &amp; Development']];
+const ST_TILES = [['user', 'Banner Self<br>Service', '#/v/mywings/banner'], ['car', 'Parking', '#/v/mywings/parking'], ['file-lines', 'Order<br>Transcripts'], ['chart-line', 'My Trends'],
+  ['user-doctor', 'SHS Patient<br>Portal'], ['money-check-dollar', 'Financial Aid', '#/v/mywings/finaid'], ['hourglass-half', 'OneStop Q-<br>UNF'], ['house-user', 'myHousing']];
 // [icon, label, link, tab id when the tab's content is shown here]
-const ST_TABS = [['graduation-cap', 'Student Advising', '#/v/mywings/student', 'advising'], ['chart-simple', 'Final Grades', '#/v/unf-grades'], ['rectangle-list', 'Registration'],
-  ['calendar-days', 'Schedule', '#/v/mywings/student/schedule', 'schedule'], ['file-invoice-dollar', 'My Bill']];
+const ST_TABS = [['graduation-cap', 'Student Advising', '#/v/mywings/student', 'advising'], ['chart-simple', 'Final Grades', '#/v/unf-grades'], ['rectangle-list', 'Registration', '#/v/mywings/student/registration', 'registration'],
+  ['calendar-days', 'Schedule', '#/v/mywings/student/schedule', 'schedule'], ['file-invoice-dollar', 'My Bill', '#/v/mywings/student/bill', 'bill']];
 // the offices the Student Advising tab lists (UNF's own list; only the first four were in the reference)
 const ST_OFFICES = ['First-Year Advising Office', 'Brooks College of Health Advising', 'Coggin College of Business Advising', 'College of Arts and Sciences Advising'];
 
 export async function render(root, { noteId, part } = {}) {
   const student = noteId === 'student';
   const bill = noteId === 'bill'; // the My Bill tile's pages, drawn by js/views/mywings-bill.js
-  const tab = student && part === 'schedule' ? 'schedule' : 'advising';
-  const unf = tab === 'schedule' ? await loadUnf() : null;
+  const own = ['banner', 'transcript', 'finaid', 'parking'].includes(noteId); // pages of their own (js/views/mywings-pages.js)
+  const tab = student && ['schedule', 'registration', 'bill', 'records'].includes(part) ? part : 'advising';
+  const unf = tab !== 'advising' || own ? await loadUnf() : null;
   // Hind + Montserrat come with the app's main font link (index.html, m/index.html); add them here only if a page lacks them
   if (![...document.querySelectorAll('link[rel=stylesheet]')].some((x) => x.href.includes('family=Hind'))) {
     const l = document.createElement('link');
@@ -171,18 +176,21 @@ export async function render(root, { noteId, part } = {}) {
     <div class="st">
       <div class="st-crumb"><a href="#/v/mywings">Home</a><i>/</i>Student</div>
       <div class="st-row">
-        <nav class="st-sub" aria-label="Student">${ST_SUB.map(([k, t, on]) => `<span class="st-si${on ? ' on' : ''}">${ST[k]}${t}</span>`).join('')}</nav>
-        <main class="st-main">
+        <nav class="st-sub" aria-label="Student">${ST_SUB.map(([k, t, href], i) => {
+          const on = tab === 'records' ? i === 1 : i === 0;
+          return `<${href ? `a href="${href}"` : 'span'} class="st-si${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''}>${ST[k]}${t}</${href ? 'a' : 'span'}>`;
+        }).join('')}</nav>
+        <main class="st-main">${tab === 'records' ? `<div class="st-body mwr-body">${recordsHtml()}</div>` : `
           <div class="st-head">Student Resources</div>
-          <div class="st-tiles">${ST_TILES.map(([k, t]) => `<span class="st-tile">${ST[k]}<b${t.includes('<br>') ? '' : ' class="one"'}>${t}</b></span>`).join('')}</div>
+          <div class="st-tiles">${ST_TILES.map(([k, t, href]) => `<${href ? `a href="${href}"` : 'span'} class="st-tile">${ST[k]}<b${t.includes('<br>') ? '' : ' class="one"'}>${t}</b></${href ? 'a' : 'span'}>`).join('')}</div>
           <nav class="st-tabs">${ST_TABS.map(([k, t, href, id]) => `<${tag2(href)} class="st-tab${id === tab ? ' on' : ''}"${id === tab ? ' aria-current="page"' : ''}>${ST[k]}${t}</${href ? 'a' : 'span'}>`).join('')}</nav>
-          ${tab === 'schedule' ? '<section class="st-body st-sch" id="st-sch"></section>' : `<section class="st-body">
+          ${tab === 'schedule' ? '<section class="st-body st-sch" id="st-sch"></section>' : tab === 'registration' ? registrationHtml(d, unf) : tab === 'bill' ? billTabHtml(d, unf) : `<section class="st-body">
             <div class="st-adv">${d?.img?.adv_photo ? `<img src="${d.img.adv_photo}" alt="">` : '<i class="ph"></i>'}<div>${esc(a.name || '')}<br>${esc(a.title || '')}</div></div>
             <div class="st-box">${row('location-dot', a.office, 'Office')}${row('phone', a.phone, 'Phone')}${row('envelope', a.email, 'Email')}</div>
             <div class="st-btns"><span class="c">Schedule Advising Appointment</span><span class="c">My Upcoming Appointments</span><a class="g" href="#/v/unf">My Degree Evaluation</a></div>
             <div class="st-h">Advising</div>
             <div class="st-list">${ST_OFFICES.map((o) => `<div>${o}</div>`).join('')}</div>
-          </section>`}
+          </section>`}`}
         </main>
       </div>
     </div>`;
@@ -190,6 +198,7 @@ export async function render(root, { noteId, part } = {}) {
 
   const draw = () => {
     if (bill) return renderBill(root, { d, page: part === 'account' ? 'account' : 'overview' });
+    if (own) return renderPage(root, { d, unf, page: noteId, part });
     root.innerHTML = `<div class="mw${student ? ' is-scroll' : ''}" id="mw">${html()}${student ? '<div class="mw-sizer" id="mw-sizer"></div>' : ''}</div>`;
     const stage = root.querySelector('#mw-stage');
     const sizer = root.querySelector('#mw-sizer');
