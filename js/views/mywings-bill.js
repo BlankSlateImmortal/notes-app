@@ -53,8 +53,8 @@ export function renderBill(root, { d, page }) {
       <h3>Do you want<br>help paying?</h3><p>Do you know someone that would like to help you pay? Invite them to have access to your account!</p>
       <button type="button" disabled>Send a payer invitation</button></div></div></section>
     <aside class="mb-note" aria-label="Notifications"><div class="mb-nh">${I.bell}Notifications</div>${I.x}
-      <div class="mb-nb">${I.bang}<div><span class="mb-link">View Bill By Term (For Students Only)</span><span class="mb-link">View Account by Term (For Students Only)</span>
-      <b>${esc(notice)}</b></div></div></aside>
+      <div class="mb-nb">${I.bang}<div><span class="mb-link">View Bill by Term <span class="nw">(For Students Only)</span></span><span class="mb-link">View Account by Term <span class="nw">(For Students Only)</span></span>
+      <p class="mb-ntext">${esc(notice)}</p></div></div></aside>
   </div>`;
 
   const account = `<div class="mb-ac"><div class="mb-band2"></div><div class="mb-col" id="mb-col">
