@@ -25,3 +25,12 @@ body.has-gb #app { padding-bottom: 44px; }
 .gb-q { flex: none; max-width: 38vw; min-height: 30px; padding: 0 10px; border: 1px solid #ffc247; background: transparent; color: #ffc247; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .gb-q:hover, .gb-q:focus-visible { background: rgba(255, 194, 71, .1); outline: none; }
 @media (max-width: 760px) { .gb-q { max-width: 30vw; } .gb-ghost[data-end] { display: none; } }
+/* Auto-hide on a laptop with a mouse: the bar and the stopwatch card (css/timer.css) sit below the screen until the
+   pointer nears the bottom edge (body.bars-peek, set in js/goals-bar.js) or you are typing in one of them. */
+@media (hover: hover) and (pointer: fine) {
+  .gb, .sw { transition: transform .22s ease, opacity .22s ease; }
+  body:not(.bars-peek) .gb:not(:focus-within) { transform: translateY(100%); }
+  body:not(.bars-peek) .sw:not(:focus-within) { transform: translateY(calc(100% + 64px)); opacity: 0; pointer-events: none; }
+  body.has-gb #app { padding-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .gb, .sw { transition: none; } }

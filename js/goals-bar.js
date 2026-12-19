@@ -59,10 +59,31 @@ export function mountGoals() {
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && adding) { adding = false; paint(); } });
   bus.addEventListener('goals', paint);
   bus.addEventListener('review-line', paint);
+  watchPeek();
   paint();
 }
 export function destroyGoals() {
   bus.removeEventListener('goals', paint);
   bus.removeEventListener('review-line', paint);
-  el?.remove(); el = null; adding = false; document.body.classList.remove('has-gb');
+  document.removeEventListener('pointermove', onPointer);
+  document.documentElement.removeEventListener('mouseleave', onLeave);
+  el?.remove(); el = null; adding = false; document.body.classList.remove('has-gb', 'bars-peek');
+}
+
+// Auto-hide (laptop with a mouse; the CSS lives in css/goals.css): the bar and the stopwatch card stay tucked below the
+// screen and slide up while the pointer is near the bottom edge or over either of them. Typing in one keeps it up.
+const PEEK_PX = 56;
+let peekTimer = 0;
+function setPeek(on) {
+  clearTimeout(peekTimer);
+  if (on) document.body.classList.add('bars-peek');
+  else peekTimer = setTimeout(() => document.body.classList.remove('bars-peek'), 350);
+}
+function onPointer(e) {
+  setPeek(e.clientY >= window.innerHeight - PEEK_PX || !!(e.target.closest && e.target.closest('.gb, .sw')));
+}
+function onLeave() { setPeek(false); }
+export function watchPeek() {
+  document.addEventListener('pointermove', onPointer, { passive: true });
+  document.documentElement.addEventListener('mouseleave', onLeave);
 }

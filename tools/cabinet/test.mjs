@@ -26,7 +26,8 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 
 // ---- chromium over CDP ----
 const dir = mkdtempSync(join(tmpdir(), 'cabtest-'));
-const proc = spawn('chromium', ['--headless=new', '--hide-scrollbars', '--no-first-run', `--user-data-dir=${dir}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+// --blink-settings: headless has no pointing device (hover: none); make it a laptop with a mouse (hover, fine pointer) like the real one
+const proc = spawn('chromium', ['--headless=new', '--hide-scrollbars', '--no-first-run', '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4', `--user-data-dir=${dir}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const wsUrl = await new Promise((resolveUrl, reject) => {
   let buf = '';
   proc.stderr.on('data', (d) => { buf += d; const m = buf.match(/ws:\/\/[^\s]+/); if (m) resolveUrl(m[0]); });
@@ -614,6 +615,29 @@ scenario('phone: the tools are icons with a more menu', async () => {
   check('⋯ shows ORBIT and SOUND', await evalJs(`[...document.querySelectorAll('.sk-sec')].filter((b)=>b.getBoundingClientRect().width>0).length === 2`));
   check('the goals bar fits the width', await evalJs(`document.documentElement.scrollWidth <= window.innerWidth + 1 && document.querySelector('.gb').getBoundingClientRect().width <= window.innerWidth + 1`));
   noErrors('phone');
+});
+
+scenario('goals bar + stopwatch: tucked away until the pointer nears the bottom', async () => {
+  await fresh();
+  await waitFor(`!!document.querySelector('.gb') && !!document.querySelector('.sw [data-open]')`, 6000);
+  const mouse = await evalJs(`matchMedia('(hover: hover) and (pointer: fine)').matches`);
+  check('this browser counts as a laptop with a mouse', mouse);
+  const tucked = `(()=>{ const g=document.querySelector('.gb').getBoundingClientRect(), s=document.querySelector('.sw').getBoundingClientRect(); return g.top >= innerHeight - 1 && s.top >= innerHeight - 1; })()`;
+  const shown = `(()=>{ const g=document.querySelector('.gb').getBoundingClientRect(), s=document.querySelector('.sw').getBoundingClientRect(); return g.bottom <= innerHeight + 1 && g.top < innerHeight - 40 && s.bottom <= innerHeight - 44; })()`;
+  const move = (y) => evalJs(`document.body.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 400, clientY: ${y} }))`);
+  await move(200); await wait(700);
+  check('with the pointer up the page, both are below the screen', await evalJs(tucked));
+  await move(`innerHeight - 10`); await wait(500);
+  check('pointer at the bottom edge: both slide up', await evalJs(shown));
+  await evalJs(`document.querySelector('.sw [data-open]').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 400, clientY: 300 }))`); await wait(700);
+  check('pointer over the stopwatch keeps them up', await evalJs(shown));
+  await move(200); await wait(700);
+  check('pointer back up the page: tucked away again', await evalJs(tucked));
+  await evalJs(`document.querySelector('.gb [data-open]').click()`); await waitFor(`!!document.querySelector('.gb-in')`, 2000);
+  await evalJs(`document.querySelector('.gb-in').focus()`); await move(200); await wait(700);
+  check('typing a goal keeps the bar up', await evalJs(`document.querySelector('.gb').getBoundingClientRect().bottom <= innerHeight + 1 && document.querySelector('.gb').getBoundingClientRect().top < innerHeight - 40`));
+  check('the page no longer reserves space for the bar', await evalJs(`getComputedStyle(document.getElementById('app')).paddingBottom === '0px'`));
+  noErrors('peek');
 });
 
 scenario('sky: stars, warp, a star\'s system, items and their cabinets', async () => {
