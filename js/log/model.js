@@ -126,6 +126,7 @@ export function mdHtml(md) {
     const q = line.match(/^>\s?(.*)$/);
     if (q) { if (para.length || list) { const keep = quote; quote = null; flush(); quote = keep; } (quote = quote || []).push(q[1].trim()); continue; }
     if (quote) endQuote();
+    if (/^[☐☑]/.test(line)) { flush(); out.push(`<p class="tick">${inline(line.trim())}</p>`); continue; }
     if (/^\s*(\*\s*){3,}$/.test(line)) { flush(); out.push('<hr>'); continue; }
     const h = line.match(/^(#{1,4})\s+(.*)$/);
     const li = line.match(/^\s*[-*]\s+(.*)$/);

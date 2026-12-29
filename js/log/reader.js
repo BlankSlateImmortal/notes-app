@@ -5,6 +5,7 @@ import { getSetting, setSetting } from '../store.js';
 import { loadLife, save } from '../life/data.js';
 import * as lies from '../cabinet/lies.js';
 import { DOCS, chaptersOf, entriesFrom, diff, roundOf, changelog, waiting, search, readMinutes, canvasLink, mdHtml } from './model.js';
+import { mountMusic } from './music.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const up = (s) => String(s ?? '').toUpperCase();
@@ -23,6 +24,8 @@ export async function mount(root, { phone = false, head }) {
   let marks = (await getSetting(MARKS, null)) || {};
   let size = (await getSetting(SIZE, null)) || 15;
   let view = { at: 'home' }, q = '';
+  root.innerHTML = '<div><div></div><div></div></div>'; // the page is redrawn in the second; the music in the first keeps playing
+  const [musicEl, page] = root.firstChild.children, music = mountMusic(musicEl);
   const list = () => L.log || [];
   const byDoc = (d) => list().filter((e) => e.doc === d).sort((a, b) => a.n - b.n);
   const qa = () => byDoc('qa').slice().reverse(); // newest round first
@@ -92,7 +95,7 @@ export async function mount(root, { phone = false, head }) {
     const sub = e.doc === 'story' ? `${e.part === 'sources' ? 'SOURCES' : chN ? `CHAPTER ${chN}` : 'INTRO'} · ${readMinutes(e.text)} MIN READ${pct ? ` · ${pct}% · RESUMES WHERE YOU STOPPED` : ''}` : `${readMinutes(e.text)} MIN READ`;
     return `${head(DOCS[e.doc].name, `SYSTEM // ${e.doc === 'story' ? esc(up(e.title)) : 'THE CURRENT TRUTH'}`)}
       <div class="lg-nav">${back(e.doc === 'story' ? 'story' : 'home', e.doc === 'story' ? 'CHAPTERS' : 'THE LOG')}${step(prev, -1)}${step(next, 1)}</div>
-      <div class="lg-k">${sub}</div><article class="lg-read" style="--lg-size:${size}px">${e.doc === 'story' ? `<h2 class="lg-h">${esc(up(e.title))}</h2>` : ''}<div class="lg-text">${mdHtml(e.text)}</div></article>${end}${tools}`;
+      <div class="lg-k">${sub}</div><article class="lg-read${e.doc === 'story' ? ' lg-book' : ''}" style="--lg-size:${size}px">${e.doc === 'story' ? `${chN ? `<p class="lg-n">Chapter ${chN}</p>` : ''}<h2 class="lg-h">${esc(e.title.replace(/^Chapter \d+:\s*/i, ''))}</h2>` : ''}<div class="lg-text">${mdHtml(e.text)}</div></article>${end}${tools}`;
   }
 
   function results() {
@@ -118,10 +121,11 @@ export async function mount(root, { phone = false, head }) {
   const onScroll = () => { clearTimeout(t); t = setTimeout(() => keepPlace(), 700); };
 
   function paint(resume = false) {
-    if (!lies.isOpen()) { root.innerHTML = `<div class="lg">${locked()}</div>`; return; }
-    root.innerHTML = `<div class="lg${phone ? ' ph' : ''}">${view.at === 'home' ? home() : view.at === 'doc' ? docList(view.doc) : view.at === 'search' ? results() : entry(view.id)}</div>`;
+    music.show(lies.isOpen() && (view.doc === 'story' || (view.at === 'entry' && list().find((e) => e.id === view.id)?.doc === 'story')));
+    if (!lies.isOpen()) { page.innerHTML = `<div class="lg">${locked()}</div>`; return; }
+    page.innerHTML = `<div class="lg${phone ? ' ph' : ''}">${view.at === 'home' ? home() : view.at === 'doc' ? docList(view.doc) : view.at === 'search' ? results() : entry(view.id)}</div>`;
     if (resume && view.at === 'entry' && marks[view.id]) { const ps = paras(); ps[Math.floor(marks[view.id] * ps.length)]?.scrollIntoView({ block: 'start' }); }
-    else document.querySelector('.ui-tc, .ptc')?.scrollIntoView?.({ block: 'start' }); // back to the top, header card included
+    else (musicEl.hidden || !phone ? document.querySelector('.ui-tc, .ptc') : musicEl)?.scrollIntoView?.({ block: 'start' }); // back to the top, header card included
   }
 
   async function importFiles(files) {

@@ -55,3 +55,9 @@ test('a system panel keeps its groups apart and is not given an attribution line
   assert.equal(mdHtml('> *Violet Star.*\n>\n> *Lie: **[a]***\n> *Hold: [Bright].*\n>\n> *Lie: **[b]***'),
     '<blockquote class="sys"><p><i>Violet Star.</i></p><p class="gap"></p><p><i>Lie: <b>[a]</b></i></p><p><i>Hold: [Bright].</i></p><p class="gap"></p><p><i>Lie: <b>[b]</b></i></p></blockquote>');
 });
+
+test('ticked lines stay on their own lines; the scores only ever load from YouTube\'s own player', async () => {
+  assert.equal(mdHtml('☑ One\n☐ Two'), '<p class="tick">☑ One</p><p class="tick">☐ Two</p>');
+  const { SCORES, embedUrl } = await import('../js/log/music.js');
+  for (const s of SCORES) { assert.ok(!!s.src !== !!s.list, s.id); assert.match(embedUrl(s), /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]+\?/); }
+});
