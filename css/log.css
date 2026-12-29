@@ -69,10 +69,6 @@
 .lg-book .lg-text blockquote.sys { padding: 1em 1.2em; border: 0; background: #1f1a15; color: #e6dccb; }
 .lg-book .lg-text blockquote.sys b { color: inherit; }
 .lg-book .lg-text hr { margin: 2em 0; color: #c79a55; } .lg-book .lg-text hr::after { content: '* * *'; letter-spacing: 0; font-size: 1em; }
-.lg-music { max-width: 720px; margin: 0 auto; padding: 20px 20px 0; color: #b9ab95; font: 400 17px/1.5 'EB Garamond', Georgia, serif; box-sizing: border-box; }
-.lg-music[hidden] { display: none; }
-.lg-music select { min-height: 44px; margin-left: 8px; padding: 0 10px; border: 0; background: #1f1a15; color: #e6dccb; font: inherit; }
-.lg-music select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.lg-player iframe { display: block; width: 100%; max-width: 356px; aspect-ratio: 16 / 9; min-height: 200px; margin-top: 10px; border: 0; }
-@media (min-width: 1560px) { .lg-player iframe { position: fixed; left: 20px; bottom: 90px; width: 356px; z-index: 5; } }
 .lg-book .lg-text p.tick { margin: 0 0 .2em; } .lg-book .lg-text p.tick + p:not(.tick) { margin-top: 1.1em; }
+.lg-text [data-cue] { display: block; height: 0; }
+.lg:not(.ph) .lg-tools { bottom: 56px; } /* clear of the goals bar */

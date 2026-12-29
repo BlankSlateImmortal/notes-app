@@ -56,8 +56,10 @@ test('a system panel keeps its groups apart and is not given an attribution line
     '<blockquote class="sys"><p><i>Violet Star.</i></p><p class="gap"></p><p><i>Lie: <b>[a]</b></i></p><p><i>Hold: [Bright].</i></p><p class="gap"></p><p><i>Lie: <b>[b]</b></i></p></blockquote>');
 });
 
-test('ticked lines stay on their own lines; the scores only ever load from YouTube\'s own player', async () => {
+test('ticked lines stay on their own lines; a music cue is a marker, not text, and search skips it', async () => {
   assert.equal(mdHtml('☑ One\n☐ Two'), '<p class="tick">☑ One</p><p class="tick">☐ Two</p>');
-  const { SCORES, embedUrl } = await import('../js/log/music.js');
-  for (const s of SCORES) { assert.ok(!!s.src !== !!s.list, s.id); assert.match(embedUrl(s), /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]+\?/); }
+  assert.equal(mdHtml('[[music: calm]]\n\nHi.'), '<span data-cue="calm"></span><p>Hi.</p>');
+  assert.deepEqual(search([{ id: 'a', doc: 'story', title: 'T', text: '[[music: calm]]\nHi.' }], 'calm'), []);
+  const { cueAt } = await import('../js/log/music.js'), tops = [{ name: 'a', top: -50 }, { name: 'none', top: 300 }, { name: 'b', top: 900 }];
+  assert.deepEqual([cueAt(tops, 200), cueAt(tops, 400), cueAt(tops, 1000), cueAt([{ name: 'a', top: 500 }], 100), cueAt([], 100)], ['a', null, 'b', 'a', null]);
 });

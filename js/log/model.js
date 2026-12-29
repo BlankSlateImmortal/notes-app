@@ -92,7 +92,7 @@ export function search(entries, q) {
   const k = String(q || '').trim().toLowerCase();
   if (k.length < 2) return [];
   return entries.flatMap((e) => {
-    const line = e.text.split('\n').find((l) => l.toLowerCase().includes(k)) || (e.title.toLowerCase().includes(k) ? e.title : null);
+    const line = e.text.split('\n').find((l) => !l.startsWith('[[') && l.toLowerCase().includes(k)) || (e.title.toLowerCase().includes(k) ? e.title : null);
     return line ? [{ id: e.id, doc: e.doc, title: e.title, line: line.trim().slice(0, 160) }] : [];
   }).slice(0, 40);
 }
@@ -126,6 +126,7 @@ export function mdHtml(md) {
     const q = line.match(/^>\s?(.*)$/);
     if (q) { if (para.length || list) { const keep = quote; quote = null; flush(); quote = keep; } (quote = quote || []).push(q[1].trim()); continue; }
     if (quote) endQuote();
+    const cue = line.match(/^\[\[music:\s*([\w-]+)\s*\]\]$/); if (cue) { flush(); out.push(`<span data-cue="${cue[1]}"></span>`); continue; } // music.js
     if (/^[☐☑]/.test(line)) { flush(); out.push(`<p class="tick">${inline(line.trim())}</p>`); continue; }
     if (/^\s*(\*\s*){3,}$/.test(line)) { flush(); out.push('<hr>'); continue; }
     const h = line.match(/^(#{1,4})\s+(.*)$/);

@@ -1,39 +1,41 @@
-// Film scores to read by, in the Log's story. Plays the official YouTube uploads in YouTube's own player: nothing is downloaded,
-// and nothing loads from YouTube until a film is picked. The player sits outside the page text, so it plays on between chapters.
-export const SCORES = [
-  { id: 'dune', name: 'Dune', src: 'uTmBeR32GRA' },
-  { id: 'dune2', name: 'Dune: Part Two', list: 'OLAK5uy_n7XC2b7RGlYFwWtXrFrKoARDZScip1GpQ' },
-  { id: 'dune3', name: 'Dune: Part Three', src: 'rns9x15b2Ug' },
-  { id: 'interstellar', name: 'Interstellar', src: 'YF1eYbfbH5k' },
-  { id: 'oppenheimer', name: 'Oppenheimer', list: 'OLAK5uy_mILURVALxTqJ_zGiItm1omaSNWl28HCkw' },
-  { id: 'reze', name: 'Chainsaw Man: Reze Arc', list: 'PLRW80bBvVD3WHPtbMNZ6mZyCsTdZgB3CY' },
-  { id: 'doomsday', name: 'Avengers: Doomsday', list: 'OLAK5uy_ncQYtIBPqlLR6upMN62EDyk1Cwe8Kc50k' },
-];
+// Music under the story. A chapter's text holds cue lines, [[music: name]]; the song of the last cue you scrolled past plays, low and
+// looping, and songs fade into each other. The files are the user's own: imported with the story, kept as private attachments.
+export const MUSIC_NOTE = 'log-music'; // the attachments' noteId, so they sync through the private repo like any other sound
 
-export function embedUrl(s) {
-  const base = 'https://www.youtube-nocookie.com/embed/';
-  return s.list ? `${base}videoseries?list=${s.list}&autoplay=1&playsinline=1` : `${base}${s.src}?autoplay=1&playsinline=1`;
+/** The cue in force: the last one whose top is above the line. tops: [{ name, top }] in page order. */
+export function cueAt(tops, line) {
+  let name = null;
+  for (const c of tops) { if (c.top > line && name !== null) break; name = c.name; }
+  return name === 'none' ? null : name;
 }
 
-/** Put the picker and player in el. Returns { show(on) }: the picker shows only in the story; a playing score stays. */
-export function mountMusic(el) {
-  let on = null, story = false;
-  el.className = 'lg-music';
-  el.innerHTML = `<label>Music <select aria-label="Film score to read by"><option value="">Off</option>${SCORES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('')}</select></label><div class="lg-player"></div>`;
-  const player = el.querySelector('.lg-player');
-  const draw = () => { el.hidden = !story && !on; };
-  el.querySelector('select').addEventListener('change', (e) => {
-    on = SCORES.find((s) => s.id === e.target.value) || null;
-    player.textContent = '';
-    if (on && !navigator.onLine) { player.textContent = 'Music needs a connection.'; on = null; e.target.value = ''; }
-    else if (on) {
-      const f = document.createElement('iframe');
-      f.src = embedUrl(on); f.title = `${on.name}, on YouTube`; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
-      f.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuses to play without it
-      player.append(f);
-    }
-    draw();
-  });
-  draw();
-  return { show(v) { story = v; draw(); } };
+/** cues() -> elements with data-cue, in order; urlFor(name) -> a playable address or ''. Returns { update, set, stop }. */
+export function score({ cues, urlFor, level = 0.4, fade = 2500 }) {
+  let on = true, want = null, cur = null, seq = 0, timer = 0;
+  const at = new Map(); // where each song was, so it carries on when it returns
+  const ramp = (a, to, ms, done) => {
+    clearInterval(a.ramp); const from = a.volume, t0 = Date.now();
+    a.ramp = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / ms); a.volume = from + (to - from) * k; if (k === 1) { clearInterval(a.ramp); done?.(); } }, 50);
+  };
+  const drop = (ms = fade) => { const old = cur; cur = null; if (old) ramp(old.a, 0, ms, () => { at.set(old.name, old.a.currentTime); old.a.pause(); }); };
+  async function go(name, ms) {
+    if (name === want && (cur || !name)) return;
+    want = name; const k = ++seq; drop(ms);
+    if (!name) return;
+    const url = await Promise.resolve(urlFor(name)).catch(() => '');
+    if (k !== seq || !url) return;
+    const a = new Audio(url); a.loop = true; a.volume = 0; a.currentTime = at.get(name) || 0;
+    try { await a.play(); } catch { if (k === seq) want = null; return; } // no tap on the page yet: the next one starts it
+    if (k !== seq) { a.pause(); return; }
+    cur = { name, a }; ramp(a, level, fade);
+  }
+  const now = () => { const els = cues(); go(on && !document.hidden && els.length ? cueAt(els.map((e) => ({ name: e.dataset.cue, top: e.getBoundingClientRect().top })), innerHeight * 0.6) : null, document.hidden ? 300 : fade); };
+  const update = () => { clearTimeout(timer); timer = setTimeout(now, 400); };
+  const nudge = () => { if (!cur) now(); };
+  document.addEventListener('scroll', update, true); document.addEventListener('visibilitychange', now);
+  document.addEventListener('pointerup', nudge); document.addEventListener('keydown', nudge);
+  return {
+    update: now, set(v) { on = v; now(); }, playing: () => cur?.name || null,
+    stop() { clearTimeout(timer); on = false; go(null, 600); document.removeEventListener('scroll', update, true); document.removeEventListener('visibilitychange', now); document.removeEventListener('pointerup', nudge); document.removeEventListener('keydown', nudge); },
+  };
 }

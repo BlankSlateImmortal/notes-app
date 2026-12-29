@@ -1,11 +1,11 @@
 // The Log reader (board DL1), shared by the phone (m/log.js, #log) and the laptop (#/life/log). Read-only; locked with Life (the same
 // code as the private space). The text lives in Life's data as the 'log' collection, so it reaches the phone through the private sync
 // repo and stays on the device for offline reading. Only the laptop can import: pick the vaults-devlog .md files, re-import to update.
-import { getSetting, setSetting } from '../store.js';
+import { getSetting, setSetting, addBlob, listBlobs, deleteBlob, blobURL } from '../store.js';
 import { loadLife, save } from '../life/data.js';
 import * as lies from '../cabinet/lies.js';
 import { DOCS, chaptersOf, entriesFrom, diff, roundOf, changelog, waiting, search, readMinutes, canvasLink, mdHtml } from './model.js';
-import { mountMusic } from './music.js';
+import { MUSIC_NOTE, score } from './music.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const up = (s) => String(s ?? '').toUpperCase();
@@ -14,6 +14,7 @@ const shortDay = (d) => (d ? `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}` : '
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'JUST NOW' : m < 60 ? `${m} MIN AGO` : m < 1440 ? `${Math.round(m / 60)} H AGO` : `${Math.round(m / 1440)} DAYS AGO`; };
 const MARKS = 'log:marks'; // { [entryId]: 0..1 read position, last: id }
 const SIZE = 'log:size';
+const MUSIC = 'log:music'; // false = off
 
 /**
  * Mount the reader in root. opts: { phone, head(title, meta) -> html (the phone's title card) or '' after setting the laptop's card }.
@@ -24,8 +25,9 @@ export async function mount(root, { phone = false, head }) {
   let marks = (await getSetting(MARKS, null)) || {};
   let size = (await getSetting(SIZE, null)) || 15;
   let view = { at: 'home' }, q = '';
-  root.innerHTML = '<div><div></div><div></div></div>'; // the page is redrawn in the second; the music in the first keeps playing
-  const [musicEl, page] = root.firstChild.children, music = mountMusic(musicEl);
+  let musicOn = (await getSetting(MUSIC, null)) !== false;
+  const music = score({ cues: () => [...root.querySelectorAll('.lg-book [data-cue]')], urlFor: async (name) => { const b = (await listBlobs(MUSIC_NOTE)).find((x) => x.name === name); return b ? blobURL(b.id) : ''; } });
+  music.set(musicOn);
   const list = () => L.log || [];
   const byDoc = (d) => list().filter((e) => e.doc === d).sort((a, b) => a.n - b.n);
   const qa = () => byDoc('qa').slice().reverse(); // newest round first
@@ -51,7 +53,7 @@ export async function mount(root, { phone = false, head }) {
         ${row('changelog', `${changelog(E).length} THING${changelog(E).length === 1 ? '' : 'S'} BUILT, NEWEST FIRST`)}
         ${link ? row('mockups', 'OPENS THE CANVAS', '<span class="lg-chip">↗</span>', link) : `<div class="lg-doc off"><span class="lg-l">M</span><span class="lg-rt"><b>MOCKUPS</b><small>NO CANVAS LINK IN THE NOTES YET</small></span></div>`}
       </div>
-      ${phone ? '' : `<label class="lg-imp"><input type="file" accept=".md,text/markdown" multiple data-import hidden><span class="lg-btn pri">IMPORT THE LOG · PICK THE .MD FILES</span></label>
+      ${phone ? '' : `<label class="lg-imp"><input type="file" accept=".md,text/markdown,audio/*" multiple data-import hidden><span class="lg-btn pri">IMPORT THE LOG · PICK THE .MD FILES AND SONGS</span></label>
         <div class="lg-k">STORY.MD · DECISIONS.MD · QA-LOG.MD · PLAN.MD · RE-IMPORT TO UPDATE; ONLY WHAT CHANGED IS SENT</div>`}
       <div class="lg-k lg-foot">▣ PRIVATE · LOCKED WITH LIFE · NEVER IN THE PUBLIC CODE · ${phone ? 'READ-ONLY ON THE PHONE' : 'THE PHONE ONLY READS'}</div>`;
   }
@@ -73,10 +75,11 @@ export async function mount(root, { phone = false, head }) {
       <div class="lg-nav">${back('home', 'THE LOG')}</div><div class="lg-list" style="--lg-size:${size}px">${body}</div>`;
   }
 
+  const tune = (id) => (/\[\[music:/.test(list().find((x) => x.id === id)?.text || '') ? `<button class="lg-btn" type="button" data-music aria-pressed="${musicOn}" aria-label="Music">♪ ${musicOn ? 'ON' : 'OFF'}</button>` : '');
   function entry(id) {
     const e = list().find((x) => x.id === id);
     if (!e) return home();
-    const tools = `<div class="lg-tools"><button class="lg-btn" type="button" data-size="-1" aria-label="Smaller text">A−</button><button class="lg-btn" type="button" data-size="1" aria-label="Larger text">A+</button><button class="lg-btn" type="button" data-back="search" aria-label="Search">⌕</button><button class="lg-btn" type="button" data-mark>MARK ▸</button></div>`;
+    const tools = `<div class="lg-tools"><button class="lg-btn" type="button" data-size="-1" aria-label="Smaller text">A−</button><button class="lg-btn" type="button" data-size="1" aria-label="Larger text">A+</button>${tune(id)}<button class="lg-btn" type="button" data-back="search" aria-label="Search">⌕</button><button class="lg-btn" type="button" data-mark>MARK ▸</button></div>`;
     if (e.doc === 'qa') {
       const all = byDoc('qa'), i = all.indexOf(e), r = roundOf(e), prev = all[i - 1], next = all[i + 1];
       const label = (b) => `<div class="lg-blk${b.label === 'STILL OPEN' ? ' open' : ''}">${b.label ? `<div class="lg-k">${b.label}${b.note ? ` · ${esc(up(b.note))}` : ''}</div>` : ''}<div class="lg-text">${mdHtml(b.text)}</div></div>`;
@@ -121,14 +124,23 @@ export async function mount(root, { phone = false, head }) {
   const onScroll = () => { clearTimeout(t); t = setTimeout(() => keepPlace(), 700); };
 
   function paint(resume = false) {
-    music.show(lies.isOpen() && (view.doc === 'story' || (view.at === 'entry' && list().find((e) => e.id === view.id)?.doc === 'story')));
-    if (!lies.isOpen()) { page.innerHTML = `<div class="lg">${locked()}</div>`; return; }
-    page.innerHTML = `<div class="lg${phone ? ' ph' : ''}">${view.at === 'home' ? home() : view.at === 'doc' ? docList(view.doc) : view.at === 'search' ? results() : entry(view.id)}</div>`;
+    if (!lies.isOpen()) { root.innerHTML = `<div class="lg">${locked()}</div>`; return; }
+    root.innerHTML = `<div class="lg${phone ? ' ph' : ''}">${view.at === 'home' ? home() : view.at === 'doc' ? docList(view.doc) : view.at === 'search' ? results() : entry(view.id)}</div>`;
     if (resume && view.at === 'entry' && marks[view.id]) { const ps = paras(); ps[Math.floor(marks[view.id] * ps.length)]?.scrollIntoView({ block: 'start' }); }
-    else (musicEl.hidden || !phone ? document.querySelector('.ui-tc, .ptc') : musicEl)?.scrollIntoView?.({ block: 'start' }); // back to the top, header card included
+    else document.querySelector('.ui-tc, .ptc')?.scrollIntoView?.({ block: 'start' }); // back to the top, header card included
+    music.update();
   }
 
   async function importFiles(files) {
+    const songs = [...files].filter((f) => /\.(mp3|m4a|ogg|opus)$/i.test(f.name)); let songsNew = 0;
+    for (const f of songs) {
+      const name = f.name.replace(/\.\w+$/, ''), old = (await listBlobs(MUSIC_NOTE)).filter((b) => b.name === name);
+      if (old.some((b) => (b.blob?.size ?? b.size) === f.size)) continue; // already here
+      await addBlob(MUSIC_NOTE, f, { name, kind: 'audio' }); songsNew++;
+      for (const b of old) await deleteBlob(b.id);
+    }
+    files = [...files].filter((f) => !songs.includes(f));
+    if (songs.length && !files.length) { flash(`MUSIC · ${songsNew} NEW OF ${songs.length}`); return; }
     const read = await Promise.all([...files].map(async (f) => ({ name: f.name, text: await f.text() })));
     const next = entriesFrom(read);
     if (!next.length) { flash('NONE OF THOSE FILES ARE PART OF THE LOG (STORY, DECISIONS, QA-LOG, PLAN).'); return; }
@@ -140,7 +152,7 @@ export async function mount(root, { phone = false, head }) {
     L.log = [...kept, ...next.map((e) => (d.add.includes(e) ? { ...e, at } : { ...e, at: prev.get(e.id)?.at || at }))];
     await save(L, 'log');
     paint();
-    flash(`IMPORTED · ${d.add.length} NEW OR CHANGED · ${d.drop.length} REMOVED · THE PHONE GETS IT ON THE NEXT SYNC`);
+    flash(`IMPORTED · ${d.add.length} NEW OR CHANGED · ${d.drop.length} REMOVED${songs.length ? ` · ${songsNew} NEW SONGS` : ''} · THE PHONE GETS IT ON THE NEXT SYNC`);
   }
   function flash(msg) { const el = document.createElement('div'); el.className = 'lg-flash'; el.setAttribute('role', 'status'); el.textContent = msg; root.querySelector('.lg')?.prepend(el); setTimeout(() => el.remove(), 5000); }
 
@@ -150,6 +162,7 @@ export async function mount(root, { phone = false, head }) {
     if (b.dataset.doc) { view = { at: 'doc', doc: b.dataset.doc }; paint(); }
     else if (b.dataset.open) { await keepPlace(); view = { at: 'entry', id: b.dataset.open }; paint(true); }
     else if (b.dataset.back) { await keepPlace(); view = b.dataset.back === 'home' ? { at: 'home' } : b.dataset.back === 'search' ? { at: 'search' } : { at: 'doc', doc: b.dataset.back }; paint(); if (view.at === 'search') root.querySelector('.lg-find input')?.focus(); }
+    else if (b.dataset.music !== undefined) { musicOn = !musicOn; b.textContent = `♪ ${musicOn ? 'ON' : 'OFF'}`; b.setAttribute('aria-pressed', musicOn); music.set(musicOn); await setSetting(MUSIC, musicOn); }
     else if (b.dataset.size) { await keepPlace(); size = Math.max(12, Math.min(24, size + 2 * +b.dataset.size)); await setSetting(SIZE, size); paint(true); }
     else if (b.dataset.mark !== undefined) { await keepPlace(true); flash(`MARKED · ${Math.round((marks[view.id] || 0) * 100)}% · OPENS HERE NEXT TIME`); }
   };
@@ -160,5 +173,5 @@ export async function mount(root, { phone = false, head }) {
   document.addEventListener('scroll', onScroll, true);
   const { bus } = await import('../store.js'); bus.addEventListener('life', onLife);
   paint();
-  return () => { keepPlace(); root.removeEventListener('click', onClick); root.removeEventListener('submit', onSubmit); root.removeEventListener('change', onChange); document.removeEventListener('scroll', onScroll, true); bus.removeEventListener('life', onLife); };
+  return () => { keepPlace(); music.stop(); root.removeEventListener('click', onClick); root.removeEventListener('submit', onSubmit); root.removeEventListener('change', onChange); document.removeEventListener('scroll', onScroll, true); bus.removeEventListener('life', onLife); };
 }
