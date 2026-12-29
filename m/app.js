@@ -1,13 +1,13 @@
-// The phone app (plan S3): its own entry in the same repo, sharing the on-device database and the sync. Five screens behind tabs:
+// The phone app (plan S3): its own entry in the same repo, sharing the on-device database and the sync. Six screens behind tabs:
 // TODAY (tasks + side quests), TIMER (stopwatch with a goal), VOICE (quick notes + voice notes into an untagged inbox), STATS (time),
-// ORDERS (to Claude, answered through the private repo; js/orders.js), REVIEW (the daily review, Section 3; opens by itself on the first open of a new work day).
+// ORDERS (to Claude, answered through the private repo; js/orders.js), ART (the story's pictures as they change; js/art.js), REVIEW (the daily review, Section 3; opens by itself on the first open of a new work day).
 // Everything it writes is an event (js/events.js); the laptop reads the same events after a sync.
 import { ensureVaults, bus } from '../js/store.js';
 import { setDeviceKind } from '../js/event-store.js';
 
 setDeviceKind('ph');
 
-export const COLOURS = { school: '#0a233f', today: '#f2f2f2', timer: '#e3102b', voice: '#18c8ff', stats: '#2437ff', review: '#5ab4ff', log: '#5ab4ff', orders: '#ffc247' };
+export const COLOURS = { school: '#0a233f', today: '#f2f2f2', timer: '#e3102b', voice: '#18c8ff', stats: '#2437ff', review: '#5ab4ff', log: '#5ab4ff', orders: '#ffc247', art: '#b46cff' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The title-card band at the top of every screen. */
@@ -36,7 +36,7 @@ export function openSheet(html, onClose) {
   return { el: s.firstElementChild, close };
 }
 
-const SCREENS = { today: () => import('./today.js'), timer: () => import('./timer.js'), voice: () => import('./voice.js'), stats: () => import('./stats.js'), review: () => import('./review.js'), templates: () => import('./templates.js'), log: () => import('./log.js'), orders: () => import('./orders.js') };
+const SCREENS = { today: () => import('./today.js'), timer: () => import('./timer.js'), voice: () => import('./voice.js'), stats: () => import('./stats.js'), review: () => import('./review.js'), templates: () => import('./templates.js'), log: () => import('./log.js'), orders: () => import('./orders.js'), art: () => import('./art.js') };
 const TAB_OF = { templates: 'today', review: 'today', log: 'today' }; // screens off the tab bar light the tab they open from
 let cleanup = null, seq = 0;
 

@@ -1,9 +1,10 @@
 // Service worker: keeps a copy of the app so it opens with no connection.
 // App files: served from the cache at once, refreshed in the background
 // (changes show on the next open). Fonts: cached the first time they load.
-const VERSION = 'v117';
+const VERSION = 'v118';
 const APP_CACHE = `app-${VERSION}`;
 const FONT_CACHE = 'fonts-v1';
+const ART_CACHE = 'story-art'; // pictures the phone's ART screen keeps (m/art.js); it tidies them itself
 
 const SHELL = [
   './',
@@ -186,6 +187,8 @@ const SHELL = [
   './m/log.js',
   './m/orders.js',
   './js/orders.js',
+  './m/art.js',
+  './js/art.js',
   './m/school.js',
   './js/log/model.js',
   './js/log/reader.js',
@@ -211,7 +214,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== APP_CACHE && k !== FONT_CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== APP_CACHE && k !== FONT_CACHE && k !== ART_CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });
